@@ -13,11 +13,11 @@ public sealed class UnifiedMod : IMod
         [Setting("Transparency", Min = 0, Max = 100, Step = 1,
             Hint = "0% is solid and 100% is invisible.", SubGroup = ItemBackground)]
         public int ItemBackgroundTransparency { get; set; }
-        [Setting("Red", Min = 0, Max = 255, Step = 1, SubGroup = ItemBackground)]
+        [Setting(ItemBackgroundPreview.Red, Min = 0, Max = 255, Step = 1, SubGroup = ItemBackground)]
         public int ItemBackgroundRed { get; set; } = 64;
-        [Setting("Green", Min = 0, Max = 255, Step = 1, SubGroup = ItemBackground)]
+        [Setting(ItemBackgroundPreview.Green, Min = 0, Max = 255, Step = 1, SubGroup = ItemBackground)]
         public int ItemBackgroundGreen { get; set; } = 54;
-        [Setting("Blue", Min = 0, Max = 255, Step = 1, SubGroup = ItemBackground)]
+        [Setting(ItemBackgroundPreview.Blue, Min = 0, Max = 255, Step = 1, SubGroup = ItemBackground)]
         public int ItemBackgroundBlue { get; set; } = 41;
         [Setting("Tooltips follow the cursor", Hint = Restart, SubGroup = Core)] public bool CursorTooltips { get; set; } = true;
         [Setting("HUD compass", Hint = Restart, SubGroup = Core)] public bool Compass { get; set; } = true;
@@ -68,6 +68,7 @@ public sealed class UnifiedMod : IMod
             Math.Clamp(options.ItemBackgroundGreen, 0, 255) / 255f,
             Math.Clamp(options.ItemBackgroundBlue, 0, 255) / 255f,
             1 - Math.Clamp(options.ItemBackgroundTransparency, 0, 100) / 100f);
+        ItemBackgroundPreview.Install(context);
         ContainerHighlights.Install(context, options);
         CharacterNameReveal.Install(context, options);
         if (options.CursorTooltips) context.Harmony.Patch(HarmonyLib.AccessTools.Method(typeof(IMod).Assembly.GetType("Meitou.Game.Ui.TooltipRuntime"),"PlaceTooltip"),

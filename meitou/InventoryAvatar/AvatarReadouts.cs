@@ -18,6 +18,7 @@ public sealed partial class AvatarMod
         StatLabelColour = AccessTools.PropertyGetter(Player, "StatLabelColour"),
         SpeedUnit = AccessTools.PropertyGetter(Player, "SpeedUnit");
     private static readonly System.Reflection.FieldInfo WorldSessionField = AccessTools.Field(Player, "Session");
+    private static readonly System.Reflection.FieldInfo HudUiResources = AccessTools.Field(Player, "UiResources");
     private static readonly Dictionary<string, string> ReadoutFace = new()
         { ["TextAlign"] = "Left VCenter", ["FontName"] = "Kenshi_StandardFont_Medium" };
     private static readonly Dictionary<string, string> ReadoutValueFace = new(ReadoutFace)
@@ -55,6 +56,7 @@ public sealed partial class AvatarMod
         var title = heading with { Width = heading.Width * .34f };
         var headingFace = new Dictionary<string, string>(ReadoutFace)
         {
+            ["FontPixels"] = Math.Max(1, (int)MathF.Round(headingHeight * .68f)).ToString(CultureInfo.InvariantCulture),
             ["tooltip_type"] = "0",
             ["tooltip_text"] = InventoryText("Click to toggle view between stats and health bars")
         };
@@ -63,9 +65,16 @@ public sealed partial class AvatarMod
             Pickable: true, Clip: title));
         if (owner.Hud is not {} hud) return;
         if (owner.Body.HasValue && HudHealthWord.Invoke(null, [owner]) is ValueTuple<string, string, string> statusWord)
-            ReadoutText(controls, "NueVitalsStatus",
-                heading with { X = heading.X + title.Width, Width = heading.Width - title.Width },
-                statusWord.Item1, ReadoutValueFace);
+        {
+            var statusBounds = heading with { X = heading.X + title.Width, Width = heading.Width - title.Width };
+            var statusFace = new Dictionary<string, string>(ReadoutValueFace) { ["FontPixels"] = headingFace["FontPixels"] };
+            string? ink = statusWord.Item2;
+            if (ink is null && HudUiResources.GetValue(player) is MyGuiResources resources)
+                ink = MyGuiColours.TemplateInk(resources, "Kenshi_TextboxStandardText");
+            if (!string.IsNullOrEmpty(ink)) statusFace["TextColour"] = ink;
+            controls.Add(new("NueVitalsStatus", "TextBox", statusBounds, InventoryText(statusWord.Item1),
+                "", "", true, statusFace, default, Pickable: false, Clip: statusBounds));
+        }
         var body = area with { Y = area.Y + headingHeight, Height = area.Height - headingHeight };
         float gap = area.Width * .04f;
         var left = body with { Width = (area.Width - gap) / 2 };

@@ -115,6 +115,7 @@ public sealed partial class AvatarMod : IMod
         context.Harmony.Patch(AccessTools.Method(typeof(CharacterAppearance), "WornArmour", [typeof(List<GameRecord>)]),
             prefix: new HarmonyMethod(typeof(AvatarMod), nameof(KeepAllWornArmour)));
         After(GameType("Ui.InventoryLayout"), "AddModSlots", nameof(PlaceAccessories));
+        InstallAccessoryQuickEquip(context);
         if (!preview) return;
         After(Render, "StageCamera", nameof(FrameAvatar));
         context.Harmony.Patch(AccessTools.Method(GameType("Ui.ScreenRouter"), "BindFaithfulScreen"),
@@ -204,12 +205,13 @@ public sealed partial class AvatarMod : IMod
         float left = boots.Bounds.X + (boots.Bounds.Width - side) / 2;
         clip = clip with { X = left, Width = side };
         float thinHeight = side / 3;
-        float available = clip.Y + clip.Height - inventory.Bounds.Y;
+        float available = Math.Min(clip.Y + clip.Height, inventory.Bounds.Y + inventory.Bounds.Height) - inventory.Bounds.Y;
         float labelHeight = Math.Min(side * .16f, Math.Max(0, available - side) / 6);
         float gap = side * .04f;
         float pairedWidth = (side - gap) / 2;
         float pairedHeight = Math.Min(pairedWidth, available - side - 3 * labelHeight);
         if (pairedHeight <= 0) return;
+        float rowGap = Math.Max(0, (available - side - pairedHeight - 3 * labelHeight) / 3);
         float y = inventory.Bounds.Y - labelHeight;
         foreach (var slot in Accessories.OrderBy(slot => slot.Section switch
             { "eyes_hats" => 0, "eyes_eyes" => 1, "gloves" => 2, "neck" => 3, _ => 4 }))
@@ -234,10 +236,10 @@ public sealed partial class AvatarMod : IMod
             controls[index] = tile with { Bounds = bounds, Clip = clip, Properties = properties, Skin = skin };
             controls.Add(new(slot.Section + "-label", "TextBox",
                 new(x, y, bounds.Width, labelHeight), InventoryText(slot.Label),
-                "", "Kenshi_TextboxPaintedText", true,
-                new Dictionary<string, string> { ["TextAlign"] = "Center VCenter", ["TextColour"] = "0.91 0.74 0.45" },
+                "", "", true, new Dictionary<string, string> { ["TextAlign"] = "Center VCenter",
+                    ["TextColour"] = "0.91 0.74 0.45", ["FontName"] = "Kenshi_StandardFont_Small" },
                 default, Pickable: false, Clip: clip));
-            if (slot.Section != "gloves") y += labelHeight + bounds.Height;
+            if (slot.Section != "gloves") y += labelHeight + bounds.Height + rowGap;
         }
     }
 
@@ -400,7 +402,7 @@ public sealed partial class AvatarMod : IMod
         if (!__result && !____bagClosed.Contains(id) && Owner.Invoke(__instance,["inventory"]) is CharacterSnapshot {Animal:false} owner && owner.Id == id && ((MyGuiScreenHost)Screens.GetValue(InventoryPlayer.GetValue(__instance)!)!).IsOpen("inventory")) __result = true;
     }
 
-    private static void FitPocketGrid(List<UiControl> controls, InventoryView grid, object __instance)
+    private static void FitPocketGrid(List<UiControl> controls, InventoryView grid)
     {
         if (controls.Find(c => c.Name == "NuePocketArea") is not {} anchor) return;
         int index = controls.FindIndex(c => c.Name == "main");
@@ -408,13 +410,11 @@ public sealed partial class AvatarMod : IMod
         var slot = controls[index];
         float side = Math.Min(slot.Bounds.Width / grid.Width,
             Math.Min(anchor.Bounds.Width / grid.Width, anchor.Bounds.Height / grid.Height));
-        var player = LayoutPlayer.GetValue(__instance)!;
-        var screens = (MyGuiScreenHost)Screens.GetValue(player)!;
         string bag = anchor.Properties.GetValueOrDefault("NueBagScreen", "bag");
-        if (grid.BagWidth > 0 && grid.BagHeight > 0 && screens.IsOpen(bag) &&
+        if (grid.BagWidth > 0 && grid.BagHeight > 0 &&
             controls.Find(c => c.Name == "NueBagArea") is {} area)
         {
-            // Reserve room for the bag frame, title, and Arrange button.
+            // Keep the same cell size when the inspector occupies the backpack panel.
             side = Math.Min(side, Math.Min(area.Bounds.Width * .9f / grid.BagWidth,
                 area.Bounds.Height * .8f / grid.BagHeight));
         }

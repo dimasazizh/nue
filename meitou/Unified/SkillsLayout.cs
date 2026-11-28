@@ -317,7 +317,9 @@ internal static class SkillsLayout
     private static UiControl AttachTooltip(UiControl control, List<(string, string)> rows)
     {
         var properties = new Dictionary<string, string>(control.Properties);
-        foreach (var (key, value) in UiTooltips.RowProperties(rows)) properties[key] = value;
+        // The native tooltip measures its key and value columns separately.
+        var padded = rows.Select(row => (row.Item1 + "\u2002\u2002", row.Item2)).ToArray();
+        foreach (var (key, value) in UiTooltips.RowProperties(padded)) properties[key] = value;
         return control with { Properties = properties, Pickable = true };
     }
 
@@ -368,9 +370,12 @@ internal static class SkillsLayout
         modified = MathF.Floor(modified);
         if (modified == baseline) return;
         string tint = modified < baseline ? "0.90 0.30 0.24" : "0.42 0.76 0.32";
-        var text = new UiControl(value.Name + "-modified", "TextBox", bounds, $"({modified:0})", "", "", true,
-            new Dictionary<string, string> { ["TextAlign"] = "Right VCenter", ["TextColour"] = tint,
-                ["FontName"] = "Kenshi_StandardFont_Small" }, default, Pickable: false, Clip: clip);
+        var style = new Dictionary<string, string> { ["TextAlign"] = "Right VCenter", ["TextColour"] = tint,
+            ["FontName"] = "Kenshi_StandardFont_Small" };
+        foreach (var (key, property) in value.Properties)
+            if (key.StartsWith("tooltip_", StringComparison.Ordinal)) style[key] = property;
+        var text = new UiControl(value.Name + "-modified", "TextBox", bounds, $"({modified:0})", action, "", true,
+            style, default, Pickable: true, Clip: clip);
         controls.Add(Move(text, bounds, clip, fontSize));
     }
 
@@ -403,7 +408,7 @@ internal static class SkillsLayout
         int progress = Math.Clamp((int)MathF.Floor(fraction * 100), 0, 99);
         float side = row * .76f;
         float displayed = MathF.Floor(Math.Clamp(fraction, 0, 1) * 100) / 100;
-        var style = UiTooltips.RowProperties([(NueText.Get("XP progress"), displayed.ToString("P0"))]);
+        var style = UiTooltips.RowProperties([($"{NueText.Get("XP progress")} {displayed:P0}", "")]);
         style["ImageTexture"] = pieTexture;
         style["ImageRect"] = FormattableString.Invariant($"{(progress % PiesPerRow) * PieSize} {(progress / PiesPerRow) * PieSize} {PieSize} {PieSize}");
         controls.Add(new(value.Name + "-xp", "ImageBox", new(x, y + (row - side) / 2, side, side),
