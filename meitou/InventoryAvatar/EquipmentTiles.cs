@@ -18,6 +18,30 @@ public sealed partial class AvatarMod
     ];
     private static readonly System.Reflection.MethodInfo CellSize=AccessTools.PropertyGetter(Player,"InventoryCellSize");
 
+    private static void ArrangeAccessoryItems(List<UiControl> controls, CharacterSnapshot owner)
+    {
+        if (owner.ItemGrid is not {} inventory) return;
+        foreach (var slot in Accessories)
+        {
+            if (controls.Find(c => c.Name == slot.Section) is not {} tile) continue;
+            var bounds = tile.Bounds;
+            float cellWidth = bounds.Width / slot.Columns;
+            float cellHeight = bounds.Height / slot.Rows;
+            foreach (var item in inventory.Items.Where(item => item.Section == slot.Section))
+            {
+                string name = $"inventory-item-{owner.Id}-{item.Index}";
+                var parts = controls.Where(c => c.Name == name || c.Name.StartsWith(name + "-", StringComparison.Ordinal)).ToList();
+                if (parts.Count == 0 || item.Width <= 0 || item.Height <= 0) continue;
+                // Gloves can share the same section, so fit each icon inside its occupied cells.
+                var target = slot.Limit == 1 ? bounds : new UiRect(
+                    bounds.X + item.X * cellWidth, bounds.Y + item.Y * cellHeight,
+                    item.Width * cellWidth, item.Height * cellHeight).Intersect(bounds);
+                if (target.Width <= 0 || target.Height <= 0) continue;
+                foreach (var part in parts) controls.Remove(part);
+                PlaceItem(controls, parts, name, target, item);
+            }
+        }
+    }
 
     private static void ArrangeEquipment(List<UiControl> controls,UiRect root,CharacterSnapshot owner,object player)
     {

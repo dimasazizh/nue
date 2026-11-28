@@ -205,17 +205,21 @@ public sealed partial class AvatarMod : IMod
         clip = clip with { X = left, Width = side };
         float thinHeight = side / 3;
         float available = clip.Y + clip.Height - inventory.Bounds.Y;
-        float labelHeight = Math.Min(side * .16f, Math.Max(0, available - side) / 8);
-        float tallHeight = Math.Min(side, (available - side - 4 * labelHeight) / 2);
-        if (tallHeight <= 0) return;
+        float labelHeight = Math.Min(side * .16f, Math.Max(0, available - side) / 6);
+        float gap = side * .04f;
+        float pairedWidth = (side - gap) / 2;
+        float pairedHeight = Math.Min(pairedWidth, available - side - 3 * labelHeight);
+        if (pairedHeight <= 0) return;
         float y = inventory.Bounds.Y - labelHeight;
         foreach (var slot in Accessories.OrderBy(slot => slot.Section switch
-            { "eyes_hats" => 0, "eyes_eyes" => 1, "neck" => 2, "gloves" => 3, _ => 4 }))
+            { "eyes_hats" => 0, "eyes_eyes" => 1, "gloves" => 2, "neck" => 3, _ => 4 }))
         {
             int index = controls.FindIndex(c => c.Name == slot.Section);
             if (index < 0) continue;
             var tile = controls[index];
-            var bounds = new UiRect(left, y + labelHeight, side, slot.Rows == 1 ? thinHeight : tallHeight);
+            bool paired = slot.Rows == 2;
+            float x = slot.Section == "neck" ? left + pairedWidth + gap : left;
+            var bounds = new UiRect(x, y + labelHeight, paired ? pairedWidth : side, paired ? pairedHeight : thinHeight);
             var properties = new Dictionary<string, string>(tile.Properties)
             {
                 ["TileSize"] = FormattableString.Invariant($"{bounds.Width / slot.Columns} {bounds.Height / slot.Rows}")
@@ -229,11 +233,11 @@ public sealed partial class AvatarMod : IMod
             };
             controls[index] = tile with { Bounds = bounds, Clip = clip, Properties = properties, Skin = skin };
             controls.Add(new(slot.Section + "-label", "TextBox",
-                new(left, y, side, labelHeight), InventoryText(slot.Label),
+                new(x, y, bounds.Width, labelHeight), InventoryText(slot.Label),
                 "", "Kenshi_TextboxPaintedText", true,
                 new Dictionary<string, string> { ["TextAlign"] = "Center VCenter", ["TextColour"] = "0.91 0.74 0.45" },
                 default, Pickable: false, Clip: clip));
-            y += labelHeight + bounds.Height;
+            if (slot.Section != "gloves") y += labelHeight + bounds.Height;
         }
     }
 
@@ -563,8 +567,15 @@ public sealed partial class AvatarMod : IMod
         }
     }
 
+    internal static Func<Vector4> ItemBackgroundColour { get; set; } = () => new(.25f, .21f, .16f, 1);
+
     private static void DrawInventoryFootprints(string id, List<UiControl> controls)
     {
+        var fill = ItemBackgroundColour();
+        if (fill.W <= 0) return;
+        var rgb = new Vector3(fill.X, fill.Y, fill.Z);
+        var edgeColour = new Vector4(Vector3.Lerp(rgb, Vector3.One, .14f), fill.W);
+        var softColour = new Vector4(Vector3.Lerp(rgb, Vector3.One, .07f), fill.W);
         string section = id is "bag" or "loot-bag" ? "backpack_content" : "main";
         if (controls.Find(c => c.Name == section) is not {} slot) return;
         foreach (var hit in controls.ToArray())
@@ -574,10 +585,29 @@ public sealed partial class AvatarMod : IMod
             var clip = hit.Bounds.Intersect(hit.Clip ?? slot.Bounds).Intersect(slot.Bounds);
             if (clip.Width <= 0 || clip.Height <= 0) continue;
             int index = controls.FindIndex(c => c.Name == hit.Name || c.Name.StartsWith(hit.Name + "-", StringComparison.Ordinal));
-            controls.Insert(index, new("NueInventoryFootprint-" + item, "Widget", hit.Bounds,
-                "", "", "", true, new Dictionary<string, string>(),
-                new Vector4(.25f, .21f, .16f, 1), Pickable: false, Clip: clip));
+            var bounds = hit.Bounds;
+            float edge = Math.Min(2, Math.Min(bounds.Width, bounds.Height) / 8);
+            AddRing("edge", bounds, edge / 2, edgeColour);
+            AddRing("soft", Inset(bounds, edge / 2), edge / 2, softColour);
+            AddLayer("fill", Inset(bounds, edge), fill);
+
+            void AddRing(string layer, UiRect rect, float width, Vector4 colour)
+            {
+                AddLayer(layer + "-top", rect with { Height = width }, colour);
+                AddLayer(layer + "-bottom", rect with { Y = rect.Y + rect.Height - width, Height = width }, colour);
+                var side = new UiRect(rect.X, rect.Y + width, width, rect.Height - 2 * width);
+                AddLayer(layer + "-left", side, colour);
+                AddLayer(layer + "-right", side with { X = rect.X + rect.Width - width }, colour);
+            }
+
+            void AddLayer(string layer, UiRect rect, Vector4 colour) =>
+                controls.Insert(index++, new($"NueInventoryFootprint-{item}-{layer}", "Widget", rect,
+                    "", "", "", true, new Dictionary<string, string>(),
+                    colour, Pickable: false, Clip: clip));
         }
+
+        static UiRect Inset(UiRect rect, float inset) =>
+            new(rect.X + inset, rect.Y + inset, rect.Width - 2 * inset, rect.Height - 2 * inset);
     }
 
     private static void Controls(string id, List<UiControl> controls,object __instance)
@@ -610,6 +640,7 @@ public sealed partial class AvatarMod : IMod
             controls.Add(new("NueAvatar","ImageBox",image,"","","",true,
                 new Dictionary<string,string>{{"ImageTexture",TextureName},{"ImageFlipV","true"}},default,Pickable:true,Clip:root));
         ArrangeEquipment(controls,root,owner,player);
+        ArrangeAccessoryItems(controls, owner);
         AddAvatarReadouts(controls, player, owner);
 #if NUE_UNIFIED
         PlaceMarkers(controls, player, markedCells);
