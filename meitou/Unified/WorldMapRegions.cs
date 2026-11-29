@@ -204,7 +204,7 @@ internal static class WorldMapRegions
         foreach (var site in data.Sites)
         {
             if (site.Town is not {} town) continue;
-            int faction = data.HousedFaction(town.StringId);
+            int faction = string.IsNullOrEmpty(town.Faction) ? -1 : data.FactionIndex(town.Faction);
             if (faction < 0 || faction >= data.Factions.Count || faction == data.WildlifeFaction || faction == data.PlayerFaction) continue;
             int x = (int)MathF.Floor((site.Position.X + extent) / (2 * extent) * Cells);
             int z = (int)MathF.Floor((site.Position.Z + extent) / (2 * extent) * Cells);
