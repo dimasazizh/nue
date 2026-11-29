@@ -5,71 +5,39 @@
       <Property key="ButtonWidth" value="140"/>
       <Widget type="TabItem" skin="" position_real="0 0.0501433 1 0.948424" name="MapTab">
         <Property key="Caption" value="MAP"/>
-        <Widget type="TabControl" skin="Kenshi_TabControlEmpty" name="NUE_MapViews" position_real="0 0 1 1" align="Stretch">
-          <Property key="ButtonWidth" value="140"/>
-          <Widget type="TabItem" skin="" name="NUE_ElevationView" position_real="0 0 1 1">
-            <Property key="Caption" value="ELEVATION"/>
-            <Widget type="ScrollView" skin="Kenshi_ScrollViewMap" position_real="0.0022525 0.062 0.995495 0.885" name="MapScrollView">
-              <Property key="CanvasSize" value="4096 4096"/>
-              <Property key="VisibleHScroll" value="true"/>
-              <Property key="VisibleVScroll" value="true"/>
-              <Widget type="ImageBox" skin="ImageBox" position_real="0 0 1 1" name="MapImage">
-                <Property key="ImageTexture" value="GUI_Map.dds"/>
-                <Widget type="ImageBox" skin="RotatingSkin" position_real="0.105713 0.0288086 0.0078125 0.0078125" name="CameraMarker">
-                  <Property key="ImageResource" value="Kenshi_MapMarkers"/>
-                  <Property key="ImageGroup" value="Camera"/>
-                  <Property key="ImageName" value="Camera"/>
-                  <Property key="NeedMouse" value="false"/>
-                  <Property key="NeedKey" value="false"/>
-                </Widget>
-                <Widget type="ImageBox" skin="ImageBox" position_real="0.121338 0.0288086 0.00390625 0.00585938" name="MovemementMarker">
-                  <Property key="ImageResource" value="Kenshi_MapMarkers"/>
-                  <Property key="ImageGroup" value="Movement"/>
-                  <Property key="ImageName" value="Movement"/>
-                  <Property key="NeedMouse" value="false"/>
-                  <Property key="NeedKey" value="false"/>
-                  <Property key="Visible" value="false"/>
-                </Widget>
-              </Widget>
-            </Widget>
-            <Widget type="Button" skin="Kenshi_CenterMapButtonSkin" position_real="0.0022525 0.954683 0.027027 0.0422961" align="Left Bottom" name="MapCenterButton">
-              <Property key="Caption" value="O"/>
-            </Widget>
-            <Widget type="Button" skin="Kenshi_Button1" position_real="0.9256755 0.954683 0.027027 0.0422961" align="Right Bottom" name="MapZoomOutButton">
-              <Property key="Caption" value="-"/>
-            </Widget>
-            <Widget type="Button" skin="Kenshi_Button1" position_real="0.9707205 0.954683 0.027027 0.0422961" align="Right Bottom" name="MapZoomInButton">
-              <Property key="Caption" value="+"/>
-            </Widget>
-          </Widget>
-          <Widget type="TabItem" skin="" name="NUE_BiomesView" position_real="0 0 1 1">
-            <Property key="Caption" value="BIOMES"/>
-            <Property key="Visible" value="false"/>
-            <Widget type="ImageBox" skin="ImageBox" name="NUE_Biomes_map" position_real="0.165 0.062 0.67 0.866">
-              <Property key="ImageTexture" value="NUE_Biomes_Reference.jpg"/>
+        <Widget type="Widget" skin="PanelEmpty" name="NueMapLayerBar" position_real="0.0022525 0.004 0.995495 0.050"/>
+        <Widget type="Widget" skin="PanelEmpty" name="NueMapLegend" position_real="0.0022525 0.884 0.995495 0.064"/>
+        <Widget type="ScrollView" skin="Kenshi_ScrollViewMap" position_real="0.0022525 0.062 0.995495 0.815" name="MapScrollView">
+          <Property key="CanvasSize" value="4096 4096"/>
+          <Property key="VisibleHScroll" value="true"/>
+          <Property key="VisibleVScroll" value="true"/>
+          <Widget type="ImageBox" skin="ImageBox" position_real="0 0 1 1" name="MapImage">
+            <Property key="ImageTexture" value="GUI_Map.dds"/>
+            <Widget type="ImageBox" skin="RotatingSkin" position_real="0.105713 0.0288086 0.0078125 0.0078125" name="CameraMarker">
+              <Property key="ImageResource" value="Kenshi_MapMarkers"/>
+              <Property key="ImageGroup" value="Camera"/>
+              <Property key="ImageName" value="Camera"/>
               <Property key="NeedMouse" value="false"/>
               <Property key="NeedKey" value="false"/>
             </Widget>
-            <Widget type="TextBox" skin="Kenshi_TextboxStandardText" name="NUE_BiomesNote" position_real="0 0.951 1 0.043" align="HStretch Bottom">
-              <Property key="Caption" value="Biome regions (reference)"/>
-              <Property key="TextAlign" value="Center"/>
-              <Property key="NeedMouse" value="false"/>
-            </Widget>
-          </Widget>
-          <Widget type="TabItem" skin="" name="NUE_FactionsView" position_real="0 0 1 1">
-            <Property key="Caption" value="FACTIONS"/>
-            <Property key="Visible" value="false"/>
-            <Widget type="ImageBox" skin="ImageBox" name="NUE_Factions_map" position_real="0.165 0.062 0.67 0.866">
-              <Property key="ImageTexture" value="NUE_Factions_Reference.jpg"/>
+            <Widget type="ImageBox" skin="ImageBox" position_real="0.121338 0.0288086 0.00390625 0.00585938" name="MovemementMarker">
+              <Property key="ImageResource" value="Kenshi_MapMarkers"/>
+              <Property key="ImageGroup" value="Movement"/>
+              <Property key="ImageName" value="Movement"/>
               <Property key="NeedMouse" value="false"/>
               <Property key="NeedKey" value="false"/>
-            </Widget>
-            <Widget type="TextBox" skin="Kenshi_TextboxStandardText" name="NUE_FactionsNote" position_real="0 0.951 1 0.043" align="HStretch Bottom">
-              <Property key="Caption" value="Starting faction influence (reference)"/>
-              <Property key="TextAlign" value="Center"/>
-              <Property key="NeedMouse" value="false"/>
+              <Property key="Visible" value="false"/>
             </Widget>
           </Widget>
+        </Widget>
+        <Widget type="Button" skin="Kenshi_CenterMapButtonSkin" position_real="0.0022525 0.954683 0.027027 0.0422961" align="Left Bottom" name="MapCenterButton">
+          <Property key="Caption" value="O"/>
+        </Widget>
+        <Widget type="Button" skin="Kenshi_Button1" position_real="0.9256755 0.954683 0.027027 0.0422961" align="Right Bottom" name="MapZoomOutButton">
+          <Property key="Caption" value="-"/>
+        </Widget>
+        <Widget type="Button" skin="Kenshi_Button1" position_real="0.9707205 0.954683 0.027027 0.0422961" align="Right Bottom" name="MapZoomInButton">
+          <Property key="Caption" value="+"/>
         </Widget>
       </Widget>
       <Widget type="TabItem" skin="" position_real="0 0.0501433 1 0.948424" name="FactionTab">

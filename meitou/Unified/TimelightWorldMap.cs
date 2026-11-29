@@ -24,6 +24,9 @@ internal static class TimelightWorldMap
     private static SetMode? setMode;
     private static FieldInfo player = null!, painterField = null!;
     private static MethodInfo mapTabShown = null!;
+    private static FieldInfo mapView = null!;
+    private static PropertyInfo maxZoom = null!;
+    private static MethodInfo mapScale = null!;
     private static float worldExtent;
     private static bool claimed;
     private static Action<string>? log;
@@ -50,8 +53,16 @@ internal static class TimelightWorldMap
             if (worldExtent <= 0) return;
             setMode = mode;
             log = message => context.Log(message);
+            mapView = AccessTools.Field(map, "_mapView");
+            maxZoom = AccessTools.Property(mapView.FieldType, "MaxZoom");
+            mapScale = AccessTools.PropertyGetter(map, "MapScale");
+            context.Harmony.Patch(AccessTools.Method(map, "MapScaleAt"),
+                prefix: new HarmonyMethod(typeof(TimelightWorldMap), nameof(EnableCityZoom)));
+            context.Harmony.Patch(AccessTools.Method(map, "MapWheel"),
+                prefix: new HarmonyMethod(typeof(TimelightWorldMap), nameof(ScaleWheelStep)));
             context.Harmony.Patch(AccessTools.Method(map, "AddMapContent"),
                 postfix: new HarmonyMethod(typeof(TimelightWorldMap), nameof(PlaceFrame)));
+            TimelightMapMarkers.InstallCustomMarkers(context, map, player, mapView);
             context.Harmony.Patch(AccessTools.Method(map, "UpdateMap"),
                 postfix: new HarmonyMethod(typeof(TimelightWorldMap), nameof(ClearOnClose)));
         }
@@ -60,6 +71,19 @@ internal static class TimelightWorldMap
             Stop(error);
             if (log is null) context.Log($"Timelight map embedding unavailable: {error.GetBaseException().Message}");
         }
+    }
+
+    private static void EnableCityZoom(object __instance)
+    {
+        if (mapView.GetValue(__instance) is {} view && maxZoom.GetValue(view) is float limit && limit < 256f)
+            maxZoom.SetValue(view, 256f);
+    }
+
+    private static void ScaleWheelStep(object __instance, ref float steps)
+    {
+        // Native wheel steps are additive. Increase the step at close zoom to keep it usable.
+        if (mapScale.Invoke(__instance, null) is float scale && float.IsFinite(scale) && scale > 1f)
+            steps *= scale;
     }
 
     private static T? Bind<T>(Type api, string name) where T : Delegate =>
@@ -78,6 +102,7 @@ internal static class TimelightWorldMap
             var visible = map.Bounds.Intersect(map.Clip ?? map.Bounds);
             if (visible.Width < 16 || visible.Height < 16) { Release(); return; }
             float worldWidth = 2 * worldExtent;
+            TimelightMapMarkers.Draw(player.GetValue(__instance), controls, map.Bounds, visible, worldExtent);
             float ToWorld(float point, float origin, float size) => (point - origin) / size * worldWidth - worldExtent;
             var wanted = new Vector4(ToWorld(visible.X, map.Bounds.X, map.Bounds.Width),
                 ToWorld(visible.Y, map.Bounds.Y, map.Bounds.Height),
