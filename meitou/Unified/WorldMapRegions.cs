@@ -18,14 +18,14 @@ namespace Nue.Unified;
 
 internal static class WorldMapRegions
 {
-    private const int Cells = 64, Detail = 8;
+    private const int Cells = 64, Detail = 16;
     private const string Prefix = "nue-map-layer:";
     private const string Texture = "nue:map-region-overlay";
     private static FieldInfo player = null!, session = null!, painter = null!;
     private static MethodInfo population = null!;
     private static float extent;
     private static string layer = "elevation";
-    private static bool names = true;
+    private static bool names = true, showFill = true;
     private static int page;
     private static readonly ConditionalWeakTable<World, OverlayState> Worlds = new();
 
@@ -37,6 +37,7 @@ internal static class WorldMapRegions
         public KeyValuePair<int, LegendEntry>[] Legend = [];
         public UiPainter? Painter;
         public string? Layer;
+        public bool Fill;
         public long RefreshAt;
     }
 
@@ -62,6 +63,7 @@ internal static class WorldMapRegions
         if (e.Screen != "overview" || !e.Action.StartsWith(Prefix, StringComparison.Ordinal)) return true;
         string action = e.Action[Prefix.Length..];
         if (action == "names") names = !names;
+        else if (action == "fill") showFill = !showFill;
         else if (action == "page") page++;
         else { layer = action; page = 0; }
         return false;
@@ -72,20 +74,22 @@ internal static class WorldMapRegions
         if (id != "overview" || controls.Find(c => c.Name == "NueMapLayerBar") is not {} toolbar ||
             controls.Find(c => c.Name == "MapImage") is not {} map) return;
         var bar = toolbar.Bounds;
-        float width = bar.Width / 4;
+        float width = bar.Width / 5;
         Button(controls, "elevation", "ELEVATION", new(bar.X, bar.Y, width - 3, bar.Height));
         Button(controls, "biomes", "BIOMES", new(bar.X + width, bar.Y, width - 3, bar.Height));
         Button(controls, "political", "POLITICAL", new(bar.X + 2 * width, bar.Y, width - 3, bar.Height));
         if (layer == "elevation") return;
         Button(controls, "names", names ? "HIDE REGION NAMES" : "SHOW REGION NAMES",
-            new(bar.X + 3 * width, bar.Y, width, bar.Height));
+            new(bar.X + 3 * width, bar.Y, width - 3, bar.Height));
+        Button(controls, "fill", showFill ? "HIDE OVERLAY COLOR" : "SHOW OVERLAY COLOR",
+            new(bar.X + 4 * width, bar.Y, width, bar.Height));
 
         var owner = player.GetValue(__instance);
         if (session.GetValue(owner) is not WorldSession current || painter.GetValue(owner) is not UiPainter ui ||
             population.Invoke(current.World, null) is not PopulationSystem system || system.Data.Biomes is not {} biomes) return;
         var state = Worlds.GetValue(current.World, _ => new OverlayState(biomes));
         bool political = layer == "political";
-        bool repaint = !ReferenceEquals(state.Painter, ui) || state.Layer != layer;
+        bool repaint = !ReferenceEquals(state.Painter, ui) || state.Layer != layer || state.Fill != showFill;
         if (political && (repaint || Stopwatch.GetTimestamp() >= state.RefreshAt))
         {
             var owners = ReadOwners(system.Data, biomes.Groups.Count, state.Regions);
@@ -101,9 +105,10 @@ internal static class WorldMapRegions
             var entries = state.DisplayCells.Where(key => key >= 0).Distinct().ToDictionary(key => key, key =>
                 new LegendEntry(political ? system.Data.ShownFactionName(key, null) : biomes.Groups[key].Name, Colour(key)));
             state.Legend = entries.OrderBy(pair => pair.Value.Label, StringComparer.CurrentCultureIgnoreCase).ToArray();
-            ui.SetImage(Texture, RenderOverlay(state.DisplayCells, entries), true);
+            ui.SetImage(Texture, RenderOverlay(state.DisplayCells, entries, showFill), true);
             state.Painter = ui;
             state.Layer = layer;
+            state.Fill = showFill;
         }
 
         var clip = map.Bounds.Intersect(map.Clip ?? map.Bounds);
@@ -218,25 +223,60 @@ internal static class WorldMapRegions
         return owners;
     }
 
-    private static RgbaImage RenderOverlay(int[] cells, Dictionary<int, LegendEntry> entries)
+    private static RgbaImage RenderOverlay(int[] cells, Dictionary<int, LegendEntry> entries, bool fill)
     {
         const int side = Cells * Detail;
         var pixels = new byte[side * side * 4];
+        Span<int> nearby = stackalloc int[4];
+        Span<float> weights = stackalloc float[4];
         for (int y = 0; y < side; y++)
         for (int x = 0; x < side; x++)
         {
-            int cell = y / Detail * Cells + x / Detail;
-            int key = cells[cell];
-            if (!entries.TryGetValue(key, out var entry)) continue;
-            bool border = (x > 0 && x % Detail == 0 && cells[cell - 1] != key) ||
-                (x < side - 1 && x % Detail == Detail - 1 && cells[cell + 1] != key) ||
-                (y > 0 && y % Detail == 0 && cells[cell - Cells] != key) ||
-                (y < side - 1 && y % Detail == Detail - 1 && cells[cell + Cells] != key);
-            int i = (y * side + x) * 4;
-            pixels[i] = (byte)(entry.Colour.X * 255);
-            pixels[i + 1] = (byte)(entry.Colour.Y * 255);
-            pixels[i + 2] = (byte)(entry.Colour.Z * 255);
-            pixels[i + 3] = border ? (byte)200 : (byte)79;
+            // Blend membership between cell centres to trace continuous boundaries.
+            float gridX = Math.Clamp((x + .5f) / Detail - .5f, 0, Cells - 1);
+            float gridY = Math.Clamp((y + .5f) / Detail - .5f, 0, Cells - 1);
+            int x0 = (int)gridX, y0 = (int)gridY;
+            int x1 = Math.Min(x0 + 1, Cells - 1), y1 = Math.Min(y0 + 1, Cells - 1);
+            float u = gridX - x0, v = gridY - y0;
+            nearby[0] = cells[y0 * Cells + x0];
+            nearby[1] = cells[y0 * Cells + x1];
+            nearby[2] = cells[y1 * Cells + x0];
+            nearby[3] = cells[y1 * Cells + x1];
+            weights[0] = (1 - u) * (1 - v);
+            weights[1] = u * (1 - v);
+            weights[2] = (1 - u) * v;
+            weights[3] = u * v;
+
+            int strongest = -1, runnerUp = -1;
+            float primary = 0, secondary = 0;
+            for (int i = 0; i < nearby.Length; i++)
+            {
+                int key = nearby[i];
+                if (nearby[..i].Contains(key)) continue;
+                float weight = 0;
+                for (int j = i; j < nearby.Length; j++)
+                    if (nearby[j] == key) weight += weights[j];
+                if (weight > primary)
+                {
+                    (runnerUp, secondary) = (strongest, primary);
+                    (strongest, primary) = (key, weight);
+                }
+                else if (weight > secondary) (runnerUp, secondary) = (key, weight);
+            }
+
+            float edge = Math.Clamp((.24f - (primary - secondary)) * Detail / 2, 0, 1);
+            bool painted = entries.TryGetValue(strongest, out var inside);
+            bool adjacent = entries.TryGetValue(runnerUp, out var outside);
+            if (!painted && (!adjacent || edge <= 0)) continue;
+            var colour = painted ? inside.Colour : outside.Colour;
+            if (painted && adjacent && edge > 0)
+                colour = Vector3.Lerp(colour, outside.Colour, .5f * edge);
+            float opacity = (fill && painted ? 79 : 0) + edge * (fill && painted ? 121 : 200);
+            int at = (y * side + x) * 4;
+            pixels[at] = (byte)(colour.X * 255);
+            pixels[at + 1] = (byte)(colour.Y * 255);
+            pixels[at + 2] = (byte)(colour.Z * 255);
+            pixels[at + 3] = (byte)opacity;
         }
         return new(side, side, pixels);
     }
