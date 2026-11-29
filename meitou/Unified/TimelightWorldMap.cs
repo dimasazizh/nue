@@ -28,7 +28,6 @@ internal static class TimelightWorldMap
     private static PropertyInfo maxZoom = null!;
     private static float worldExtent;
     private static bool claimed;
-    private static TimelightTerrainCache cache = null!;
     private static Action<string>? log;
 
     internal static void Install(ModContext context)
@@ -55,19 +54,12 @@ internal static class TimelightWorldMap
             log = message => context.Log(message);
             mapView = AccessTools.Field(map, "_mapView");
             maxZoom = AccessTools.Property(mapView.FieldType, "MaxZoom");
-            var host = typeof(IMod).Assembly.GetType("Meitou.Game.GameHost", true)!;
-            cache = new TimelightTerrainCache(host, player.FieldType, worldExtent);
-            var gpuContext = typeof(IGpuContext).Assembly.GetType("Meitou.Game.Rendering.Gpu.GpuContext", true)!;
-            context.Harmony.Patch(AccessTools.Method(gpuContext, "CreateTexture", [typeof(TextureDesc)]),
-                prefix: new HarmonyMethod(typeof(TimelightWorldMap), nameof(AllowTerrainReadback)));
-
             context.Harmony.Patch(AccessTools.Method(map, "MapScaleAt"),
                 prefix: new HarmonyMethod(typeof(TimelightWorldMap), nameof(EnableCityZoom)));
             context.Harmony.Patch(AccessTools.Method(map, "AddMapContent"),
                 postfix: new HarmonyMethod(typeof(TimelightWorldMap), nameof(PlaceFrame)));
-            context.Harmony.Patch(AccessTools.Method(host, "DrawFrame", [typeof(int), typeof(int)]),
-                postfix: new HarmonyMethod(typeof(TimelightWorldMap), nameof(CaptureTerrain))
-                { priority = Priority.Last, after = ["timelight-map"] });
+            context.Harmony.Patch(AccessTools.Method(map, "UpdateMap"),
+                postfix: new HarmonyMethod(typeof(TimelightWorldMap), nameof(ClearOnClose)));
         }
         catch (Exception error)
         {
@@ -91,16 +83,45 @@ internal static class TimelightWorldMap
         if (mode is null || id != "overview") return;
         try
         {
-            if (mapTabShown.Invoke(__instance, null) is not true) return;
+            if (mapTabShown.Invoke(__instance, null) is not true) { Release(); return; }
             int index = controls.FindIndex(control => control.Name == "MapImage");
-            if (index < 0) return;
+            if (index < 0) { Release(); return; }
             var map = controls[index];
             var visible = map.Bounds.Intersect(map.Clip ?? map.Bounds);
-            if (visible.Width < 16 || visible.Height < 16) return;
-            var owner = player.GetValue(__instance);
-            TimelightMapMarkers.Draw(owner, controls, map.Bounds, visible, worldExtent);
-            if (owner is not null && painterField.GetValue(owner) is UiPainter painter)
-                cache.Draw(owner, painter, controls, index + 1, map.Bounds, visible, TextureName);
+            if (visible.Width < 16 || visible.Height < 16) { Release(); return; }
+            float worldWidth = 2 * worldExtent;
+            TimelightMapMarkers.Draw(player.GetValue(__instance), controls, map.Bounds, visible, worldExtent);
+            float ToWorld(float point, float origin, float size) => (point - origin) / size * worldWidth - worldExtent;
+            var wanted = new Vector4(ToWorld(visible.X, map.Bounds.X, map.Bounds.Width),
+                ToWorld(visible.Y, map.Bounds.Y, map.Bounds.Height),
+                ToWorld(visible.X + visible.Width, map.Bounds.X, map.Bounds.Width),
+                ToWorld(visible.Y + visible.Height, map.Bounds.Y, map.Bounds.Height));
+            // Timelight may become ready after NUE loads, or reset and revoke its claim.
+            if (!mode(Owner, true)) { Release(); return; }
+            claimed = true;
+            if (!request!(Owner, wanted, (int)MathF.Round(visible.Width), (int)MathF.Round(visible.Height)))
+            {
+                Release();
+                return;
+            }
+            if (!getFrame!(Owner, out var rendered, out var texture, out var sampled, out bool flipV) ||
+                !float.IsFinite(rendered.X) || !float.IsFinite(rendered.Y) ||
+                !float.IsFinite(rendered.Z) || !float.IsFinite(rendered.W) ||
+                rendered.Z <= rendered.X || rendered.W <= rendered.Y) return;
+
+            // Reposition a completed frame using its rendered bounds so panning never moves the live image away from its map markers.
+            var bounds = new UiRect(
+                map.Bounds.X + (rendered.X + worldExtent) / worldWidth * map.Bounds.Width,
+                map.Bounds.Y + (rendered.Y + worldExtent) / worldWidth * map.Bounds.Height,
+                (rendered.Z - rendered.X) / worldWidth * map.Bounds.Width,
+                (rendered.W - rendered.Y) / worldWidth * map.Bounds.Height);
+            var clip = visible.Intersect(bounds);
+            if (clip.Width <= 0 || clip.Height <= 0 ||
+                painterField.GetValue(player.GetValue(__instance)) is not UiPainter painter) return;
+            painter.SetTexture(TextureName, texture, sampled);
+            controls.Insert(index + 1, new(TextureName, "ImageBox", bounds, "", "", "", true,
+                new Dictionary<string, string> { ["ImageTexture"] = TextureName, ["ImageFlipV"] = flipV ? "true" : "false" },
+                default, Pickable: false, Clip: clip));
         }
         catch (Exception error)
         {
@@ -108,36 +129,14 @@ internal static class TimelightWorldMap
         }
     }
 
-    private static void CaptureTerrain(object __instance)
+    private static void ClearOnClose(object __instance)
     {
-        if (setMode is null) return;
-        try { cache.Capture(__instance, RequestTile, ReadTile, Release); }
+        if (!claimed) return;
+        try
+        {
+            if (mapTabShown.Invoke(__instance, null) is not true) Release();
+        }
         catch (Exception error) { Stop(error); }
-    }
-
-    private static void AllowTerrainReadback(ref TextureDesc __0)
-    {
-        if (claimed && __0.Name.StartsWith("topcam embed ", StringComparison.Ordinal))
-            __0 = __0 with { Use = __0.Use | TextureUse.TransferSrc };
-    }
-
-    private static bool RequestTile(Vector4 bounds, int pixels)
-    {
-        if (!setMode!(Owner, true)) return false;
-        claimed = true;
-        if (request!(Owner, bounds, pixels, pixels)) return true;
-        Release();
-        return false;
-    }
-
-    private static bool ReadTile(Vector4 bounds, out GpuTexture texture, out bool flipV)
-    {
-        if (!getFrame!(Owner, out var result, out texture, out _, out flipV) || result != bounds) return false;
-        if ((texture.Desc.Use & TextureUse.TransferSrc) == 0)
-            throw new InvalidOperationException("Timelight output does not support terrain readback.");
-        // Keep Timelight's output alive until the recorded GPU copy has completed.
-        clearRequest!(Owner);
-        return true;
     }
 
     private static void Release()
