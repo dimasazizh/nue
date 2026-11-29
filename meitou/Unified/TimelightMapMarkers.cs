@@ -1,11 +1,7 @@
 using System.Numerics;
-using System.Reflection;
-using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Meitou.Data.Ui;
 using Meitou.Game.Host;
-using Meitou.Game.Host.Input;
-using Meitou.Modding;
 
 namespace Nue.Unified;
 
@@ -15,67 +11,6 @@ internal static class TimelightMapMarkers
     private static readonly Vector4 HostileInk = new(1, .30f, .29f, 1);
     private static readonly Vector4 TraderInk = new(.27f, .88f, .66f, 1);
     private static readonly Vector4 HurtInk = new(1, .50f, .22f, 1);
-
-    private sealed class CustomPins
-    {
-        internal readonly List<(int Id, Vector3 Position)> Items = [];
-        internal int NextId = 1;
-    }
-
-    private static readonly ConditionalWeakTable<WorldSession, CustomPins> Pins = new();
-    private static FieldInfo mapPlayer = null!, mapView = null!, viewport = null!, rightPressed = null!, playerSession = null!;
-    private static MethodInfo overMap = null!, mapAt = null!, mapWorld = null!;
-
-    internal static void InstallCustomMarkers(ModContext context, Type map, FieldInfo player, FieldInfo view)
-    {
-        mapPlayer = player;
-        mapView = view;
-        viewport = AccessTools.Field(map, "_mapViewport");
-        rightPressed = AccessTools.Field(map, "MapRightPressed");
-        playerSession = AccessTools.Field(player.FieldType, "Session");
-        overMap = AccessTools.Method(map, "OverMap", [typeof(Vector2)]);
-        mapAt = AccessTools.Method(view.FieldType, "At", [typeof(UiRect), typeof(Vector2)]);
-        mapWorld = AccessTools.Method(map, "MapWorld", [typeof(Vector2)]);
-        context.Harmony.Patch(AccessTools.Method(map, "MapRightUp", [typeof(Vector2)]),
-            prefix: new HarmonyMethod(typeof(TimelightMapMarkers), nameof(ToggleCustomPin)));
-    }
-
-    private static bool ToggleCustomPin(object __instance, Vector2 p, ref bool __result)
-    {
-        if (rightPressed.GetValue(__instance) is not true ||
-            mapPlayer.GetValue(__instance) is not {} player || playerSession.GetValue(player) is not WorldSession session ||
-            !(session.Input.IsHeld(Binding.Of(Key.LeftControl)) || session.Input.IsHeld(Binding.Of(Key.RightControl))) ||
-            overMap.Invoke(__instance, [p]) is not true ||
-            viewport.GetValue(__instance) is not UiRect area || mapView.GetValue(__instance) is not {} view)
-            return true;
-
-        var point = PositionAt(p);
-        var offset = PositionAt(p + new Vector2(12, 0));
-        if (!float.IsFinite(point.X) || !float.IsFinite(point.Z)) return true;
-
-        var pins = Pins.GetValue(session, static _ => new CustomPins());
-        int nearest = -1;
-        float radiusSquared = Math.Max(1, Vector3.DistanceSquared(point, offset));
-        for (int i = 0; i < pins.Items.Count; i++)
-        {
-            float distance = Vector3.DistanceSquared(point, pins.Items[i].Position);
-            if (distance > radiusSquared) continue;
-            nearest = i;
-            radiusSquared = distance;
-        }
-        if (nearest >= 0) pins.Items.RemoveAt(nearest);
-        else pins.Items.Add((pins.NextId++, point));
-
-        rightPressed.SetValue(__instance, false);
-        __result = true;
-        return false;
-
-        Vector3 PositionAt(Vector2 pixel)
-        {
-            var normalized = (Vector2)mapAt.Invoke(view, [area, pixel])!;
-            return (Vector3)mapWorld.Invoke(null, [normalized])!;
-        }
-    }
 
     internal static void Draw(object? player, List<UiControl> controls, UiRect map, UiRect clip, float extent)
     {
@@ -148,20 +83,6 @@ internal static class TimelightMapMarkers
                 caption.Y < other.Y + other.Height && caption.Y + caption.Height > other.Y)) continue;
             labels.Add(caption);
             Add(text, caption, ink, 11, new(.07f, .06f, .05f, .88f));
-        }
-
-        if (Pins.TryGetValue(session, out var pins))
-        {
-            Vector4 ink = new(.44f, .82f, 1, 1);
-            foreach (var pin in pins.Items)
-            {
-                var point = Project(pin.Position);
-                if (!Visible(point)) continue;
-                Add("◆", new(point.X - 8, point.Y - 8, 16, 16), ink, 14, new(.07f, .06f, .05f, .92f));
-                var caption = new UiRect(Math.Clamp(point.X + 9, clip.X, Math.Max(clip.X, clip.X + clip.Width - 72)),
-                    Math.Clamp(point.Y - 8, clip.Y, Math.Max(clip.Y, clip.Y + clip.Height - 16)), 72, 16);
-                Add($"Marker {pin.Id}", caption, ink, 11, new(.07f, .06f, .05f, .92f));
-            }
         }
 
         void Add(string caption, UiRect bounds, Vector4 ink, int font = 0, Vector4 background = default)

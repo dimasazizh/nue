@@ -18,11 +18,11 @@ namespace Nue.Unified;
 
 internal static class WorldMapRegions
 {
-    private const int Cells = 64, Detail = 16;
+    private const int Cells = 64, Detail = 32;
     private const string Prefix = "nue-map-layer:";
     private const string Texture = "nue:map-region-overlay";
-    private static FieldInfo player = null!, session = null!, painter = null!;
-    private static MethodInfo population = null!;
+    private static FieldInfo player = null!, session = null!, painter = null!, mouse = null!;
+    private static MethodInfo population = null!, overMap = null!;
     private static float extent;
     private static string layer = "elevation";
     private static bool names = true, showFill = true;
@@ -34,7 +34,9 @@ internal static class WorldMapRegions
         public readonly int[] Regions = ReadRegions(biomes);
         public int[] Owners = [];
         public int[] DisplayCells = [];
+        public Dictionary<int, LegendEntry> Entries = [];
         public KeyValuePair<int, LegendEntry>[] Legend = [];
+        public int HoveredRegion = -1;
         public UiPainter? Painter;
         public string? Layer;
         public bool Fill;
@@ -50,6 +52,8 @@ internal static class WorldMapRegions
         player = AccessTools.Field(map, "<player>P");
         session = AccessTools.Field(player.FieldType, "Session");
         painter = AccessTools.Field(player.FieldType, "UiPainter");
+        mouse = AccessTools.Field(player.FieldType, "Mouse");
+        overMap = AccessTools.Method(map, "OverMap", [typeof(Vector2)]);
         population = AccessTools.Method(typeof(World), "SystemOf", Type.EmptyTypes, [typeof(PopulationSystem)]);
         extent = Convert.ToSingle(AccessTools.Field(map, "MapExtent").GetRawConstantValue());
         context.Harmony.Patch(AccessTools.Method(game.GetType("Meitou.Game.Ui.ScreenRouter", true)!, "FaithfulAction"),
@@ -79,7 +83,7 @@ internal static class WorldMapRegions
         Button(controls, "biomes", "BIOMES", new(bar.X + width, bar.Y, width - 3, bar.Height));
         Button(controls, "political", "POLITICAL", new(bar.X + 2 * width, bar.Y, width - 3, bar.Height));
         if (layer == "elevation") return;
-        Button(controls, "names", names ? "HIDE REGION NAMES" : "SHOW REGION NAMES",
+        Button(controls, "names", names ? "HIDE LABELS" : "SHOW LABELS",
             new(bar.X + 3 * width, bar.Y, width - 3, bar.Height));
         Button(controls, "fill", showFill ? "HIDE OVERLAY COLOR" : "SHOW OVERLAY COLOR",
             new(bar.X + 4 * width, bar.Y, width, bar.Height));
@@ -102,21 +106,41 @@ internal static class WorldMapRegions
             state.DisplayCells = political
                 ? state.Regions.Select(region => region < 0 ? -1 : state.Owners[region]).ToArray()
                 : state.Regions;
-            var entries = state.DisplayCells.Where(key => key >= 0).Distinct().ToDictionary(key => key, key =>
+            state.Entries = state.DisplayCells.Where(key => key >= 0).Distinct().ToDictionary(key => key, key =>
                 new LegendEntry(political ? system.Data.ShownFactionName(key, null) : biomes.Groups[key].Name, Colour(key)));
-            state.Legend = entries.OrderBy(pair => pair.Value.Label, StringComparer.CurrentCultureIgnoreCase).ToArray();
-            ui.SetImage(Texture, RenderOverlay(state.DisplayCells, entries, showFill), true);
-            state.Painter = ui;
-            state.Layer = layer;
-            state.Fill = showFill;
+            state.Legend = state.Entries.OrderBy(pair => pair.Value.Label, StringComparer.CurrentCultureIgnoreCase).ToArray();
         }
 
         var clip = map.Bounds.Intersect(map.Clip ?? map.Bounds);
         if (clip.Width <= 0 || clip.Height <= 0) return;
-        int index = controls.FindIndex(c => c.Name == "nue:timelight-world-map");
+        int hovered = -1;
+        var pointer = mouse.GetValue(owner) is Vector2 cursor ? cursor : new Vector2(float.NaN);
+        if (pointer.X >= clip.X && pointer.X < clip.X + clip.Width &&
+            pointer.Y >= clip.Y && pointer.Y < clip.Y + clip.Height &&
+            overMap.Invoke(__instance, [pointer]) is true)
+        {
+            float u = (pointer.X - map.Bounds.X) / map.Bounds.Width;
+            float v = (pointer.Y - map.Bounds.Y) / map.Bounds.Height;
+            hovered = RegionAt(state.DisplayCells, u, v).Key;
+        }
+        if (repaint || hovered != state.HoveredRegion)
+        {
+            ui.SetImage(Texture, RenderOverlay(state.DisplayCells, state.Entries, showFill, hovered), true);
+            state.Painter = ui;
+            state.Layer = layer;
+            state.Fill = showFill;
+            state.HoveredRegion = hovered;
+        }
+        int index = controls.FindLastIndex(c => c.Name.StartsWith("nue:timelight-world-map", StringComparison.Ordinal));
         if (index < 0) index = controls.IndexOf(map);
         controls.Insert(index + 1, new(Texture, "ImageBox", map.Bounds, "", "", "", true,
             new Dictionary<string, string> { ["ImageTexture"] = Texture }, default, Pickable: false, Clip: clip));
+        if (state.Entries.TryGetValue(hovered, out var region))
+        {
+            var target = new UiRect(pointer.X - 2, pointer.Y - 2, 4, 4);
+            controls.Insert(index + 2, new("NueRegionHover", "Widget", target, "", "", "", true,
+                UiTooltips.RowProperties([(region.Label, "")]), default, Pickable: true, Clip: clip));
+        }
         if (names) DrawNames(controls, state, map.Bounds, clip);
         if (controls.Find(c => c.Name == "NueMapLegend") is {} legend)
             DrawLegend(controls, state.Legend, legend.Bounds);
@@ -223,47 +247,15 @@ internal static class WorldMapRegions
         return owners;
     }
 
-    private static RgbaImage RenderOverlay(int[] cells, Dictionary<int, LegendEntry> entries, bool fill)
+    private static RgbaImage RenderOverlay(int[] cells, Dictionary<int, LegendEntry> entries, bool fill, int hovered)
     {
         const int side = Cells * Detail;
         var pixels = new byte[side * side * 4];
-        Span<int> nearby = stackalloc int[4];
-        Span<float> weights = stackalloc float[4];
         for (int y = 0; y < side; y++)
         for (int x = 0; x < side; x++)
         {
-            // Blend membership between cell centres to trace continuous boundaries.
-            float gridX = Math.Clamp((x + .5f) / Detail - .5f, 0, Cells - 1);
-            float gridY = Math.Clamp((y + .5f) / Detail - .5f, 0, Cells - 1);
-            int x0 = (int)gridX, y0 = (int)gridY;
-            int x1 = Math.Min(x0 + 1, Cells - 1), y1 = Math.Min(y0 + 1, Cells - 1);
-            float u = gridX - x0, v = gridY - y0;
-            nearby[0] = cells[y0 * Cells + x0];
-            nearby[1] = cells[y0 * Cells + x1];
-            nearby[2] = cells[y1 * Cells + x0];
-            nearby[3] = cells[y1 * Cells + x1];
-            weights[0] = (1 - u) * (1 - v);
-            weights[1] = u * (1 - v);
-            weights[2] = (1 - u) * v;
-            weights[3] = u * v;
-
-            int strongest = -1, runnerUp = -1;
-            float primary = 0, secondary = 0;
-            for (int i = 0; i < nearby.Length; i++)
-            {
-                int key = nearby[i];
-                if (nearby[..i].Contains(key)) continue;
-                float weight = 0;
-                for (int j = i; j < nearby.Length; j++)
-                    if (nearby[j] == key) weight += weights[j];
-                if (weight > primary)
-                {
-                    (runnerUp, secondary) = (strongest, primary);
-                    (strongest, primary) = (key, weight);
-                }
-                else if (weight > secondary) (runnerUp, secondary) = (key, weight);
-            }
-
+            var (strongest, runnerUp, primary, secondary) =
+                RegionAt(cells, (x + .5f) / side, (y + .5f) / side);
             float edge = Math.Clamp((.24f - (primary - secondary)) * Detail / 2, 0, 1);
             bool painted = entries.TryGetValue(strongest, out var inside);
             bool adjacent = entries.TryGetValue(runnerUp, out var outside);
@@ -272,6 +264,11 @@ internal static class WorldMapRegions
             if (painted && adjacent && edge > 0)
                 colour = Vector3.Lerp(colour, outside.Colour, .5f * edge);
             float opacity = (fill && painted ? 79 : 0) + edge * (fill && painted ? 121 : 200);
+            if (hovered >= 0 && (strongest == hovered || runnerUp == hovered && edge > 0))
+            {
+                colour = Vector3.Lerp(colour, Vector3.One, .3f);
+                opacity = Math.Max(opacity, strongest == hovered && fill ? 135 : edge * 235);
+            }
             int at = (y * side + x) * 4;
             pixels[at] = (byte)(colour.X * 255);
             pixels[at + 1] = (byte)(colour.Y * 255);
@@ -279,6 +276,47 @@ internal static class WorldMapRegions
             pixels[at + 3] = (byte)opacity;
         }
         return new(side, side, pixels);
+    }
+
+    private static (int Key, int RunnerUp, float Primary, float Secondary) RegionAt(int[] cells, float uMap, float vMap)
+    {
+        Span<int> nearby = stackalloc int[4];
+        Span<float> weights = stackalloc float[4];
+        // Blend membership between cell centres to trace continuous boundaries.
+        float gridX = Math.Clamp(uMap * Cells - .5f, 0, Cells - 1);
+        float gridY = Math.Clamp(vMap * Cells - .5f, 0, Cells - 1);
+        int x0 = (int)gridX, y0 = (int)gridY;
+        int x1 = Math.Min(x0 + 1, Cells - 1), y1 = Math.Min(y0 + 1, Cells - 1);
+        float u = gridX - x0, v = gridY - y0;
+        nearby[0] = cells[y0 * Cells + x0];
+        nearby[1] = cells[y0 * Cells + x1];
+        nearby[2] = cells[y1 * Cells + x0];
+        nearby[3] = cells[y1 * Cells + x1];
+        if (nearby[0] == nearby[1] && nearby[0] == nearby[2] && nearby[0] == nearby[3])
+            return (nearby[0], -1, 1, 0);
+        weights[0] = (1 - u) * (1 - v);
+        weights[1] = u * (1 - v);
+        weights[2] = (1 - u) * v;
+        weights[3] = u * v;
+
+        int strongest = -1, runnerUp = -1;
+        float primary = 0, secondary = 0;
+        for (int i = 0; i < nearby.Length; i++)
+        {
+            int key = nearby[i];
+            if (nearby[..i].Contains(key)) continue;
+            float weight = 0;
+            for (int j = i; j < nearby.Length; j++)
+                if (nearby[j] == key) weight += weights[j];
+            if (weight > primary)
+            {
+                (runnerUp, secondary) = (strongest, primary);
+                (strongest, primary) = (key, weight);
+            }
+            else if (weight > secondary) (runnerUp, secondary) = (key, weight);
+        }
+
+        return (strongest, runnerUp, primary, secondary);
     }
 
     private static Vector3 Colour(int key)
