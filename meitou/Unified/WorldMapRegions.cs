@@ -18,8 +18,8 @@ internal static class WorldMapRegions
 {
     private const int Cells = 64;
     private const string Prefix = "nue-map-layer:";
-    private static FieldInfo player = null!, session = null!, mouse = null!;
-    private static MethodInfo population = null!, overMap = null!;
+    private static FieldInfo player = null!, routerPlayer = null!, session = null!, mouse = null!, uiBaseKey = null!;
+    private static MethodInfo population = null!, overMap = null!, worldMap = null!;
     private static float extent;
     private static string layer = "elevation";
     private static bool names = true, showFill = true;
@@ -47,18 +47,25 @@ internal static class WorldMapRegions
         var game = typeof(IMod).Assembly;
         var map = game.GetType("Meitou.Game.Ui.WorldMap", true)!;
         player = AccessTools.Field(map, "<player>P");
-        session = AccessTools.Field(player.FieldType, "Session");
+        var playerType = player.FieldType;
+        var router = game.GetType("Meitou.Game.Ui.ScreenRouter", true)!;
+        routerPlayer = AccessTools.Field(router, "<player>P");
+        uiBaseKey = AccessTools.Field(playerType, "_uiBaseKey");
+        worldMap = AccessTools.PropertyGetter(playerType, "WorldMap");
+        session = AccessTools.Field(playerType, "Session");
         mouse = AccessTools.Field(player.FieldType, "Mouse");
         overMap = AccessTools.Method(map, "OverMap", [typeof(Vector2)]);
         population = AccessTools.Method(typeof(World), "SystemOf", Type.EmptyTypes, [typeof(PopulationSystem)]);
         extent = Convert.ToSingle(AccessTools.Field(map, "MapExtent").GetRawConstantValue());
-        context.Harmony.Patch(AccessTools.Method(game.GetType("Meitou.Game.Ui.ScreenRouter", true)!, "FaithfulAction"),
+        context.Harmony.Patch(AccessTools.Method(router, "FaithfulAction"),
             prefix: new HarmonyMethod(typeof(WorldMapRegions), nameof(HandleAction)));
         context.Harmony.Patch(AccessTools.Method(map, "AddMapContent"),
-            postfix: new HarmonyMethod(typeof(WorldMapRegions), nameof(Draw)) { priority = Priority.Last });
+            postfix: new HarmonyMethod(typeof(WorldMapRegions), nameof(BuildMapControls)) { priority = Priority.Last });
+        context.Harmony.Patch(AccessTools.Method(playerType, "AddFrameControls"),
+            postfix: new HarmonyMethod(typeof(WorldMapRegions), nameof(DrawOverlay)));
     }
 
-    private static bool HandleAction(MyGuiEvent e)
+    private static bool HandleAction(object __instance, MyGuiEvent e)
     {
         if (e.Screen != "overview" || !e.Action.StartsWith(Prefix, StringComparison.Ordinal)) return true;
         string action = e.Action[Prefix.Length..];
@@ -66,10 +73,12 @@ internal static class WorldMapRegions
         else if (action == "fill") showFill = !showFill;
         else if (action == "page") page++;
         else { layer = action; page = 0; }
+        // The overlay settings are external to the native base-layout cache key.
+        uiBaseKey.SetValue(routerPlayer.GetValue(__instance), null);
         return false;
     }
 
-    private static void Draw(object __instance, string id, List<UiControl> controls)
+    private static void BuildMapControls(object __instance, string id, List<UiControl> controls)
     {
         if (id != "overview" || controls.Find(c => c.Name == "NueMapLayerBar") is not {} toolbar ||
             controls.Find(c => c.Name == "MapImage") is not {} map) return;
@@ -112,11 +121,26 @@ internal static class WorldMapRegions
 
         var clip = map.Bounds.Intersect(map.Clip ?? map.Bounds);
         if (clip.Width <= 0 || clip.Height <= 0) return;
+        if (names) DrawNames(controls, state, map.Bounds, clip);
+        if (controls.Find(c => c.Name == "NueMapLegend") is {} legend)
+            DrawLegend(controls, state.Legend, legend.Bounds);
+    }
+
+    private static void DrawOverlay(object __instance, List<UiControl> controls)
+    {
+        if (layer == "elevation" ||
+            !controls.Exists(c => c.Name == "NueMapLayerBar") ||
+            controls.Find(c => c.Name == "MapImage") is not {} map ||
+            session.GetValue(__instance) is not WorldSession current ||
+            !Worlds.TryGetValue(current.World, out var state) || state.Layer != layer || state.Mesh is null)
+            return;
+        var clip = map.Bounds.Intersect(map.Clip ?? map.Bounds);
+        if (clip.Width <= 0 || clip.Height <= 0) return;
         int hovered = -1;
-        var pointer = mouse.GetValue(owner) is Vector2 cursor ? cursor : new Vector2(float.NaN);
+        var pointer = mouse.GetValue(__instance) is Vector2 cursor ? cursor : new Vector2(float.NaN);
         if (pointer.X >= clip.X && pointer.X < clip.X + clip.Width &&
             pointer.Y >= clip.Y && pointer.Y < clip.Y + clip.Height &&
-            overMap.Invoke(__instance, [pointer]) is true)
+            worldMap.Invoke(__instance, null) is {} activeMap && overMap.Invoke(activeMap, [pointer]) is true)
         {
             float u = (pointer.X - map.Bounds.X) / map.Bounds.Width;
             float v = (pointer.Y - map.Bounds.Y) / map.Bounds.Height;
@@ -125,15 +149,12 @@ internal static class WorldMapRegions
         int index = controls.FindLastIndex(c => c.Name.StartsWith("nue:timelight-world-map", StringComparison.Ordinal));
         if (index < 0) index = controls.IndexOf(map);
         controls.Insert(index + 1, state.Mesh!.Control(map.Bounds, clip, state.Colours, hovered, showFill));
-        if (state.Entries.TryGetValue(hovered, out var region))
+        if (!names && state.Entries.TryGetValue(hovered, out var region))
         {
             var target = new UiRect(pointer.X - 2, pointer.Y - 2, 4, 4);
             controls.Insert(index + 2, new("NueRegionHover", "Widget", target, "", "", "", true,
                 UiTooltips.RowProperties([(region.Label, "")]), default, Pickable: true, Clip: clip));
         }
-        if (names) DrawNames(controls, state, map.Bounds, clip);
-        if (controls.Find(c => c.Name == "NueMapLegend") is {} legend)
-            DrawLegend(controls, state.Legend, legend.Bounds);
     }
 
     private static void DrawNames(List<UiControl> controls, OverlayState state, UiRect map, UiRect clip)
