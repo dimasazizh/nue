@@ -207,6 +207,9 @@ public sealed partial class AvatarMod : IMod
         float thinHeight = side / 3;
         float available = Math.Min(clip.Y + clip.Height, inventory.Bounds.Y + inventory.Bounds.Height) - inventory.Bounds.Y;
         float labelHeight = Math.Min(side * .16f, Math.Max(0, available - side) / 6);
+        var bootsLabel = controls.Find(c => c.Name == "lbBoots");
+        float captionHeight = bootsLabel?.Bounds.Height ?? labelHeight;
+        float captionOffset = bootsLabel is null ? labelHeight : boots.Bounds.Y - bootsLabel.Bounds.Y;
         float gap = side * .04f;
         float pairedWidth = (side - gap) / 2;
         float pairedHeight = Math.Min(pairedWidth, available - side - 3 * labelHeight);
@@ -235,7 +238,7 @@ public sealed partial class AvatarMod : IMod
             };
             controls[index] = tile with { Bounds = bounds, Clip = clip, Properties = properties, Skin = skin };
             controls.Add(new(slot.Section + "-label", "TextBox",
-                new(x, y, bounds.Width, labelHeight), InventoryText(slot.Label),
+                new(x, bounds.Y - captionOffset, bounds.Width, captionHeight), InventoryText(slot.Label),
                 "", "", true, new Dictionary<string, string> { ["TextAlign"] = "Center VCenter",
                     ["TextColour"] = "0.91 0.74 0.45", ["FontName"] = "Kenshi_StandardFont_Small" },
                 default, Pickable: false, Clip: clip));
