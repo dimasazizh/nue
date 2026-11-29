@@ -86,5 +86,6 @@ public sealed class UnifiedMod : IMod
         SkillsLayout.Install(context);
         if (options.CharacterInspector) CharacterInspector.Enable(context);
         if (options.TimelightWorldMap) TimelightWorldMap.Install(context);
+        WorldMapRegions.Install(context);
     }
 }

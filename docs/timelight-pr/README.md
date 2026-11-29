@@ -1,5 +1,7 @@
 # Timelight world-map embedding proposal
 
+Timelight integrated this API in 1.6.0. NUE uses it to request live terrain while the Map tab is open and releases it when the tab closes. The original proposal follows. [Upstream changelog](https://github.com/pizzy00/timelight-map/blob/main/CHANGELOG.md)
+
 Expose Timelight's existing live terrain render to other MeitouClient mods as a UI texture. NUE can draw the texture behind the native world map's towns, squads and controls, while Meitou continues to handle pan, zoom and map clicks.
 
 The public contract and request state are implemented in [Embedding.cs](Embedding.cs). This file is intended for the upstream Timelight PR. It is authored independently of Timelight's renderer and is outside NUE's build.

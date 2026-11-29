@@ -24,8 +24,10 @@ internal static class TimelightWorldMap
     private static SetMode? setMode;
     private static FieldInfo player = null!, painterField = null!;
     private static MethodInfo mapTabShown = null!;
+    private static FieldInfo mapView = null!;
+    private static PropertyInfo maxZoom = null!;
     private static float worldExtent;
-    private static bool requested;
+    private static bool claimed;
     private static Action<string>? log;
 
     internal static void Install(ModContext context)
@@ -47,9 +49,13 @@ internal static class TimelightWorldMap
             painterField = AccessTools.Field(player.FieldType, "UiPainter");
             mapTabShown = AccessTools.PropertyGetter(map, "MapTabShown");
             worldExtent = Convert.ToSingle(AccessTools.Field(map, "MapExtent").GetRawConstantValue());
-            if (worldExtent <= 0 || !mode(Owner, true)) return;
+            if (worldExtent <= 0) return;
             setMode = mode;
             log = message => context.Log(message);
+            mapView = AccessTools.Field(map, "_mapView");
+            maxZoom = AccessTools.Property(mapView.FieldType, "MaxZoom");
+            context.Harmony.Patch(AccessTools.Method(map, "MapScaleAt"),
+                prefix: new HarmonyMethod(typeof(TimelightWorldMap), nameof(EnableCityZoom)));
             context.Harmony.Patch(AccessTools.Method(map, "AddMapContent"),
                 postfix: new HarmonyMethod(typeof(TimelightWorldMap), nameof(PlaceFrame)));
             context.Harmony.Patch(AccessTools.Method(map, "UpdateMap"),
@@ -62,27 +68,42 @@ internal static class TimelightWorldMap
         }
     }
 
+    private static void EnableCityZoom(object __instance)
+    {
+        if (mapView.GetValue(__instance) is {} view && maxZoom.GetValue(view) is float limit && limit < 256f)
+            maxZoom.SetValue(view, 256f);
+    }
+
     private static T? Bind<T>(Type api, string name) where T : Delegate =>
         api.GetMethod(name, BindingFlags.Public | BindingFlags.Static)?.CreateDelegate<T>();
 
     private static void PlaceFrame(object __instance, string id, List<UiControl> controls)
     {
-        if (setMode is null || id != "overview" || mapTabShown.Invoke(__instance, null) is not true) return;
-        int index = controls.FindIndex(control => control.Name == "MapImage");
+        var mode = setMode;
+        if (mode is null || id != "overview") return;
         try
         {
-            if (index < 0) { Clear(); return; }
+            if (mapTabShown.Invoke(__instance, null) is not true) { Release(); return; }
+            int index = controls.FindIndex(control => control.Name == "MapImage");
+            if (index < 0) { Release(); return; }
             var map = controls[index];
             var visible = map.Bounds.Intersect(map.Clip ?? map.Bounds);
-            if (visible.Width < 16 || visible.Height < 16) { Clear(); return; }
+            if (visible.Width < 16 || visible.Height < 16) { Release(); return; }
             float worldWidth = 2 * worldExtent;
+            TimelightMapMarkers.Draw(player.GetValue(__instance), controls, map.Bounds, visible, worldExtent);
             float ToWorld(float point, float origin, float size) => (point - origin) / size * worldWidth - worldExtent;
             var wanted = new Vector4(ToWorld(visible.X, map.Bounds.X, map.Bounds.Width),
                 ToWorld(visible.Y, map.Bounds.Y, map.Bounds.Height),
                 ToWorld(visible.X + visible.Width, map.Bounds.X, map.Bounds.Width),
                 ToWorld(visible.Y + visible.Height, map.Bounds.Y, map.Bounds.Height));
-            if (!request!(Owner, wanted, (int)MathF.Round(visible.Width), (int)MathF.Round(visible.Height))) { Clear(); return; }
-            requested = true;
+            // Timelight may become ready after NUE loads, or reset and revoke its claim.
+            if (!mode(Owner, true)) { Release(); return; }
+            claimed = true;
+            if (!request!(Owner, wanted, (int)MathF.Round(visible.Width), (int)MathF.Round(visible.Height)))
+            {
+                Release();
+                return;
+            }
             if (!getFrame!(Owner, out var rendered, out var texture, out var sampled, out bool flipV) ||
                 !float.IsFinite(rendered.X) || !float.IsFinite(rendered.Y) ||
                 !float.IsFinite(rendered.Z) || !float.IsFinite(rendered.W) ||
@@ -110,24 +131,26 @@ internal static class TimelightWorldMap
 
     private static void ClearOnClose(object __instance)
     {
-        if (setMode is null || mapTabShown.Invoke(__instance, null) is true) return;
-        try { Clear(); }
+        if (!claimed) return;
+        try
+        {
+            if (mapTabShown.Invoke(__instance, null) is not true) Release();
+        }
         catch (Exception error) { Stop(error); }
     }
 
-    private static void Clear()
+    private static void Release()
     {
-        if (!requested) return;
-        requested = false;
-        clearRequest!(Owner);
+        if (!claimed) return;
+        claimed = false;
+        try { clearRequest!(Owner); }
+        finally { setMode!(Owner, false); }
     }
 
     private static void Stop(Exception error)
     {
-        var release = setMode;
+        try { Release(); } catch (Exception) { }
         setMode = null;
-        try { Clear(); } catch (Exception) { }
-        try { release?.Invoke(Owner, false); } catch (Exception) { }
         log?.Invoke($"Timelight map embedding unavailable: {error.GetBaseException().Message}");
     }
 }

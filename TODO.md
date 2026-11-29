@@ -29,6 +29,7 @@ Core unique features:
 21. [x] Resize the avatar viewport to 80% to make room for planned armor coverage stats.
 22. [x] Comment the lines of code of not yet implemented neck, eye, and hand socket.
 23. [ ] Make the mod options more varied. Each element must be toggleable. Add a descriptive notes each one. Tell only once all changes requires restart.
+24. [ ] add "INSPECT" item in right click menu to show item stats in a pop-up window.
 
 Features from other mods to implement:
 1. [ ] Add small, configurable status markers to squad portraits so critical downed and injury states are visible at a glance. Reference the Vital Read mod.
