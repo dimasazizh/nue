@@ -6,6 +6,7 @@ using HarmonyLib;
 using Meitou.Data.Gameplay.Construction;
 using Meitou.Data.Ui;
 using Meitou.Game.Building;
+using Meitou.Game.Host.Input;
 using Meitou.Game.Rendering.Ui;
 using Meitou.Game.Ui;
 using Meitou.Modding;
@@ -37,9 +38,9 @@ internal static class BuildMenuLayout
     private static FieldInfo? search;
     private static MethodInfo playerBuild = null!, uiScale = null!, categories = null!, currentCategory = null!,
         shownCategory = null!, currentBuilding = null!, unlocked = null!,
-        buildingImage = null!, nativeAction = null!;
+        buildingImage = null!, nativeAction = null!, setBuildMode = null!;
     private static MethodInfo? shownGroups, shownGroup, shownMember, searchFilter, searchQuery, searchScope,
-        categoryHit, memberHits, matches;
+        categoryHit, memberHits, matches, clearSearch, searchFocused;
 
     private sealed class MenuState
     {
@@ -70,6 +71,8 @@ internal static class BuildMenuLayout
         ghost = AccessTools.Field(build, "Ghost");
         if (search is not null)
         {
+            clearSearch = AccessTools.Method(search.FieldType, "Clear");
+            searchFocused = AccessTools.PropertyGetter(search.FieldType, "Focused");
             searchFilter = AccessTools.PropertyGetter(search.FieldType, "Filter");
             if (searchFilter is not null)
             {
@@ -104,11 +107,58 @@ internal static class BuildMenuLayout
         context.Harmony.Patch(nativeAction, prefix: new HarmonyMethod(prefix, nameof(HandleAction)));
         if (AccessTools.Method(build, "SearchAction") is {} editSearch)
             context.Harmony.Patch(editSearch, postfix: new HarmonyMethod(prefix, nameof(RefreshSearch)));
-        context.Harmony.Patch(AccessTools.Method(build, "SetBuildMode"),
+        setBuildMode = AccessTools.Method(build, "SetBuildMode");
+        context.Harmony.Patch(setBuildMode,
             prefix: new HarmonyMethod(prefix, nameof(ReadBuildMode)),
             postfix: new HarmonyMethod(prefix, nameof(OnBuildModeChanged)));
+        context.Harmony.Patch(AccessTools.Method(player, "UiKey"),
+            prefix: new HarmonyMethod(prefix, nameof(HandleEscape)));
+        context.Harmony.Patch(AccessTools.Method(player, "ArrangeHud"),
+            postfix: new HarmonyMethod(prefix, nameof(MoveMainHud)));
         context.Harmony.Patch(AccessTools.Method(player, "AddFrameControls"),
             postfix: new HarmonyMethod(prefix, nameof(DrawFrame)));
+    }
+
+    private static bool HandleEscape(object __instance, Key key, ref bool __result)
+    {
+        if (key != Key.Escape || playerBuild.Invoke(__instance, null) is not {} build ||
+            active.GetValue(build) is not true) return true;
+
+        var state = Menus.GetOrCreateValue(build);
+        var bar = search?.GetValue(build);
+        var filter = SearchFilter(build);
+        bool searching = bar is not null && (searchFocused?.Invoke(bar, null) is true ||
+            filter is not null && searchQuery?.Invoke(filter, null) is string query && query.Length > 0);
+        if (state.Open || searching)
+        {
+            if (searching) clearSearch?.Invoke(bar, null);
+            state.Filter = SearchFilter(build);
+            state.Open = false;
+            state.BuildingPage = 0;
+            ClearSelection(build);
+        }
+        else setBuildMode.Invoke(build, [false]);
+
+        RefreshLayout(build);
+        __result = true;
+        return false;
+    }
+
+    private static void MoveMainHud(object __instance, List<UiControl> __result)
+    {
+        if (playerBuild.Invoke(__instance, null) is not {} build || active.GetValue(build) is not true) return;
+        float width = (int)screenWidth.GetValue(__instance)!;
+        float height = (int)screenHeight.GetValue(__instance)!;
+        for (int i = 0; i < __result.Count; i++)
+        {
+            var control = __result[i];
+            var bounds = control.Bounds;
+            bool corner = bounds.Y >= height * .64f &&
+                (bounds.X + bounds.Width <= width * .26f || bounds.X >= width * .74f);
+            if (!corner && !MainHud.Contains(control.Name)) continue;
+            var offscreen = new UiRect(bounds.X, height + bounds.Y, bounds.Width, bounds.Height);
+            __result[i] = control with { Bounds = offscreen, Clip = offscreen, Pickable = false };
+        }
     }
 
     private static void ReadBuildMode(object __instance, out bool __state) =>
@@ -118,6 +168,7 @@ internal static class BuildMenuLayout
     {
         if (active.GetValue(__instance) is false) Menus.Remove(__instance);
         else if (!__state) ClearSelection(__instance);
+        if (__state != (active.GetValue(__instance) is true)) RefreshLayout(__instance);
     }
 
     private static void ClearSelection(object build)
@@ -222,13 +273,15 @@ internal static class BuildMenuLayout
         float browserBottom = bottom;
         if (dock.Width > 0 && available < 440 * scale)
         {
-            browserBottom = dock.Y - pad;
+            float floorHeight = controls.Find(c => c.Skin == "Kenshi_FloorPanelSkin")?.Bounds.Height ?? 0;
+            browserBottom = Math.Min(dock.Y, bottom - floorHeight) - pad;
             available = viewportWidth - 2 * pad;
         }
         else if (dock.Width <= 0) available = viewportWidth - 2 * pad;
         float browserWidth = Math.Min(panel.Width, available);
         if (browserWidth <= 0) return;
         float browserX = (viewportWidth - browserWidth) / 2;
+        MoveFloor(controls, browserX, bottom, pad);
         var strip = new UiRect(browserX, browserBottom - tabHeight - searchHeight - (searchHeight > 0 ? pad : 0),
             browserWidth, tabHeight);
         if (searchPanel is not null)
@@ -346,15 +399,11 @@ internal static class BuildMenuLayout
         float toggleWidth = 76 * scale;
         var source = buttons.Bounds;
         var target = new UiRect(width - pad - source.Width, bottom - source.Height, source.Width, source.Height);
-        var floor = controls.Find(c => c.Skin == "Kenshi_FloorPanelSkin");
         var command = controls.Find(c => c.Name == "CommandsPanel");
         var queue = controls.Find(c => c.Name == "QueueText");
-        float floorWidth = floor?.Bounds.Width ?? 0;
-        float dockLeft = target.X - floorWidth - toggleWidth - 2 * pad;
+        float dockLeft = target.X - toggleWidth - pad;
         var toggle = new UiRect(target.X - toggleWidth - pad, target.Y, toggleWidth, target.Height);
-        var floorTarget = floor is null ? default :
-            new UiRect(dockLeft, bottom - floor.Bounds.Height, floor.Bounds.Width, floor.Bounds.Height);
-        float dockTop = floor is null ? target.Y : Math.Min(target.Y, floorTarget.Y);
+        float dockTop = target.Y;
         float commandBottom = Math.Min(dockTop, target.Y - (queue is null ? 0 : 20));
         var commandsTarget = command is null ? default :
             new UiRect(width - pad - command.Bounds.Width, commandBottom - pad - command.Bounds.Height,
@@ -367,15 +416,26 @@ internal static class BuildMenuLayout
                 if (showCommands) controls[i] = Move(control, command.Bounds, commandsTarget);
                 else controls.RemoveAt(i);
             }
-            else if (floor is not null && (ReferenceEquals(control, floor) ||
-                control.Name is "FloorText" or "FloorArrowUp" or "FloorArrowDown"))
-                controls[i] = Move(control, floor.Bounds, floorTarget);
             else if (ReferenceEquals(control, queue) || Inside(control.Bounds, source))
                 controls[i] = Move(control, source, target);
         }
         Button(controls, "commands", toggle, showCommands ? "HIDE HELP" : "COMMANDS", showCommands);
         return new(dockLeft, showCommands && command is not null ? commandsTarget.Y : dockTop,
-            width - pad - dockLeft, Math.Max(source.Height, floorTarget.Height));
+            width - pad - dockLeft, source.Height);
+    }
+
+    private static void MoveFloor(List<UiControl> controls, float browserX, float bottom, float pad)
+    {
+        if (controls.Find(c => c.Skin == "Kenshi_FloorPanelSkin") is not {} floor) return;
+        var source = floor.Bounds;
+        var target = new UiRect(Math.Max(pad, browserX - source.Width - pad), bottom - source.Height,
+            source.Width, source.Height);
+        for (int i = 0; i < controls.Count; i++)
+        {
+            var control = controls[i];
+            if (ReferenceEquals(control, floor) || control.Name is "FloorText" or "FloorArrowUp" or "FloorArrowDown")
+                controls[i] = Move(control, source, target);
+        }
     }
 
     private static void DrawFrame(object __instance, List<UiControl> controls)
