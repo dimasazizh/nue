@@ -1,4 +1,6 @@
 using HarmonyLib;
+using Meitou.Data;
+using Meitou.Data.Fcs;
 using Meitou.Simulation.Items;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Combat;
@@ -28,6 +30,7 @@ public sealed partial class AvatarMod : IMod
         public int choice, background, width = 280, height = 540, framedPose = -1;
         public float yaw = .12f, zoom = 1f, framePadding, eyeHeight;
         public bool expanded, backgroundsOpen;
+        public bool showAccessories = true;
         public CharacterId subject = CharacterId.None;
         public UiPainter? publishedPainter;
         public CharacterId publishedSubject = CharacterId.None;
@@ -37,7 +40,7 @@ public sealed partial class AvatarMod : IMod
         public long framedKey;
         public string? openRack;
         public UiRect bagArea;
-        public float inventoryCell;
+        public float inventoryCell, inventoryTitleHeight, footerButtonHeight;
         public bool? showHealthOverride;
         public bool mainHudShowsStats;
 #if NUE_UNIFIED
@@ -103,8 +106,16 @@ public sealed partial class AvatarMod : IMod
             postfix: new HarmonyMethod(typeof(AvatarMod), nameof(FitSavedPockets)),
             finalizer: new HarmonyMethod(typeof(AvatarMod), nameof(EndLoad)));
         foreach (var slot in Accessories)
-            context.AddEquipmentSlot(new ModSlot(slot.Section, slot.Fcs, 2, 2, slot.X, 305));
+            context.AddEquipmentSlot(new ModSlot(slot.Section, slot.Fcs, slot.Columns, slot.Rows, slot.X, slot.Y)
+            {
+                MaxItems = slot.Limit,
+                Secondary = slot.Secondary,
+                RollFromClothing = !slot.Secondary
+            });
+        context.Harmony.Patch(AccessTools.Method(typeof(CharacterAppearance), "WornArmour", [typeof(List<GameRecord>)]),
+            prefix: new HarmonyMethod(typeof(AvatarMod), nameof(KeepAllWornArmour)));
         After(GameType("Ui.InventoryLayout"), "AddModSlots", nameof(PlaceAccessories));
+        InstallAccessoryQuickEquip(context);
         if (!preview) return;
         After(Render, "StageCamera", nameof(FrameAvatar));
         context.Harmony.Patch(AccessTools.Method(GameType("Ui.ScreenRouter"), "BindFaithfulScreen"),
@@ -149,37 +160,89 @@ public sealed partial class AvatarMod : IMod
         After(typeof(MyGuiScreenHost), "Wheel", nameof(Zoom));
     }
 
-    private static readonly (string Section, string Label, int Fcs, int X)[] Accessories =
-        [("nue.eyes", "EYES", 4, 12), ("nue.hands", "HANDS", 10, 75), ("nue.neck", "NECK", 11, 138)];
+    private static readonly (string Section, string Label, int Fcs, int Columns, int Rows,
+        int Limit, bool Secondary, int X, int Y)[] Accessories =
+    [
+        ("eyes_hats", "EXTRA HAT", 3, 3, 1, 1, true, 280, 294),
+        ("eyes_eyes", "EYES", 4, 3, 1, 1, false, 280, 240),
+        ("eyes_belts", "EXTRA BELT", 14, 3, 1, 1, true, 280, 267),
+        ("gloves", "HANDS", 10, 2, 2, 4, false, 362, 240),
+        ("neck", "NECK", 11, 2, 2, 1, false, 424, 240)
+    ];
 
-    private static readonly bool ShowAccessorySockets = false;
+    private static bool KeepAllWornArmour(List<GameRecord> items, ref List<GameRecord> __result)
+    {
+        // The native collector replaces earlier armour with the same FCS attach slot.
+        // Equipment in secondary sections still shares the attachment point with the primary section.
+        __result = items.FindAll(item => item.Type == FcsRecordType.Armour);
+        return false;
+    }
 
-    // AddModSlots runs before item icons and hit targets are generated from the slot bounds.
+    // The native item icons and hit targets are arranged after these slot controls.
     private static void PlaceAccessories(List<UiControl> controls)
     {
-        if (!ShowAccessorySockets)
+        if (controls.Find(c => c.Name == "NueAccessoriesArea") is not {} strip) return;
+        var clip = strip.Bounds.Intersect(strip.Clip ?? strip.Bounds);
+        if (clip.Width <= 0 || clip.Height <= 0) return;
+        bool showing = strip.Properties.GetValueOrDefault("NueShowAccessories") == "true";
+        if (controls.Find(c => c.Name == "NueToggleAccessoriesArea") is {} toggle)
+        {
+            controls.Add(new("NueToggleAccessories", "Button", toggle.Bounds,
+                InventoryText(showing ? "LIMBS" : "EXTRA SLOTS"), "nue-toggle-accessories", "Kenshi_Button1Skin",
+                true, new Dictionary<string, string> { ["TextAlign"] = "Center VCenter",
+                    ["FontName"] = "Kenshi_PaintedTextFont_Medium" }, default,
+                Pickable: true, Clip: toggle.Clip ?? toggle.Bounds));
+        }
+        if (!showing)
         {
             controls.RemoveAll(c => Accessories.Any(slot => slot.Section == c.Name));
             return;
         }
-        if (controls.Find(c=>c.Name=="nue.eyes") is not {} first ||
-            controls.Find(c=>c.Name=="datapanel") is not {} summary) return;
-        float size=first.Bounds.Height, labelHeight=size*.34f;
-        // In the inspection window the summary follows the boots. In linked windows it precedes the grid.
-        bool belowGear=controls.Find(c=>c.Name=="boots") is {} boots && summary.Bounds.Y>boots.Bounds.Y;
-        float y=belowGear ? summary.Bounds.Y-size-labelHeight*.65f : summary.Bounds.Y+summary.Bounds.Height+labelHeight;
-        float step=Math.Max(first.Bounds.Width+3,summary.Bounds.Width/3);
-        for (int i=0;i<Accessories.Length;i++)
+        if (controls.Find(c => c.Name == "main") is not {} inventory ||
+            controls.Find(c => c.Name == "NueTile-boots") is not {} boots) return;
+        float side = Math.Min(boots.Bounds.Width, boots.Bounds.Height);
+        if (side <= 0) return;
+        float left = boots.Bounds.X + (boots.Bounds.Width - side) / 2;
+        clip = clip with { X = left, Width = side };
+        float thinHeight = side / 3;
+        float available = Math.Min(clip.Y + clip.Height, inventory.Bounds.Y + inventory.Bounds.Height) - inventory.Bounds.Y;
+        float labelHeight = Math.Min(side * .16f, Math.Max(0, available - side) / 6);
+        var bootsLabel = controls.Find(c => c.Name == "lbBoots");
+        float captionHeight = bootsLabel?.Bounds.Height ?? labelHeight;
+        float captionOffset = bootsLabel is null ? labelHeight : boots.Bounds.Y - bootsLabel.Bounds.Y;
+        float gap = side * .04f;
+        float pairedWidth = (side - gap) / 2;
+        float pairedHeight = Math.Min(pairedWidth, available - side - 3 * labelHeight);
+        if (pairedHeight <= 0) return;
+        float rowGap = Math.Max(0, (available - side - pairedHeight - 3 * labelHeight) / 3);
+        float y = inventory.Bounds.Y - labelHeight;
+        foreach (var slot in Accessories.OrderBy(slot => slot.Section switch
+            { "eyes_hats" => 0, "eyes_eyes" => 1, "gloves" => 2, "neck" => 3, _ => 4 }))
         {
-            var (name,label,_,_)=Accessories[i];
-            int index=controls.FindIndex(c=>c.Name==name);
-            if(index<0) continue;
-            var tile=controls[index];
-            var bounds=tile.Bounds with { X=summary.Bounds.X+i*step,Y=y };
-            controls[index]=tile with { Bounds=bounds,Skin="Kenshi_InventorySlotSkin" };
-            controls.Add(new(name+"-label","TextBox",bounds with { Y=y-labelHeight,Height=labelHeight },
-                label,"","Kenshi_TextboxPaintedText",true,new Dictionary<string,string>{{"TextAlign","Left VCenter"}},
-                default,Pickable:false,Clip:tile.Clip));
+            int index = controls.FindIndex(c => c.Name == slot.Section);
+            if (index < 0) continue;
+            var tile = controls[index];
+            bool paired = slot.Rows == 2;
+            float x = slot.Section == "neck" ? left + pairedWidth + gap : left;
+            var bounds = new UiRect(x, y + labelHeight, paired ? pairedWidth : side, paired ? pairedHeight : thinHeight);
+            var properties = new Dictionary<string, string>(tile.Properties)
+            {
+                ["TileSize"] = FormattableString.Invariant($"{bounds.Width / slot.Columns} {bounds.Height / slot.Rows}")
+            };
+            string skin = slot.Section switch
+            {
+                "eyes_hats" or "eyes_eyes" => "NUE_Equipment_head",
+                "eyes_belts" => "NUE_Equipment_belt",
+                "gloves" => "NUE_Equipment_shirt",
+                _ => "NUE_Equipment_armour"
+            };
+            controls[index] = tile with { Bounds = bounds, Clip = clip, Properties = properties, Skin = skin };
+            controls.Add(new(slot.Section + "-label", "TextBox",
+                new(x, bounds.Y - captionOffset, bounds.Width, captionHeight), InventoryText(slot.Label),
+                "", "", true, new Dictionary<string, string> { ["TextAlign"] = "Center VCenter",
+                    ["TextColour"] = "0.91 0.74 0.45", ["FontName"] = "Kenshi_StandardFont_Small" },
+                default, Pickable: false, Clip: clip));
+            if (slot.Section != "gloves") y += labelHeight + bounds.Height + rowGap;
         }
     }
 
@@ -228,6 +291,7 @@ public sealed partial class AvatarMod : IMod
                 current.Roots[0].Position != animal.Roots[0].Position)
                 screens.Replace(id, animal);
             active.bagArea = default;
+            active.inventoryTitleHeight = 0;
             return;
         }
 
@@ -241,6 +305,7 @@ public sealed partial class AvatarMod : IMod
         if (current.Find("NuePreviewArea") != null || current.Find("MainSectionName") != null)
             screens.Replace(id, NativeInventoryLayout(player, animal: false));
         active.bagArea = default;
+        active.inventoryTitleHeight = 0;
     }
 
     private static MyGuiLayout NativeInventoryLayout(object player, bool animal)
@@ -319,6 +384,14 @@ public sealed partial class AvatarMod : IMod
         var title = screens.Layout(id).Find("InventoryMainTitle")!;
         b.RelativePositions[title] = title.Position;
         b.Properties["NuePocketArea"] = new Dictionary<string, string> { ["NueBagScreen"] = id == "loot" ? "loot-bag" : "bag" };
+        b.Properties["NueAccessoriesArea"] = new Dictionary<string, string>
+            { ["NueShowAccessories"] = active.showAccessories ? "true" : "false" };
+        if (active.showAccessories)
+        {
+            foreach (string limb in LimbSections) b.Hidden.Add(limb);
+            b.Hidden.Add("NueArmTitle");
+            b.Hidden.Add("NueLegTitle");
+        }
     }
 
     private static readonly string[] LimbSections = ["left_arm_replace","right_arm_replace","left_leg_replace","right_leg_replace"];
@@ -332,7 +405,7 @@ public sealed partial class AvatarMod : IMod
         if (!__result && !____bagClosed.Contains(id) && Owner.Invoke(__instance,["inventory"]) is CharacterSnapshot {Animal:false} owner && owner.Id == id && ((MyGuiScreenHost)Screens.GetValue(InventoryPlayer.GetValue(__instance)!)!).IsOpen("inventory")) __result = true;
     }
 
-    private static void FitPocketGrid(List<UiControl> controls, InventoryView grid, object __instance)
+    private static void FitPocketGrid(List<UiControl> controls, InventoryView grid)
     {
         if (controls.Find(c => c.Name == "NuePocketArea") is not {} anchor) return;
         int index = controls.FindIndex(c => c.Name == "main");
@@ -340,28 +413,34 @@ public sealed partial class AvatarMod : IMod
         var slot = controls[index];
         float side = Math.Min(slot.Bounds.Width / grid.Width,
             Math.Min(anchor.Bounds.Width / grid.Width, anchor.Bounds.Height / grid.Height));
-        var player = LayoutPlayer.GetValue(__instance)!;
-        var screens = (MyGuiScreenHost)Screens.GetValue(player)!;
         string bag = anchor.Properties.GetValueOrDefault("NueBagScreen", "bag");
-        if (grid.BagWidth > 0 && grid.BagHeight > 0 && screens.IsOpen(bag) &&
+        if (grid.BagWidth > 0 && grid.BagHeight > 0 &&
             controls.Find(c => c.Name == "NueBagArea") is {} area)
         {
-            // Reserve room for the bag frame, title, and Arrange button.
+            // Keep the same cell size when the inspector occupies the backpack panel.
             side = Math.Min(side, Math.Min(area.Bounds.Width * .9f / grid.BagWidth,
                 area.Bounds.Height * .8f / grid.BagHeight));
         }
-        (bag == "loot-bag" ? other : own).inventoryCell = side;
+        var view = bag == "loot-bag" ? other : own;
+        view.inventoryCell = side;
+        view.inventoryTitleHeight = controls.Find(c => c.Skin == "Kenshi_GenericWindowHeaderSkin")?.Bounds.Height ?? 0;
         controls[index] = WithCells(slot with { Bounds = anchor.Bounds with {
             Width = side * grid.Width, Height = side * grid.Height }, Clip = anchor.Bounds }, grid.Width, grid.Height);
         int arrangeIndex = controls.FindIndex(c => c.Name == "ArrangeButton");
-        if (arrangeIndex >= 0)
+        int inspectorIndex = controls.FindIndex(c => c.Name == "OpenBagButton");
+        if (inspectorIndex >= 0)
         {
-            var button = controls[arrangeIndex];
-            var gridBounds = controls[index].Bounds;
-            float gap = button.Bounds.Y - (anchor.Bounds.Y + anchor.Bounds.Height);
-            controls[arrangeIndex] = button with { Bounds = button.Bounds with {
-                X = gridBounds.X + (gridBounds.Width - button.Bounds.Width) / 2,
-                Y = gridBounds.Y + gridBounds.Height + gap } };
+            var footer = controls[inspectorIndex];
+            view.footerButtonHeight = footer.Bounds.Height;
+            controls[inspectorIndex] = InventoryButtonStyle(footer, footer.Bounds);
+            if (arrangeIndex >= 0)
+            {
+                var button = controls[arrangeIndex];
+                var gridBounds = controls[index].Bounds;
+                controls[arrangeIndex] = InventoryButtonStyle(button, button.Bounds with {
+                    X = gridBounds.X + (gridBounds.Width - button.Bounds.Width) / 2,
+                    Y = footer.Bounds.Y, Height = footer.Bounds.Height });
+            }
         }
 
     }
@@ -378,7 +457,7 @@ public sealed partial class AvatarMod : IMod
         var screens = (MyGuiScreenHost)Screens.GetValue(player)!;
         var owner = Owner.Invoke(GetInventory.Invoke(player, null), [id]) as CharacterSnapshot;
         if (owner?.ItemGrid is not {BagWidth: >0, BagHeight: >0} grid) return;
-        if (FitEmbeddedAnimalBag(id, controls, grid)) return;
+        if (FitEmbeddedAnimalBag(id, controls, grid) || owner.Animal) return;
         int i = controls.FindIndex(c => c.Name == "backpack_content");
         if (i < 0) return;
         var slot = controls[i];
@@ -397,13 +476,50 @@ public sealed partial class AvatarMod : IMod
             if (arrangeIndex >= 0)
             {
                 var button = controls[arrangeIndex];
-                float buttonHeight = Math.Min(button.Bounds.Height, frame.Height * .08f);
+                float buttonHeight = view.footerButtonHeight > 0 ? view.footerButtonHeight : view.inventoryTitleHeight;
+                if (buttonHeight <= 0) buttonHeight = Math.Min(button.Bounds.Height, frame.Height * .08f);
                 var buttonBounds = button.Bounds with { X = frame.X + (frame.Width - button.Bounds.Width) / 2,
                     Y = Math.Min(bounds.Y + height + 4, frame.Y + frame.Height - buttonHeight), Height = buttonHeight };
-                controls[arrangeIndex] = button with { Bounds = buttonBounds, Clip = buttonBounds.Intersect(frame) };
+                controls[arrangeIndex] = InventoryButtonStyle(button, buttonBounds) with { Clip = buttonBounds.Intersect(frame) };
             }
         }
         controls[i] = WithCells(slot, grid.BagWidth, grid.BagHeight);
+        float titleHeight = screens.IsOpen(parent) && view.inventoryTitleHeight > 0
+            ? view.inventoryTitleHeight : 38 * (float)AccessTools.PropertyGetter(Player, "UiScale").Invoke(player, null)!;
+        ResizeBackpackTitle(controls, titleHeight);
+    }
+
+    private static void ResizeBackpackTitle(List<UiControl> controls, float height)
+    {
+        int index = controls.FindIndex(c => c.Skin == "Kenshi_GenericWindowHeaderSkin");
+        if (index < 0 || height <= 0 || controls.Find(c => c.Type == "Window") is not {} window) return;
+        var header = controls[index];
+        var frame = window.Bounds;
+        var bounds = frame with { Height = Math.Min(height, frame.Height) };
+        controls[index] = header with { Bounds = bounds, Clip = bounds };
+        var body = new UiRect(frame.X, frame.Y + bounds.Height, frame.Width, Math.Max(0, frame.Height - bounds.Height));
+        for (int i = 0; i < controls.Count; i++)
+        {
+            var child = controls[i];
+            if (child.Skin == "Kenshi_GenericWindowSkin")
+                controls[i] = child with { Bounds = body, Clip = body };
+            else if (child.Name == "Caption" || child.Name.EndsWith(".Caption", StringComparison.Ordinal) ||
+                child.Properties.GetValueOrDefault("TemplatePart") == "Caption")
+            {
+                var style = new Dictionary<string, string>(child.Properties) { ["TextAlign"] = "Center VCenter" };
+                controls[i] = child with { Bounds = bounds, Clip = bounds, Properties = style };
+            }
+        }
+    }
+
+    private static UiControl InventoryButtonStyle(UiControl button, UiRect bounds)
+    {
+        var style = new Dictionary<string, string>(button.Properties)
+        {
+            ["FontName"] = "Kenshi_PaintedTextFont_Medium",
+            ["TextAlign"] = "Center VCenter"
+        };
+        return button with { Bounds = bounds, Clip = bounds, Skin = "Kenshi_Button1Skin", Properties = style };
     }
 
     private static readonly FieldInfo RouterPlayer = GameType("Ui.ScreenRouter").GetFields(AccessTools.allDeclared).Single(f=>f.FieldType==Player);
@@ -454,9 +570,53 @@ public sealed partial class AvatarMod : IMod
         }
     }
 
+    internal static Func<Vector4> ItemBackgroundColour { get; set; } = () => new(.25f, .21f, .16f, 1);
+
+    private static void DrawInventoryFootprints(string id, List<UiControl> controls)
+    {
+        var fill = ItemBackgroundColour();
+        if (fill.W <= 0) return;
+        var rgb = new Vector3(fill.X, fill.Y, fill.Z);
+        var edgeColour = new Vector4(Vector3.Lerp(rgb, Vector3.One, .14f), fill.W);
+        var softColour = new Vector4(Vector3.Lerp(rgb, Vector3.One, .07f), fill.W);
+        string section = id is "bag" or "loot-bag" ? "backpack_content" : "main";
+        if (controls.Find(c => c.Name == section) is not {} slot) return;
+        foreach (var hit in controls.ToArray())
+        {
+            if (!hit.Name.StartsWith("inventory-item-", StringComparison.Ordinal) ||
+                !hit.Properties.TryGetValue("InventoryItem", out var item)) continue;
+            var clip = hit.Bounds.Intersect(hit.Clip ?? slot.Bounds).Intersect(slot.Bounds);
+            if (clip.Width <= 0 || clip.Height <= 0) continue;
+            int index = controls.FindIndex(c => c.Name == hit.Name || c.Name.StartsWith(hit.Name + "-", StringComparison.Ordinal));
+            var bounds = hit.Bounds;
+            float edge = Math.Min(2, Math.Min(bounds.Width, bounds.Height) / 8);
+            AddRing("edge", bounds, edge / 2, edgeColour);
+            AddRing("soft", Inset(bounds, edge / 2), edge / 2, softColour);
+            AddLayer("fill", Inset(bounds, edge), fill);
+
+            void AddRing(string layer, UiRect rect, float width, Vector4 colour)
+            {
+                AddLayer(layer + "-top", rect with { Height = width }, colour);
+                AddLayer(layer + "-bottom", rect with { Y = rect.Y + rect.Height - width, Height = width }, colour);
+                var side = new UiRect(rect.X, rect.Y + width, width, rect.Height - 2 * width);
+                AddLayer(layer + "-left", side, colour);
+                AddLayer(layer + "-right", side with { X = rect.X + rect.Width - width }, colour);
+            }
+
+            void AddLayer(string layer, UiRect rect, Vector4 colour) =>
+                controls.Insert(index++, new($"NueInventoryFootprint-{item}-{layer}", "Widget", rect,
+                    "", "", "", true, new Dictionary<string, string>(),
+                    colour, Pickable: false, Clip: clip));
+        }
+
+        static UiRect Inset(UiRect rect, float inset) =>
+            new(rect.X + inset, rect.Y + inset, rect.Width - 2 * inset, rect.Height - 2 * inset);
+    }
+
     private static void Controls(string id, List<UiControl> controls,object __instance)
     {
         active = id == "loot" ? other : own;
+        if (id is "inventory" or "loot" or "bag" or "loot-bag") DrawInventoryFootprints(id, controls);
         if (id is not ("inventory" or "loot") || controls.Find(c => c.Name == "NuePreviewArea") is not {} preview ||
             controls.Find(c=>c.Type=="Window") is not {} window) return;
         var player = RouterPlayer.GetValue(__instance)!;
@@ -483,6 +643,7 @@ public sealed partial class AvatarMod : IMod
             controls.Add(new("NueAvatar","ImageBox",image,"","","",true,
                 new Dictionary<string,string>{{"ImageTexture",TextureName},{"ImageFlipV","true"}},default,Pickable:true,Clip:root));
         ArrangeEquipment(controls,root,owner,player);
+        ArrangeAccessoryItems(controls, owner);
         AddAvatarReadouts(controls, player, owner);
 #if NUE_UNIFIED
         PlaceMarkers(controls, player, markedCells);
@@ -558,6 +719,11 @@ public sealed partial class AvatarMod : IMod
     private static void Click(MyGuiEvent e)
     {
         active = e.Screen == "loot" ? other : own;
+        if (e.Screen is ("inventory" or "loot") && e.Action == "nue-toggle-accessories")
+        {
+            active.showAccessories = !active.showAccessories;
+            return;
+        }
         if (e.Screen is ("inventory" or "loot") && e.Action == ToggleVitals)
         {
             active.showHealthOverride = !AvatarShowsHealth(active);

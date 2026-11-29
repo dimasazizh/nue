@@ -111,6 +111,8 @@
       </Widget>
       <Widget type="Widget" skin="PanelEmpty" position_real="0.011 0.784 0.336 0.205" name="NueAvatarVitals">
       </Widget>
+      <Widget type="Widget" skin="PanelEmpty" position_real=".56211 .552 .10091 .390" name="NueAccessoriesArea" />
+      <Widget type="Widget" skin="PanelEmpty" position_real=".56211 .942 .10091 .046" name="NueToggleAccessoriesArea" />
       <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real=".56211 .552 .10091 .04" name="NueArmTitle">
         <Property key="Caption" value="ARMS" />
         <Property key="TextAlign" value="Center" />
