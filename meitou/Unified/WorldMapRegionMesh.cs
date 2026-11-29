@@ -10,9 +10,11 @@ namespace Nue.Unified;
 
 internal sealed class WorldMapRegionMesh
 {
-    private const string ControlName = "nue:map-region-mesh";
+    private const string ControlPrefix = "nue:map-region-mesh:";
     private static FieldInfo overlayField = null!;
     private static MethodInfo flush = null!;
+    private static int nextMeshId;
+    private readonly int meshId = System.Threading.Interlocked.Increment(ref nextMeshId);
     private readonly Dictionary<(int Hovered, bool Fill), DrawState> states = [];
     private readonly List<Face> faces = [];
     private readonly List<Edge> edges = [];
@@ -37,6 +39,8 @@ internal sealed class WorldMapRegionMesh
         var pass = paint.GetParameters()[6].ParameterType;
         flush = AccessTools.Method(typeof(DebugOverlay), "Flush", [typeof(int), typeof(int), typeof(UiRect?), pass]);
         context.Harmony.Patch(paint, prefix: new HarmonyMethod(typeof(WorldMapRegionMesh), nameof(Paint)));
+        context.Harmony.Patch(AccessTools.Method(typeof(UiPainter), "PaintCached"),
+            prefix: new HarmonyMethod(typeof(WorldMapRegionMesh), nameof(SelectPaintState)));
     }
 
     internal WorldMapRegionMesh(int[] cells, int side)
@@ -99,7 +103,27 @@ internal sealed class WorldMapRegionMesh
             state = new(this, colours, hovered, fill);
             states.Add(key, state);
         }
-        return new(ControlName, "Widget", bounds, "", "", "", true, state, default, Pickable: false, Clip: clip);
+        return new(ControlPrefix + meshId + ":" + hovered + ":" + fill, "Widget", bounds,
+            "", "", "", true, state, default, Pickable: false, Clip: clip);
+    }
+
+    internal int HoveredRegion(UiRect bounds, UiRect clip, Vector2 pointer)
+    {
+        if (bounds.Width <= 0 || bounds.Height <= 0 ||
+            !(pointer.X >= clip.X && pointer.X < clip.X + clip.Width &&
+              pointer.Y >= clip.Y && pointer.Y < clip.Y + clip.Height))
+            return -1;
+        return RegionAt((pointer.X - bounds.X) / bounds.Width, (pointer.Y - bounds.Y) / bounds.Height);
+    }
+
+    private static void SelectPaintState(ref UiControl __0, Vector2 __3)
+    {
+        if (__0.Properties is not DrawState state) return;
+        var bounds = __0.Bounds;
+        var clip = __0.Clip ?? bounds;
+        int hovered = state.Mesh.HoveredRegion(bounds, clip, __3);
+        if (hovered != state.Hovered)
+            __0 = state.Mesh.Control(bounds, clip, state.Colours, hovered, state.Fill);
     }
 
     private Vector2 Point(int x, int y) =>
@@ -149,7 +173,7 @@ internal sealed class WorldMapRegionMesh
 
     private static bool Paint(UiPainter __instance, UiControl c, int width, int height, object? pass)
     {
-        if (c.Name != ControlName || c.Properties is not DrawState state) return true;
+        if (c.Properties is not DrawState state) return true;
         var bounds = c.Bounds;
         var clip = (c.Clip ?? bounds).Intersect(new(0, 0, width, height));
         if (clip.Width <= 0 || clip.Height <= 0 || overlayField.GetValue(__instance) is not DebugOverlay overlay)

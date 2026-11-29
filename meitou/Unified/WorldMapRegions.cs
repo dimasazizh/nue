@@ -19,7 +19,7 @@ internal static class WorldMapRegions
     private const int Cells = 64;
     private const string Prefix = "nue-map-layer:";
     private static FieldInfo player = null!, routerPlayer = null!, session = null!, mouse = null!, uiBaseKey = null!;
-    private static MethodInfo population = null!, overMap = null!, worldMap = null!;
+    private static MethodInfo population = null!;
     private static float extent;
     private static string layer = "elevation";
     private static bool names = true, showFill = true;
@@ -51,10 +51,8 @@ internal static class WorldMapRegions
         var router = game.GetType("Meitou.Game.Ui.ScreenRouter", true)!;
         routerPlayer = AccessTools.Field(router, "<player>P");
         uiBaseKey = AccessTools.Field(playerType, "_uiBaseKey");
-        worldMap = AccessTools.PropertyGetter(playerType, "WorldMap");
         session = AccessTools.Field(playerType, "Session");
         mouse = AccessTools.Field(player.FieldType, "Mouse");
-        overMap = AccessTools.Method(map, "OverMap", [typeof(Vector2)]);
         population = AccessTools.Method(typeof(World), "SystemOf", Type.EmptyTypes, [typeof(PopulationSystem)]);
         extent = Convert.ToSingle(AccessTools.Field(map, "MapExtent").GetRawConstantValue());
         context.Harmony.Patch(AccessTools.Method(router, "FaithfulAction"),
@@ -136,20 +134,12 @@ internal static class WorldMapRegions
             return;
         var clip = map.Bounds.Intersect(map.Clip ?? map.Bounds);
         if (clip.Width <= 0 || clip.Height <= 0) return;
-        int hovered = -1;
-        var pointer = mouse.GetValue(__instance) is Vector2 cursor ? cursor : new Vector2(float.NaN);
-        if (pointer.X >= clip.X && pointer.X < clip.X + clip.Width &&
-            pointer.Y >= clip.Y && pointer.Y < clip.Y + clip.Height &&
-            worldMap.Invoke(__instance, null) is {} activeMap && overMap.Invoke(activeMap, [pointer]) is true)
-        {
-            float u = (pointer.X - map.Bounds.X) / map.Bounds.Width;
-            float v = (pointer.Y - map.Bounds.Y) / map.Bounds.Height;
-            hovered = state.Mesh!.RegionAt(u, v);
-        }
         int index = controls.FindLastIndex(c => c.Name.StartsWith("nue:timelight-world-map", StringComparison.Ordinal));
         if (index < 0) index = controls.IndexOf(map);
-        controls.Insert(index + 1, state.Mesh!.Control(map.Bounds, clip, state.Colours, hovered, showFill));
-        if (!names && state.Entries.TryGetValue(hovered, out var region))
+        controls.Insert(index + 1, state.Mesh.Control(map.Bounds, clip, state.Colours, -1, showFill));
+        if (names || mouse.GetValue(__instance) is not Vector2 pointer) return;
+        int hovered = state.Mesh.HoveredRegion(map.Bounds, clip, pointer);
+        if (state.Entries.TryGetValue(hovered, out var region))
         {
             var target = new UiRect(pointer.X - 2, pointer.Y - 2, 4, 4);
             controls.Insert(index + 2, new("NueRegionHover", "Widget", target, "", "", "", true,
