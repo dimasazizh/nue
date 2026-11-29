@@ -137,6 +137,7 @@ internal static class BuildMenuLayout
             state.BuildingPage = 0;
             ClearSelection(build);
         }
+        else if (currentBuilding.Invoke(build, null) is not null) ClearSelection(build);
         else setBuildMode.Invoke(build, [false]);
 
         RefreshLayout(build);
