@@ -513,33 +513,33 @@
       <State name="pushed_checked" offset="1017 604 48 50"/>
     </BasisSkin>
   </Resource>
-  <Resource type="ResourceSkin" name="Kenshi_GenericWindowSkin" size="292 240" texture="Kenshi_UI.png">
+  <Resource type="ResourceSkin" name="Kenshi_GenericWindowSkin" size="292 240" texture="nue_generic_window.png">
     <BasisSkin type="SubSkin" offset="0 0 58 48" align="Left Top">
-      <State name="normal" offset="1030 113 58 48"/>
+      <State name="normal" offset="0 0 58 48"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="58 0 158 48" align="HStretch Top">
-      <State name="normal" offset="1088 113 158 48"/>
+      <State name="normal" offset="58 0 158 48"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="216 0 76 48" align="Right Top">
-      <State name="normal" offset="1246 113 76 48"/>
+      <State name="normal" offset="216 0 76 48"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="216 48 76 113" align="Right VStretch">
-      <State name="normal" offset="1246 161 76 113"/>
+      <State name="normal" offset="216 48 76 113"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="216 161 76 79" align="Right Bottom">
-      <State name="normal" offset="1246 274 76 79"/>
+      <State name="normal" offset="216 161 76 79"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="58 161 158 79" align="HStretch Bottom">
-      <State name="normal" offset="1088 274 158 79"/>
+      <State name="normal" offset="58 161 158 79"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="0 161 58 79" align="Left Bottom">
-      <State name="normal" offset="1030 274 58 79"/>
+      <State name="normal" offset="0 161 58 79"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="0 48 58 113" align="Left VStretch">
-      <State name="normal" offset="1030 161 58 113"/>
+      <State name="normal" offset="0 48 58 113"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="58 48 158 113" align="Stretch">
-      <State name="normal" offset="1088 161 158 113"/>
+      <State name="normal" offset="58 48 158 113"/>
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="Kenshi_InventoryWindowSkin" size="504 558" texture="Kenshi_UI.png">
@@ -574,12 +574,12 @@
       </State>
     </BasisSkin>
   </Resource>
-  <Resource type="ResourceSkin" name="Kenshi_CloseButtonSkin" size="31 32" texture="Kenshi_UI.png">
+  <Resource type="ResourceSkin" name="Kenshi_CloseButtonSkin" size="31 32" texture="nue_close_button.png">
     <BasisSkin type="SubSkin" offset="0 0 31 32" align="Stretch">
-      <State name="disabled" offset="697 542 31 32"/>
-      <State name="normal" offset="697 542 31 32"/>
-      <State name="highlighted" offset="733 542 31 32"/>
-      <State name="pushed" offset="769 542 31 32"/>
+      <State name="disabled" offset="0 0 31 32"/>
+      <State name="normal" offset="0 0 31 32"/>
+      <State name="highlighted" offset="36 0 31 32"/>
+      <State name="pushed" offset="72 0 31 32"/>
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="Kenshi_HealthPanelBottomSkin" size="187 162" texture="Kenshi_UI.png">
