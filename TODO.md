@@ -24,13 +24,13 @@ Core unique features:
 17. [ ] Add a bestiary panel that shows complete stats and skills for NPCs and beasts.
 18. [x] Rework the trade/barter panel window with vendors.
 19. [x] Rework the trade/barter panel window with squad members and....
-    - [ ] ....**ANIMALS** (their biggiest backpack, the garru backpack is 20x200 (400 grid), see if we can implement a scroll bar.
+    - [x] ....**ANIMALS** (their biggiest backpack, the garru backpack is 20x200 (400 grid), see if we can implement a scroll bar.
 20. [x] Show two 2×4 arm and two 2×5 leg slots beside the vanilla 8×10 personal inventory.
 21. [x] Resize the avatar viewport to 80% to make room for planned armor coverage stats.
 22. [x] Comment the lines of code of not yet implemented neck, eye, and hand socket.
 23. [ ] Make the mod options more varied. Each element must be toggleable. Add a descriptive notes each one. Tell only once all changes requires restart.
-24. [ ] Add "INSPECT" item in right click menu to show item stats in a pop-up window.
-25. [ ] Add button in build menu that shows the OG building list. Add mouse wheel control to scroll build categories and submenus. Also expand the building submenus to show more items.
+24. [ ] Add an "INSPECT" item in right click menu to show item stats in a pop-up window.
+25. [ ] Add a button in build menu that shows the OG building list. Add mouse wheel control to scroll build categories and submenus. Also expand the building submenus to show more items.
 
 Features from other mods to implement:
 1. [ ] Add small, configurable status markers to squad portraits so critical downed and injury states are visible at a glance. Reference the Vital Read mod.
