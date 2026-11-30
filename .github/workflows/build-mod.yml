@@ -97,6 +97,12 @@ jobs:
             foreach ($file in "$mod.mod",'meitou.json','Nue.Unified.dll','InventoryInspection.layout','Desert.png','Swamp.png','gui/gfx/nue_skill_xp.png') {
               if (!$zip.GetEntry("$mod/$file")) { throw "The package is missing $file." }
             }
+            foreach ($locale in 'de_DE','es_ES','fr_FR','it_IT','ja_JP','ko_KR','pt_BR','ru_RU','zh_CN') {
+              $catalog = "locale/$locale/LC_MESSAGES/nue.po"
+              if (!$zip.GetEntry("$mod/$catalog")) { throw "The package is missing $catalog." }
+            }
+            $languageOverrides = $zip.Entries | Where-Object FullName -Match '/locale/[^/]+/(LC_MESSAGES/main\.mo|[^/]+\.translation)$'
+            if ($languageOverrides) { throw 'The NUE package contains a game-wide language override.' }
             $assemblies = @($zip.Entries | Where-Object Name -Like '*.dll')
             if ($assemblies.Count -ne 1) { throw 'The ZIP should contain only the NUE assembly.' }
           } finally {

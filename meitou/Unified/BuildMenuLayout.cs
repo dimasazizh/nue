@@ -10,6 +10,7 @@ using Meitou.Game.Host.Input;
 using Meitou.Game.Rendering.Ui;
 using Meitou.Game.Ui;
 using Meitou.Modding;
+using Nue.SearchCompare;
 
 namespace Nue.Unified;
 
@@ -365,7 +366,7 @@ internal static class BuildMenuLayout
             }
             if (visible == 0)
                 Text(controls, "empty", new(list.X + pad, list.Y + pad, list.Width - 2 * pad, rowHeight),
-                    "No matching buildings", Center);
+                    NueText.Get("No matching buildings"), Center);
             if (pages > 1)
             {
                 float y = list.Y + list.Height - pad - 22 * scale;

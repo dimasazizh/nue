@@ -1,0 +1,357 @@
+msgid ""
+msgstr ""
+"Language: ru_RU\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Search"
+msgstr "Поиск"
+
+msgid "Base level"
+msgstr "Базовый уровень"
+
+msgid "Effective level"
+msgstr "Эффективный уровень"
+
+msgid "XP progress"
+msgstr "Прогресс опыта"
+
+msgid "SHOW MODIFIERS"
+msgstr "ПОКАЗАТЬ МОДИФИКАТОРЫ"
+
+msgid "HIDE MODIFIERS"
+msgstr "СКРЫТЬ МОДИФИКАТОРЫ"
+
+msgid "Search items"
+msgstr "Поиск предметов"
+
+msgid "Search all items"
+msgstr "Поиск по всем предметам"
+
+msgid "Search all blueprints"
+msgstr "Поиск по всем чертежам"
+
+msgid "EQUIPPED"
+msgstr "ЭКИПИРОВАНО"
+
+msgid "INVENTORY"
+msgstr "ИНВЕНТАРЬ"
+
+msgid "BACKPACK"
+msgstr "РЮКЗАК"
+
+msgid "ARRANGE"
+msgstr "УПОРЯДОЧИТЬ"
+
+msgid "PRIMARY"
+msgstr "ОСНОВНОЕ"
+
+msgid "SECONDARY"
+msgstr "ДОПОЛНИТЕЛЬНОЕ"
+
+msgid "SHIRT"
+msgstr "РУБАШКА"
+
+msgid "HELMET"
+msgstr "ШЛЕМ"
+
+msgid "PANTS"
+msgstr "ШТАНЫ"
+
+msgid "BODY ARMOR"
+msgstr "НАГРУДНИК"
+
+msgid "BOOTS"
+msgstr "САПОГИ"
+
+msgid "BELT"
+msgstr "ПОЯС"
+
+msgid "ARMS"
+msgstr "РУКИ"
+
+msgid "LEGS"
+msgstr "НОГИ"
+
+msgid "OPEN BAG"
+msgstr "ОТКРЫТЬ РЮКЗАК"
+
+msgid "CHARACTER INSPECTOR"
+msgstr "ОСМОТР ПЕРСОНАЖА"
+
+msgid "Money"
+msgstr "Деньги"
+
+msgid "STATS"
+msgstr "ХАРАКТЕРИСТИКИ"
+
+msgid "HEALTH"
+msgstr "ЗДОРОВЬЕ"
+
+msgid "Click to toggle view between stats and health bars"
+msgstr "Нажмите, чтобы переключиться между характеристиками и шкалами здоровья"
+
+msgid "Blood"
+msgstr "Кровь"
+
+msgid "Oil"
+msgstr "Масло"
+
+msgid "Hunger"
+msgstr "Голод"
+
+msgid "Idle"
+msgstr "Покой"
+
+msgid "Attack stance"
+msgstr "Атакующая стойка"
+
+msgid "Sitting on mat"
+msgstr "Сидя на циновке"
+
+msgid "Sleeping / lying"
+msgstr "Сон / лёжа"
+
+msgid "Desert"
+msgstr "Пустыня"
+
+msgid "Swamp"
+msgstr "Болото"
+
+msgid "Black"
+msgstr "Чёрный"
+
+msgid "BODY FIGURE"
+msgstr "СХЕМА ТЕЛА"
+
+msgid "ARMOUR CHART"
+msgstr "ДИАГРАММА БРОНИ"
+
+msgid "EST. ARMOUR PROTECTION"
+msgstr "ОЦЕНКА ЗАЩИТЫ БРОНИ"
+
+msgid "ARMOUR PROTECTION"
+msgstr "ЗАЩИТА БРОНИ"
+
+msgid "No body-part data available."
+msgstr "Нет данных о частях тела."
+
+msgid "Armour chart unavailable."
+msgstr "Диаграмма брони недоступна."
+
+msgid "Coverage"
+msgstr "Покрытие"
+
+msgid "Armour coverage"
+msgstr "Покрытие брони"
+
+msgid "Cut resistance"
+msgstr "Сопротивление порезам"
+
+msgid "Cut damage resistance"
+msgstr "Сопротивление режущему урону"
+
+msgid "Blunt resistance"
+msgstr "Сопротивление ударам"
+
+msgid "Blunt damage resistance"
+msgstr "Сопротивление дробящему урону"
+
+msgid "Harpoon resistance"
+msgstr "Сопротивление гарпунам"
+
+msgid "Cut"
+msgstr "Режущий"
+
+msgid "Blunt"
+msgstr "Дробящий"
+
+msgid "Harpoon"
+msgstr "Гарпун"
+
+msgid "Click to change {0} colour"
+msgstr "Нажмите, чтобы изменить цвет: {0}"
+
+msgid "BODY PARTS"
+msgstr "ЧАСТИ ТЕЛА"
+
+msgid "ARMOUR ON THIS PART"
+msgstr "БРОНЯ НА ЭТОЙ ЧАСТИ ТЕЛА"
+
+msgid "No armour covers this part."
+msgstr "Эта часть тела не прикрыта бронёй."
+
+msgid "Head"
+msgstr "Голова"
+
+msgid "Chest"
+msgstr "Грудь"
+
+msgid "Stomach"
+msgstr "Живот"
+
+msgid "Left Arm"
+msgstr "Левая рука"
+
+msgid "Right Arm"
+msgstr "Правая рука"
+
+msgid "Left Leg"
+msgstr "Левая нога"
+
+msgid "Right Leg"
+msgstr "Правая нога"
+
+msgid "BACK"
+msgstr "НАЗАД"
+
+msgid "PREV"
+msgstr "ПРЕД."
+
+msgid "NEXT"
+msgstr "СЛЕД."
+
+msgid "Core Features"
+msgstr "Основные функции"
+
+msgid "Mod Compatibility"
+msgstr "Совместимость модов"
+
+msgid "Takes effect after restarting MeitouClient."
+msgstr "Вступает в силу после перезапуска MeitouClient."
+
+msgid "Tooltips follow the cursor"
+msgstr "Подсказки следуют за курсором"
+
+msgid "HUD compass"
+msgstr "Компас в интерфейсе"
+
+msgid "Health and Stats tabs and building panel"
+msgstr "Вкладки здоровья и характеристик и панель зданий"
+
+msgid "Hover stats"
+msgstr "Характеристики при наведении"
+
+msgid "↳ Show character hover outline"
+msgstr "↳ Контур персонажа при наведении"
+
+msgid "Requires Hover stats and the game's hover outline."
+msgstr "Требует включить характеристики и контур при наведении."
+
+msgid "Container highlights"
+msgstr "Подсветка контейнеров"
+
+msgid "↳ Additional container highlight key"
+msgstr "↳ Дополнительная клавиша подсветки"
+
+msgid "Leave blank to use the game's highlight key (Alt by default). Enter a key or chord, such as H or Ctrl+H."
+msgstr "Оставьте пустым, чтобы использовать клавишу игры (по умолчанию Alt). Пример: H или Ctrl+H."
+
+msgid "Examine"
+msgstr "Осмотреть"
+
+msgid "Racial XP"
+msgstr "Расовый опыт"
+
+msgid "Inventory inspection and avatar"
+msgstr "Осмотр инвентаря и аватар"
+
+msgid "Inventory, crafting and research search"
+msgstr "Поиск в инвентаре, ремесле и исследованиях"
+
+msgid "Gear comparison"
+msgstr "Сравнение снаряжения"
+
+msgid "Character inspector"
+msgstr "Осмотр персонажа"
+
+msgid "Skills window portrait"
+msgstr "Портрет в окне навыков"
+
+msgid "Item Markers compatibility"
+msgstr "Совместимость с Item Markers"
+
+msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. Takes effect after restarting MeitouClient."
+msgstr "Адаптирует Item Markers к ячейкам NUE. Требует Item Markers и перезапуск MeitouClient."
+
+msgid "Timelight world map"
+msgstr "Карта мира Timelight"
+
+msgid "Show Timelight's live view in the interactive map when its embedding API is available. Takes effect after restarting MeitouClient."
+msgstr "Показывает вид Timelight на интерактивной карте при наличии API. Требует перезапуск MeitouClient."
+
+msgid "Item Background Colour Picker"
+msgstr "Цвет фона предметов"
+
+msgid "Transparency"
+msgstr "Прозрачность"
+
+msgid "0% is solid and 100% is invisible."
+msgstr "0% — непрозрачно, 100% — невидимо."
+
+msgid "Item Background Red"
+msgstr "Фон — красный"
+
+msgid "Item Background Green"
+msgstr "Фон — зелёный"
+
+msgid "Item Background Blue"
+msgstr "Фон — синий"
+
+msgid "Hold Alt to reveal character names"
+msgstr "Удерживайте Alt для показа имён персонажей"
+
+msgid "Applies when MeitouClient's Show Character Names option is off."
+msgstr "Действует, если показ имён персонажей отключён в MeitouClient."
+
+msgid "EXTRA SLOTS"
+msgstr "ДОП. ЯЧЕЙКИ"
+
+msgid "LIMBS"
+msgstr "КОНЕЧНОСТИ"
+
+msgid "EXTRA HAT"
+msgstr "ДОП. ГОЛОВНОЙ УБОР"
+
+msgid "EXTRA BELT"
+msgstr "ДОП. ПОЯС"
+
+msgid "EYES"
+msgstr "ГЛАЗА"
+
+msgid "HANDS"
+msgstr "КИСТИ"
+
+msgid "NECK"
+msgstr "ШЕЯ"
+
+msgid "ELEVATION"
+msgstr "ВЫСОТА"
+
+msgid "BIOMES"
+msgstr "БИОМЫ"
+
+msgid "POLITICAL"
+msgstr "ВЛАДЕНИЯ"
+
+msgid "SHOW LABELS"
+msgstr "ПОКАЗАТЬ НАЗВАНИЯ"
+
+msgid "HIDE LABELS"
+msgstr "СКРЫТЬ НАЗВАНИЯ"
+
+msgid "SHOW OVERLAY COLOR"
+msgstr "ПОКАЗАТЬ ЦВЕТА"
+
+msgid "HIDE OVERLAY COLOR"
+msgstr "СКРЫТЬ ЦВЕТА"
+
+msgid "No controlled regions"
+msgstr "Нет подконтрольных территорий"
+
+msgid "No biome data"
+msgstr "Нет данных о биомах"
+
+msgid "No matching buildings"
+msgstr "Подходящих построек нет"
