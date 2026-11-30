@@ -355,3 +355,6 @@ msgstr "バイオームデータなし"
 
 msgid "No matching buildings"
 msgstr "一致する建物がありません"
+
+msgid "CHARACTER STATS"
+msgstr "キャラクターの能力値"

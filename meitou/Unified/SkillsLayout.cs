@@ -59,10 +59,19 @@ internal static class SkillsLayout
             postfix: new HarmonyMethod(typeof(SkillsLayout), nameof(Arrange)) { priority = Priority.Last });
         context.Harmony.Patch(AccessTools.Method(typeof(World), "HudOf"),
             postfix: new HarmonyMethod(typeof(SkillsLayout), nameof(CaptureEffectiveValues)));
-        context.Harmony.Patch(AccessTools.Method(Game.GetType("Meitou.Game.Ui.ScreenRouter", true), "FaithfulAction"),
+        var router = Game.GetType("Meitou.Game.Ui.ScreenRouter", true);
+        context.Harmony.Patch(AccessTools.Method(router, "FaithfulAction"),
             prefix: new HarmonyMethod(typeof(SkillsLayout), nameof(ToggleModifiers)));
+        context.Harmony.Patch(AccessTools.Method(router, "CharacterWindowCaption"),
+            postfix: new HarmonyMethod(typeof(SkillsLayout), nameof(LocalizeTitle)));
         context.Harmony.Patch(AccessTools.Method(typeof(MyGuiScreenHost), "Close"),
             postfix: new HarmonyMethod(typeof(SkillsLayout), nameof(ClearTarget)));
+    }
+
+    private static void LocalizeTitle(string id, ref string __result)
+    {
+        if (id == "stats" && __result == "CHARACTER STATS")
+            __result = NueText.Get("CHARACTER STATS");
     }
 
     private static bool ToggleModifiers(MyGuiEvent e)

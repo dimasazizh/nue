@@ -355,3 +355,6 @@ msgstr "没有生态区数据"
 
 msgid "No matching buildings"
 msgstr "没有匹配的建筑"
+
+msgid "CHARACTER STATS"
+msgstr "角色属性"

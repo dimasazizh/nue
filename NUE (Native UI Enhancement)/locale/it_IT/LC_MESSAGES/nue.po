@@ -355,3 +355,6 @@ msgstr "Nessun dato sui biomi"
 
 msgid "No matching buildings"
 msgstr "Nessun edificio corrispondente"
+
+msgid "CHARACTER STATS"
+msgstr "STATISTICHE DEL PERSONAGGIO"

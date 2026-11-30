@@ -355,3 +355,6 @@ msgstr "Nenhum dado sobre biomas"
 
 msgid "No matching buildings"
 msgstr "Nenhuma construção correspondente"
+
+msgid "CHARACTER STATS"
+msgstr "ATRIBUTOS DO PERSONAGEM"

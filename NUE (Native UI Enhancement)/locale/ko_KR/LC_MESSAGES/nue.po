@@ -355,3 +355,6 @@ msgstr "생물군계 데이터 없음"
 
 msgid "No matching buildings"
 msgstr "일치하는 건물이 없습니다"
+
+msgid "CHARACTER STATS"
+msgstr "캐릭터 능력치"

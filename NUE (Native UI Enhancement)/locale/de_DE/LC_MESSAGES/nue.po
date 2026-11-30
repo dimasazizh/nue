@@ -355,3 +355,6 @@ msgstr "Keine Biomdaten"
 
 msgid "No matching buildings"
 msgstr "Keine passenden Gebäude"
+
+msgid "CHARACTER STATS"
+msgstr "CHARAKTERWERTE"

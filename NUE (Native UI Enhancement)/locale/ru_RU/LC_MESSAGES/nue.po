@@ -355,3 +355,6 @@ msgstr "Нет данных о биомах"
 
 msgid "No matching buildings"
 msgstr "Подходящих построек нет"
+
+msgid "CHARACTER STATS"
+msgstr "ХАРАКТЕРИСТИКИ ПЕРСОНАЖА"
