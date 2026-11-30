@@ -31,6 +31,7 @@ Core unique features:
 23. [ ] Make the mod options more varied. Each element must be toggleable. Add a descriptive notes each one. Tell only once all changes requires restart.
 24. [ ] Add an "INSPECT" item in right click menu to show item stats in a pop-up window.
 25. [ ] Add a button in build menu that shows the OG building list. Add mouse wheel control to scroll build categories and submenus. Also expand the building submenus to show more items.
+26. [ ] Tooltips a little annoying. Add button to hide tooltips in main HUD, and hold alt to do item compare.
 
 Features from other mods to implement:
 1. [ ] Add small, configurable status markers to squad portraits so critical downed and injury states are visible at a glance. Reference the Vital Read mod.
