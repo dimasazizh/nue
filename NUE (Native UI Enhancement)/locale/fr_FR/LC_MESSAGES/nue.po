@@ -1,0 +1,360 @@
+msgid ""
+msgstr ""
+"Language: fr_FR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "Base level"
+msgstr "Niveau de base"
+
+msgid "Effective level"
+msgstr "Niveau effectif"
+
+msgid "XP progress"
+msgstr "Progression d’XP"
+
+msgid "SHOW MODIFIERS"
+msgstr "AFFICHER LES MODIFICATEURS"
+
+msgid "HIDE MODIFIERS"
+msgstr "MASQUER LES MODIFICATEURS"
+
+msgid "Search items"
+msgstr "Rechercher des objets"
+
+msgid "Search all items"
+msgstr "Rechercher tous les objets"
+
+msgid "Search all blueprints"
+msgstr "Rechercher tous les plans"
+
+msgid "EQUIPPED"
+msgstr "ÉQUIPÉ"
+
+msgid "INVENTORY"
+msgstr "INVENTAIRE"
+
+msgid "BACKPACK"
+msgstr "SAC À DOS"
+
+msgid "ARRANGE"
+msgstr "RANGER"
+
+msgid "PRIMARY"
+msgstr "ARME PRINCIPALE"
+
+msgid "SECONDARY"
+msgstr "ARME SECONDAIRE"
+
+msgid "SHIRT"
+msgstr "CHEMISE"
+
+msgid "HELMET"
+msgstr "CASQUE"
+
+msgid "PANTS"
+msgstr "PANTALON"
+
+msgid "BODY ARMOR"
+msgstr "ARMURE DE TORSE"
+
+msgid "BOOTS"
+msgstr "BOTTES"
+
+msgid "BELT"
+msgstr "CEINTURE"
+
+msgid "ARMS"
+msgstr "BRAS"
+
+msgid "LEGS"
+msgstr "JAMBES"
+
+msgid "OPEN BAG"
+msgstr "OUVRIR LE SAC"
+
+msgid "CHARACTER INSPECTOR"
+msgstr "INSPECTION DU PERSONNAGE"
+
+msgid "Money"
+msgstr "Argent"
+
+msgid "STATS"
+msgstr "STATS"
+
+msgid "HEALTH"
+msgstr "SANTÉ"
+
+msgid "Click to toggle view between stats and health bars"
+msgstr "Cliquez pour basculer entre les statistiques et les barres de santé"
+
+msgid "Blood"
+msgstr "Sang"
+
+msgid "Oil"
+msgstr "Huile"
+
+msgid "Hunger"
+msgstr "Faim"
+
+msgid "Idle"
+msgstr "Au repos"
+
+msgid "Attack stance"
+msgstr "Posture d’attaque"
+
+msgid "Sitting on mat"
+msgstr "Assis sur une natte"
+
+msgid "Sleeping / lying"
+msgstr "Dormir / s’allonger"
+
+msgid "Desert"
+msgstr "Désert"
+
+msgid "Swamp"
+msgstr "Marais"
+
+msgid "Black"
+msgstr "Noir"
+
+msgid "BODY FIGURE"
+msgstr "VUE DU CORPS"
+
+msgid "ARMOUR CHART"
+msgstr "GRAPHIQUE D’ARMURE"
+
+msgid "EST. ARMOUR PROTECTION"
+msgstr "PROTECTION D’ARMURE ESTIMÉE"
+
+msgid "ARMOUR PROTECTION"
+msgstr "PROTECTION D’ARMURE"
+
+msgid "No body-part data available."
+msgstr "Aucune donnée sur les parties du corps."
+
+msgid "Armour chart unavailable."
+msgstr "Graphique d’armure indisponible."
+
+msgid "Coverage"
+msgstr "Couverture"
+
+msgid "Armour coverage"
+msgstr "Couverture d’armure"
+
+msgid "Cut resistance"
+msgstr "Résistance aux coupures"
+
+msgid "Cut damage resistance"
+msgstr "Résistance aux dégâts tranchants"
+
+msgid "Blunt resistance"
+msgstr "Résistance aux chocs"
+
+msgid "Blunt damage resistance"
+msgstr "Résistance aux dégâts contondants"
+
+msgid "Harpoon resistance"
+msgstr "Résistance aux harpons"
+
+msgid "Cut"
+msgstr "Tranchant"
+
+msgid "Blunt"
+msgstr "Contondant"
+
+msgid "Harpoon"
+msgstr "Harpon"
+
+msgid "Click to change {0} colour"
+msgstr "Cliquez pour changer la couleur : {0}"
+
+msgid "BODY PARTS"
+msgstr "PARTIES DU CORPS"
+
+msgid "ARMOUR ON THIS PART"
+msgstr "ARMURE SUR CETTE PARTIE"
+
+msgid "No armour covers this part."
+msgstr "Aucune armure ne couvre cette partie."
+
+msgid "Head"
+msgstr "Tête"
+
+msgid "Chest"
+msgstr "Torse"
+
+msgid "Stomach"
+msgstr "Ventre"
+
+msgid "Left Arm"
+msgstr "Bras gauche"
+
+msgid "Right Arm"
+msgstr "Bras droit"
+
+msgid "Left Leg"
+msgstr "Jambe gauche"
+
+msgid "Right Leg"
+msgstr "Jambe droite"
+
+msgid "BACK"
+msgstr "RETOUR"
+
+msgid "PREV"
+msgstr "PRÉC."
+
+msgid "NEXT"
+msgstr "SUIV."
+
+msgid "Core Features"
+msgstr "Fonctions principales"
+
+msgid "Mod Compatibility"
+msgstr "Compatibilité des mods"
+
+msgid "Takes effect after restarting MeitouClient."
+msgstr "Prend effet après le redémarrage de MeitouClient."
+
+msgid "Tooltips follow the cursor"
+msgstr "Les infobulles suivent le curseur"
+
+msgid "HUD compass"
+msgstr "Boussole du HUD"
+
+msgid "Health and Stats tabs and building panel"
+msgstr "Onglets Santé et Stats et panneau des bâtiments"
+
+msgid "Hover stats"
+msgstr "Stats au survol"
+
+msgid "↳ Show character hover outline"
+msgstr "↳ Afficher le contour du personnage au survol"
+
+msgid "Requires Hover stats and the game's hover outline."
+msgstr "Nécessite les stats au survol et le contour au survol du jeu."
+
+msgid "Container highlights"
+msgstr "Surbrillance des conteneurs"
+
+msgid "↳ Additional container highlight key"
+msgstr "↳ Touche supplémentaire de surbrillance"
+
+msgid "Leave blank to use the game's highlight key (Alt by default). Enter a key or chord, such as H or Ctrl+H."
+msgstr "Laissez vide pour utiliser la touche du jeu (Alt par défaut). Exemple : H ou Ctrl+H."
+
+msgid "Examine"
+msgstr "Examiner"
+
+msgid "Racial XP"
+msgstr "XP raciale"
+
+msgid "Inventory inspection and avatar"
+msgstr "Inspection de l’inventaire et avatar"
+
+msgid "Inventory, crafting and research search"
+msgstr "Recherche dans l’inventaire, la fabrication et la recherche"
+
+msgid "Gear comparison"
+msgstr "Comparaison d’équipement"
+
+msgid "Character inspector"
+msgstr "Inspection du personnage"
+
+msgid "Skills window portrait"
+msgstr "Portrait dans la fenêtre des compétences"
+
+msgid "Item Markers compatibility"
+msgstr "Compatibilité avec Item Markers"
+
+msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. Takes effect after restarting MeitouClient."
+msgstr "Adapte Item Markers aux emplacements de NUE. Nécessite Item Markers et un redémarrage de MeitouClient."
+
+msgid "Timelight world map"
+msgstr "Carte du monde Timelight"
+
+msgid "Show Timelight's live view in the interactive map when its embedding API is available. Takes effect after restarting MeitouClient."
+msgstr "Affiche la vue en direct de Timelight si son API d’intégration est disponible. Prend effet après redémarrage."
+
+msgid "Item Background Colour Picker"
+msgstr "Couleur de fond des objets"
+
+msgid "Transparency"
+msgstr "Transparence"
+
+msgid "0% is solid and 100% is invisible."
+msgstr "0 % est opaque, 100 % est invisible."
+
+msgid "Item Background Red"
+msgstr "Fond – rouge"
+
+msgid "Item Background Green"
+msgstr "Fond – vert"
+
+msgid "Item Background Blue"
+msgstr "Fond – bleu"
+
+msgid "Hold Alt to reveal character names"
+msgstr "Maintenir Alt pour afficher les noms des personnages"
+
+msgid "Applies when MeitouClient's Show Character Names option is off."
+msgstr "S’applique lorsque l’affichage des noms des personnages est désactivé dans MeitouClient."
+
+msgid "EXTRA SLOTS"
+msgstr "EMPLACEMENTS SUPPLÉMENTAIRES"
+
+msgid "LIMBS"
+msgstr "MEMBRES"
+
+msgid "EXTRA HAT"
+msgstr "COIFFE SUPPLÉMENTAIRE"
+
+msgid "EXTRA BELT"
+msgstr "CEINTURE SUPPLÉMENTAIRE"
+
+msgid "EYES"
+msgstr "YEUX"
+
+msgid "HANDS"
+msgstr "MAINS"
+
+msgid "NECK"
+msgstr "COU"
+
+msgid "ELEVATION"
+msgstr "ALTITUDE"
+
+msgid "BIOMES"
+msgstr "BIOMES"
+
+msgid "POLITICAL"
+msgstr "POLITIQUE"
+
+msgid "SHOW LABELS"
+msgstr "AFFICHER LES NOMS"
+
+msgid "HIDE LABELS"
+msgstr "MASQUER LES NOMS"
+
+msgid "SHOW OVERLAY COLOR"
+msgstr "AFFICHER LES COULEURS"
+
+msgid "HIDE OVERLAY COLOR"
+msgstr "MASQUER LES COULEURS"
+
+msgid "No controlled regions"
+msgstr "Aucun territoire contrôlé"
+
+msgid "No biome data"
+msgstr "Aucune donnée de biome"
+
+msgid "No matching buildings"
+msgstr "Aucun bâtiment correspondant"
+
+msgid "CHARACTER STATS"
+msgstr "STATISTIQUES DU PERSONNAGE"

@@ -26,6 +26,12 @@ NUE includes **Item Markers compatibility** under **Settings → Mods → NUE �
 
 The **Character Inspector** uses the backpack area while the bag is closed. Use **SHOW CHAR INSPECTOR** or **HIDE CHAR INSPECTOR** below that area to switch views. Select a body part on the figure or list to see its protection and covering gear. The estimates below the figure account for overlapping armour layers. **Character inspector** has its own toggle under **Core Features**.
 
+## Language
+
+Select a language in the Meitou launcher, then relaunch the game. NUE follows the game language and includes translations for Brazilian Portuguese, French, German, Italian, Japanese, Korean, Russian, Simplified Chinese, and Spanish. Other selections use the game's translations where available and English for remaining NUE text.
+
+When upgrading from an older NUE release, replace the entire installed NUE folder or remove `locale/en_US/LC_MESSAGES/main.mo` from it after updating. That old file forces the game to use its English catalog even when the launcher selects another language.
+
 ## Character tabs and building information for MeitouClient
 
 With the NUE layout enabled, the lower-left character panel opens on Health. Click the vertical Stats tab to see combat attributes, XP rates, KO point, run speed and hunger rate. The character name, condition and current activity sit immediately above either view.

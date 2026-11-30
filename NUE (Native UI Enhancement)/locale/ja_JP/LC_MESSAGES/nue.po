@@ -1,0 +1,360 @@
+msgid ""
+msgstr ""
+"Language: ja_JP\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Search"
+msgstr "検索"
+
+msgid "Base level"
+msgstr "基礎レベル"
+
+msgid "Effective level"
+msgstr "実効レベル"
+
+msgid "XP progress"
+msgstr "経験値の進捗"
+
+msgid "SHOW MODIFIERS"
+msgstr "補正値を表示"
+
+msgid "HIDE MODIFIERS"
+msgstr "補正値を非表示"
+
+msgid "Search items"
+msgstr "アイテムを検索"
+
+msgid "Search all items"
+msgstr "すべてのアイテムを検索"
+
+msgid "Search all blueprints"
+msgstr "すべての設計図を検索"
+
+msgid "EQUIPPED"
+msgstr "装備中"
+
+msgid "INVENTORY"
+msgstr "インベントリ"
+
+msgid "BACKPACK"
+msgstr "バックパック"
+
+msgid "ARRANGE"
+msgstr "整理"
+
+msgid "PRIMARY"
+msgstr "主武器"
+
+msgid "SECONDARY"
+msgstr "副武器"
+
+msgid "SHIRT"
+msgstr "シャツ"
+
+msgid "HELMET"
+msgstr "兜"
+
+msgid "PANTS"
+msgstr "ズボン"
+
+msgid "BODY ARMOR"
+msgstr "胴防具"
+
+msgid "BOOTS"
+msgstr "ブーツ"
+
+msgid "BELT"
+msgstr "ベルト"
+
+msgid "ARMS"
+msgstr "腕"
+
+msgid "LEGS"
+msgstr "脚"
+
+msgid "OPEN BAG"
+msgstr "バッグを開く"
+
+msgid "CHARACTER INSPECTOR"
+msgstr "キャラクター詳細"
+
+msgid "Money"
+msgstr "所持金"
+
+msgid "STATS"
+msgstr "能力値"
+
+msgid "HEALTH"
+msgstr "体力"
+
+msgid "Click to toggle view between stats and health bars"
+msgstr "クリックで能力値と体力バーの表示を切り替えます"
+
+msgid "Blood"
+msgstr "血液"
+
+msgid "Oil"
+msgstr "オイル"
+
+msgid "Hunger"
+msgstr "空腹"
+
+msgid "Idle"
+msgstr "待機"
+
+msgid "Attack stance"
+msgstr "攻撃の構え"
+
+msgid "Sitting on mat"
+msgstr "敷物に座る"
+
+msgid "Sleeping / lying"
+msgstr "睡眠・横になる"
+
+msgid "Desert"
+msgstr "砂漠"
+
+msgid "Swamp"
+msgstr "沼地"
+
+msgid "Black"
+msgstr "黒"
+
+msgid "BODY FIGURE"
+msgstr "身体図"
+
+msgid "ARMOUR CHART"
+msgstr "防具チャート"
+
+msgid "EST. ARMOUR PROTECTION"
+msgstr "防具の推定防御性能"
+
+msgid "ARMOUR PROTECTION"
+msgstr "防具の防御性能"
+
+msgid "No body-part data available."
+msgstr "部位データがありません。"
+
+msgid "Armour chart unavailable."
+msgstr "防具チャートを表示できません。"
+
+msgid "Coverage"
+msgstr "カバー率"
+
+msgid "Armour coverage"
+msgstr "防具カバー率"
+
+msgid "Cut resistance"
+msgstr "斬撃耐性"
+
+msgid "Cut damage resistance"
+msgstr "斬撃ダメージ耐性"
+
+msgid "Blunt resistance"
+msgstr "打撃耐性"
+
+msgid "Blunt damage resistance"
+msgstr "打撃ダメージ耐性"
+
+msgid "Harpoon resistance"
+msgstr "銛への耐性"
+
+msgid "Cut"
+msgstr "斬撃"
+
+msgid "Blunt"
+msgstr "打撃"
+
+msgid "Harpoon"
+msgstr "銛"
+
+msgid "Click to change {0} colour"
+msgstr "クリックで色を変更：{0}"
+
+msgid "BODY PARTS"
+msgstr "身体部位"
+
+msgid "ARMOUR ON THIS PART"
+msgstr "この部位を覆う防具"
+
+msgid "No armour covers this part."
+msgstr "この部位を覆う防具はありません。"
+
+msgid "Head"
+msgstr "頭"
+
+msgid "Chest"
+msgstr "胸"
+
+msgid "Stomach"
+msgstr "腹"
+
+msgid "Left Arm"
+msgstr "左腕"
+
+msgid "Right Arm"
+msgstr "右腕"
+
+msgid "Left Leg"
+msgstr "左脚"
+
+msgid "Right Leg"
+msgstr "右脚"
+
+msgid "BACK"
+msgstr "戻る"
+
+msgid "PREV"
+msgstr "前へ"
+
+msgid "NEXT"
+msgstr "次へ"
+
+msgid "Core Features"
+msgstr "基本機能"
+
+msgid "Mod Compatibility"
+msgstr "MOD互換性"
+
+msgid "Takes effect after restarting MeitouClient."
+msgstr "MeitouClientの再起動後に反映されます。"
+
+msgid "Tooltips follow the cursor"
+msgstr "ツールチップをカーソルに追従させる"
+
+msgid "HUD compass"
+msgstr "HUDコンパス"
+
+msgid "Health and Stats tabs and building panel"
+msgstr "体力・能力値タブと建物パネル"
+
+msgid "Hover stats"
+msgstr "カーソル下の能力値"
+
+msgid "↳ Show character hover outline"
+msgstr "↳ カーソル下のキャラクターを縁取り"
+
+msgid "Requires Hover stats and the game's hover outline."
+msgstr "カーソル下の能力値表示とゲームの縁取り設定が必要です。"
+
+msgid "Container highlights"
+msgstr "容器の強調表示"
+
+msgid "↳ Additional container highlight key"
+msgstr "↳ 容器強調表示の追加キー"
+
+msgid "Leave blank to use the game's highlight key (Alt by default). Enter a key or chord, such as H or Ctrl+H."
+msgstr "空欄ではゲームの強調表示キー（既定ではAlt）を使います。HやCtrl+Hなどを入力できます。"
+
+msgid "Examine"
+msgstr "調べる"
+
+msgid "Racial XP"
+msgstr "種族別経験値"
+
+msgid "Inventory inspection and avatar"
+msgstr "インベントリ詳細とアバター"
+
+msgid "Inventory, crafting and research search"
+msgstr "インベントリ・製作・研究の検索"
+
+msgid "Gear comparison"
+msgstr "装備比較"
+
+msgid "Character inspector"
+msgstr "キャラクター詳細"
+
+msgid "Skills window portrait"
+msgstr "スキル画面の肖像"
+
+msgid "Item Markers compatibility"
+msgstr "Item Markers互換性"
+
+msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. Takes effect after restarting MeitouClient."
+msgstr "Item MarkersをNUEの装備スロットに合わせます。Item Markersが必要です。再起動後に反映されます。"
+
+msgid "Timelight world map"
+msgstr "Timelightワールドマップ"
+
+msgid "Show Timelight's live view in the interactive map when its embedding API is available. Takes effect after restarting MeitouClient."
+msgstr "埋め込みAPIが利用可能な場合にTimelightのライブ表示を地図に表示します。再起動後に反映されます。"
+
+msgid "Item Background Colour Picker"
+msgstr "アイテムの背景色"
+
+msgid "Transparency"
+msgstr "透明度"
+
+msgid "0% is solid and 100% is invisible."
+msgstr "0%で不透明、100%で非表示になります。"
+
+msgid "Item Background Red"
+msgstr "背景の赤"
+
+msgid "Item Background Green"
+msgstr "背景の緑"
+
+msgid "Item Background Blue"
+msgstr "背景の青"
+
+msgid "Hold Alt to reveal character names"
+msgstr "Altキーを押してキャラクター名を表示"
+
+msgid "Applies when MeitouClient's Show Character Names option is off."
+msgstr "MeitouClientのキャラクター名表示が無効の場合に適用されます。"
+
+msgid "EXTRA SLOTS"
+msgstr "追加スロット"
+
+msgid "LIMBS"
+msgstr "義肢"
+
+msgid "EXTRA HAT"
+msgstr "追加の帽子"
+
+msgid "EXTRA BELT"
+msgstr "追加のベルト"
+
+msgid "EYES"
+msgstr "目"
+
+msgid "HANDS"
+msgstr "手"
+
+msgid "NECK"
+msgstr "首"
+
+msgid "ELEVATION"
+msgstr "標高"
+
+msgid "BIOMES"
+msgstr "バイオーム"
+
+msgid "POLITICAL"
+msgstr "勢力圏"
+
+msgid "SHOW LABELS"
+msgstr "ラベルを表示"
+
+msgid "HIDE LABELS"
+msgstr "ラベルを非表示"
+
+msgid "SHOW OVERLAY COLOR"
+msgstr "塗り分けを表示"
+
+msgid "HIDE OVERLAY COLOR"
+msgstr "塗り分けを非表示"
+
+msgid "No controlled regions"
+msgstr "支配地域なし"
+
+msgid "No biome data"
+msgstr "バイオームデータなし"
+
+msgid "No matching buildings"
+msgstr "一致する建物がありません"
+
+msgid "CHARACTER STATS"
+msgstr "キャラクターの能力値"

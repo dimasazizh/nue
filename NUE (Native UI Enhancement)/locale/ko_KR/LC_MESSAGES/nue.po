@@ -1,0 +1,360 @@
+msgid ""
+msgstr ""
+"Language: ko_KR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Search"
+msgstr "검색"
+
+msgid "Base level"
+msgstr "기본 레벨"
+
+msgid "Effective level"
+msgstr "실제 레벨"
+
+msgid "XP progress"
+msgstr "경험치 진행도"
+
+msgid "SHOW MODIFIERS"
+msgstr "보정치 표시"
+
+msgid "HIDE MODIFIERS"
+msgstr "보정치 숨기기"
+
+msgid "Search items"
+msgstr "아이템 검색"
+
+msgid "Search all items"
+msgstr "모든 아이템 검색"
+
+msgid "Search all blueprints"
+msgstr "모든 설계도 검색"
+
+msgid "EQUIPPED"
+msgstr "장착 중"
+
+msgid "INVENTORY"
+msgstr "인벤토리"
+
+msgid "BACKPACK"
+msgstr "배낭"
+
+msgid "ARRANGE"
+msgstr "정리"
+
+msgid "PRIMARY"
+msgstr "주 무기"
+
+msgid "SECONDARY"
+msgstr "보조 무기"
+
+msgid "SHIRT"
+msgstr "상의"
+
+msgid "HELMET"
+msgstr "투구"
+
+msgid "PANTS"
+msgstr "바지"
+
+msgid "BODY ARMOR"
+msgstr "몸통 방어구"
+
+msgid "BOOTS"
+msgstr "장화"
+
+msgid "BELT"
+msgstr "허리띠"
+
+msgid "ARMS"
+msgstr "팔"
+
+msgid "LEGS"
+msgstr "다리"
+
+msgid "OPEN BAG"
+msgstr "가방 열기"
+
+msgid "CHARACTER INSPECTOR"
+msgstr "캐릭터 상세"
+
+msgid "Money"
+msgstr "소지금"
+
+msgid "STATS"
+msgstr "능력치"
+
+msgid "HEALTH"
+msgstr "체력"
+
+msgid "Click to toggle view between stats and health bars"
+msgstr "클릭하면 능력치와 체력 막대 표시가 전환됩니다"
+
+msgid "Blood"
+msgstr "혈액"
+
+msgid "Oil"
+msgstr "오일"
+
+msgid "Hunger"
+msgstr "허기"
+
+msgid "Idle"
+msgstr "대기"
+
+msgid "Attack stance"
+msgstr "공격 자세"
+
+msgid "Sitting on mat"
+msgstr "깔개에 앉기"
+
+msgid "Sleeping / lying"
+msgstr "자기 / 눕기"
+
+msgid "Desert"
+msgstr "사막"
+
+msgid "Swamp"
+msgstr "늪"
+
+msgid "Black"
+msgstr "검정"
+
+msgid "BODY FIGURE"
+msgstr "신체 그림"
+
+msgid "ARMOUR CHART"
+msgstr "방어구 차트"
+
+msgid "EST. ARMOUR PROTECTION"
+msgstr "방어구 보호 추정치"
+
+msgid "ARMOUR PROTECTION"
+msgstr "방어구 보호"
+
+msgid "No body-part data available."
+msgstr "신체 부위 정보가 없습니다."
+
+msgid "Armour chart unavailable."
+msgstr "방어구 차트를 표시할 수 없습니다."
+
+msgid "Coverage"
+msgstr "보호 범위"
+
+msgid "Armour coverage"
+msgstr "방어구 보호 범위"
+
+msgid "Cut resistance"
+msgstr "절단 저항"
+
+msgid "Cut damage resistance"
+msgstr "절단 피해 저항"
+
+msgid "Blunt resistance"
+msgstr "타격 저항"
+
+msgid "Blunt damage resistance"
+msgstr "타격 피해 저항"
+
+msgid "Harpoon resistance"
+msgstr "작살 저항"
+
+msgid "Cut"
+msgstr "절단"
+
+msgid "Blunt"
+msgstr "타격"
+
+msgid "Harpoon"
+msgstr "작살"
+
+msgid "Click to change {0} colour"
+msgstr "클릭하여 색상 변경: {0}"
+
+msgid "BODY PARTS"
+msgstr "신체 부위"
+
+msgid "ARMOUR ON THIS PART"
+msgstr "이 부위를 보호하는 방어구"
+
+msgid "No armour covers this part."
+msgstr "이 부위를 보호하는 방어구가 없습니다."
+
+msgid "Head"
+msgstr "머리"
+
+msgid "Chest"
+msgstr "가슴"
+
+msgid "Stomach"
+msgstr "복부"
+
+msgid "Left Arm"
+msgstr "왼팔"
+
+msgid "Right Arm"
+msgstr "오른팔"
+
+msgid "Left Leg"
+msgstr "왼다리"
+
+msgid "Right Leg"
+msgstr "오른다리"
+
+msgid "BACK"
+msgstr "뒤로"
+
+msgid "PREV"
+msgstr "이전"
+
+msgid "NEXT"
+msgstr "다음"
+
+msgid "Core Features"
+msgstr "핵심 기능"
+
+msgid "Mod Compatibility"
+msgstr "모드 호환성"
+
+msgid "Takes effect after restarting MeitouClient."
+msgstr "MeitouClient를 다시 시작하면 적용됩니다."
+
+msgid "Tooltips follow the cursor"
+msgstr "툴팁이 커서를 따라다님"
+
+msgid "HUD compass"
+msgstr "HUD 나침반"
+
+msgid "Health and Stats tabs and building panel"
+msgstr "체력·능력치 탭 및 건물 패널"
+
+msgid "Hover stats"
+msgstr "마우스 오버 시 능력치 표시"
+
+msgid "↳ Show character hover outline"
+msgstr "↳ 마우스 오버 시 캐릭터 윤곽선 표시"
+
+msgid "Requires Hover stats and the game's hover outline."
+msgstr "능력치 표시와 게임의 마우스 오버 윤곽선이 필요합니다."
+
+msgid "Container highlights"
+msgstr "보관함 강조 표시"
+
+msgid "↳ Additional container highlight key"
+msgstr "↳ 보관함 강조 표시 보조 키"
+
+msgid "Leave blank to use the game's highlight key (Alt by default). Enter a key or chord, such as H or Ctrl+H."
+msgstr "비워 두면 게임의 강조 표시 키(기본값 Alt)를 사용합니다. H 또는 Ctrl+H를 입력할 수 있습니다."
+
+msgid "Examine"
+msgstr "조사"
+
+msgid "Racial XP"
+msgstr "종족 경험치"
+
+msgid "Inventory inspection and avatar"
+msgstr "인벤토리 상세 및 아바타"
+
+msgid "Inventory, crafting and research search"
+msgstr "인벤토리·제작·연구 검색"
+
+msgid "Gear comparison"
+msgstr "장비 비교"
+
+msgid "Character inspector"
+msgstr "캐릭터 상세"
+
+msgid "Skills window portrait"
+msgstr "기술 창 초상화"
+
+msgid "Item Markers compatibility"
+msgstr "Item Markers 호환성"
+
+msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. Takes effect after restarting MeitouClient."
+msgstr "Item Markers를 NUE 장비 슬롯에 맞춥니다. Item Markers가 필요하며 MeitouClient 재시작 후 적용됩니다."
+
+msgid "Timelight world map"
+msgstr "Timelight 세계 지도"
+
+msgid "Show Timelight's live view in the interactive map when its embedding API is available. Takes effect after restarting MeitouClient."
+msgstr "임베딩 API를 사용할 수 있으면 지도에 Timelight 실시간 화면을 표시합니다. 재시작 후 적용됩니다."
+
+msgid "Item Background Colour Picker"
+msgstr "아이템 배경색"
+
+msgid "Transparency"
+msgstr "투명도"
+
+msgid "0% is solid and 100% is invisible."
+msgstr "0%는 불투명, 100%는 보이지 않습니다."
+
+msgid "Item Background Red"
+msgstr "배경 빨강"
+
+msgid "Item Background Green"
+msgstr "배경 초록"
+
+msgid "Item Background Blue"
+msgstr "배경 파랑"
+
+msgid "Hold Alt to reveal character names"
+msgstr "Alt를 눌러 캐릭터 이름 표시"
+
+msgid "Applies when MeitouClient's Show Character Names option is off."
+msgstr "MeitouClient의 캐릭터 이름 표시가 꺼져 있을 때 적용됩니다."
+
+msgid "EXTRA SLOTS"
+msgstr "추가 슬롯"
+
+msgid "LIMBS"
+msgstr "의수·의족"
+
+msgid "EXTRA HAT"
+msgstr "추가 모자"
+
+msgid "EXTRA BELT"
+msgstr "추가 허리띠"
+
+msgid "EYES"
+msgstr "눈"
+
+msgid "HANDS"
+msgstr "손"
+
+msgid "NECK"
+msgstr "목"
+
+msgid "ELEVATION"
+msgstr "고도"
+
+msgid "BIOMES"
+msgstr "생물군계"
+
+msgid "POLITICAL"
+msgstr "세력권"
+
+msgid "SHOW LABELS"
+msgstr "이름 표시"
+
+msgid "HIDE LABELS"
+msgstr "이름 숨기기"
+
+msgid "SHOW OVERLAY COLOR"
+msgstr "영역 색상 표시"
+
+msgid "HIDE OVERLAY COLOR"
+msgstr "영역 색상 숨기기"
+
+msgid "No controlled regions"
+msgstr "지배 지역 없음"
+
+msgid "No biome data"
+msgstr "생물군계 데이터 없음"
+
+msgid "No matching buildings"
+msgstr "일치하는 건물이 없습니다"
+
+msgid "CHARACTER STATS"
+msgstr "캐릭터 능력치"

@@ -1,0 +1,360 @@
+msgid ""
+msgstr ""
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Base level"
+msgstr "基础等级"
+
+msgid "Effective level"
+msgstr "实际等级"
+
+msgid "XP progress"
+msgstr "经验进度"
+
+msgid "SHOW MODIFIERS"
+msgstr "显示修正值"
+
+msgid "HIDE MODIFIERS"
+msgstr "隐藏修正值"
+
+msgid "Search items"
+msgstr "搜索物品"
+
+msgid "Search all items"
+msgstr "搜索所有物品"
+
+msgid "Search all blueprints"
+msgstr "搜索所有蓝图"
+
+msgid "EQUIPPED"
+msgstr "已装备"
+
+msgid "INVENTORY"
+msgstr "物品栏"
+
+msgid "BACKPACK"
+msgstr "背包"
+
+msgid "ARRANGE"
+msgstr "整理"
+
+msgid "PRIMARY"
+msgstr "主武器"
+
+msgid "SECONDARY"
+msgstr "副武器"
+
+msgid "SHIRT"
+msgstr "内衬"
+
+msgid "HELMET"
+msgstr "头盔"
+
+msgid "PANTS"
+msgstr "裤子"
+
+msgid "BODY ARMOR"
+msgstr "躯干护甲"
+
+msgid "BOOTS"
+msgstr "靴子"
+
+msgid "BELT"
+msgstr "腰带"
+
+msgid "ARMS"
+msgstr "手臂"
+
+msgid "LEGS"
+msgstr "腿部"
+
+msgid "OPEN BAG"
+msgstr "打开背包"
+
+msgid "CHARACTER INSPECTOR"
+msgstr "角色检视"
+
+msgid "Money"
+msgstr "金钱"
+
+msgid "STATS"
+msgstr "属性"
+
+msgid "HEALTH"
+msgstr "生命值"
+
+msgid "Click to toggle view between stats and health bars"
+msgstr "点击切换属性和生命值条"
+
+msgid "Blood"
+msgstr "血液"
+
+msgid "Oil"
+msgstr "机油"
+
+msgid "Hunger"
+msgstr "饥饿"
+
+msgid "Idle"
+msgstr "待机"
+
+msgid "Attack stance"
+msgstr "攻击姿势"
+
+msgid "Sitting on mat"
+msgstr "席地而坐"
+
+msgid "Sleeping / lying"
+msgstr "睡眠 / 躺卧"
+
+msgid "Desert"
+msgstr "沙漠"
+
+msgid "Swamp"
+msgstr "沼泽"
+
+msgid "Black"
+msgstr "黑色"
+
+msgid "BODY FIGURE"
+msgstr "身体示意图"
+
+msgid "ARMOUR CHART"
+msgstr "护甲雷达图"
+
+msgid "EST. ARMOUR PROTECTION"
+msgstr "预计护甲防护"
+
+msgid "ARMOUR PROTECTION"
+msgstr "护甲防护"
+
+msgid "No body-part data available."
+msgstr "没有可用的身体部位数据。"
+
+msgid "Armour chart unavailable."
+msgstr "护甲雷达图不可用。"
+
+msgid "Coverage"
+msgstr "覆盖率"
+
+msgid "Armour coverage"
+msgstr "护甲覆盖率"
+
+msgid "Cut resistance"
+msgstr "切割抗性"
+
+msgid "Cut damage resistance"
+msgstr "切割伤害抗性"
+
+msgid "Blunt resistance"
+msgstr "钝击抗性"
+
+msgid "Blunt damage resistance"
+msgstr "钝击伤害抗性"
+
+msgid "Harpoon resistance"
+msgstr "鱼叉抗性"
+
+msgid "Cut"
+msgstr "切割"
+
+msgid "Blunt"
+msgstr "钝击"
+
+msgid "Harpoon"
+msgstr "鱼叉"
+
+msgid "Click to change {0} colour"
+msgstr "点击更改颜色：{0}"
+
+msgid "BODY PARTS"
+msgstr "身体部位"
+
+msgid "ARMOUR ON THIS PART"
+msgstr "该部位的护甲"
+
+msgid "No armour covers this part."
+msgstr "没有护甲覆盖该部位。"
+
+msgid "Head"
+msgstr "头部"
+
+msgid "Chest"
+msgstr "胸部"
+
+msgid "Stomach"
+msgstr "腹部"
+
+msgid "Left Arm"
+msgstr "左臂"
+
+msgid "Right Arm"
+msgstr "右臂"
+
+msgid "Left Leg"
+msgstr "左腿"
+
+msgid "Right Leg"
+msgstr "右腿"
+
+msgid "BACK"
+msgstr "返回"
+
+msgid "PREV"
+msgstr "上一页"
+
+msgid "NEXT"
+msgstr "下一页"
+
+msgid "Core Features"
+msgstr "核心功能"
+
+msgid "Mod Compatibility"
+msgstr "模组兼容性"
+
+msgid "Takes effect after restarting MeitouClient."
+msgstr "重启 MeitouClient 后生效。"
+
+msgid "Tooltips follow the cursor"
+msgstr "提示框跟随光标"
+
+msgid "HUD compass"
+msgstr "HUD 罗盘"
+
+msgid "Health and Stats tabs and building panel"
+msgstr "生命值、属性标签页及建筑面板"
+
+msgid "Hover stats"
+msgstr "悬停显示属性"
+
+msgid "↳ Show character hover outline"
+msgstr "↳ 悬停显示角色轮廓"
+
+msgid "Requires Hover stats and the game's hover outline."
+msgstr "需要启用悬停属性及游戏的悬停轮廓。"
+
+msgid "Container highlights"
+msgstr "容器高亮"
+
+msgid "↳ Additional container highlight key"
+msgstr "↳ 容器高亮附加按键"
+
+msgid "Leave blank to use the game's highlight key (Alt by default). Enter a key or chord, such as H or Ctrl+H."
+msgstr "留空则使用游戏的高亮键（默认 Alt）。可输入 H 或 Ctrl+H 等按键。"
+
+msgid "Examine"
+msgstr "查看"
+
+msgid "Racial XP"
+msgstr "种族经验倍率"
+
+msgid "Inventory inspection and avatar"
+msgstr "物品栏检视及角色预览"
+
+msgid "Inventory, crafting and research search"
+msgstr "物品栏、制作及研究搜索"
+
+msgid "Gear comparison"
+msgstr "装备对比"
+
+msgid "Character inspector"
+msgstr "角色检视"
+
+msgid "Skills window portrait"
+msgstr "技能窗口角色头像"
+
+msgid "Item Markers compatibility"
+msgstr "Item Markers 兼容性"
+
+msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. Takes effect after restarting MeitouClient."
+msgstr "使 Item Markers 适配 NUE 装备栏。需要 Item Markers，重启 MeitouClient 后生效。"
+
+msgid "Timelight world map"
+msgstr "Timelight 世界地图"
+
+msgid "Show Timelight's live view in the interactive map when its embedding API is available. Takes effect after restarting MeitouClient."
+msgstr "Timelight 嵌入接口可用时，在交互地图上显示其实时视图。重启 MeitouClient 后生效。"
+
+msgid "Item Background Colour Picker"
+msgstr "物品背景颜色"
+
+msgid "Transparency"
+msgstr "透明度"
+
+msgid "0% is solid and 100% is invisible."
+msgstr "0% 为不透明，100% 为不可见。"
+
+msgid "Item Background Red"
+msgstr "背景红色"
+
+msgid "Item Background Green"
+msgstr "背景绿色"
+
+msgid "Item Background Blue"
+msgstr "背景蓝色"
+
+msgid "Hold Alt to reveal character names"
+msgstr "按住 Alt 显示角色姓名"
+
+msgid "Applies when MeitouClient's Show Character Names option is off."
+msgstr "在 MeitouClient 的角色姓名显示选项关闭时生效。"
+
+msgid "EXTRA SLOTS"
+msgstr "额外栏位"
+
+msgid "LIMBS"
+msgstr "义肢"
+
+msgid "EXTRA HAT"
+msgstr "额外帽子"
+
+msgid "EXTRA BELT"
+msgstr "额外腰带"
+
+msgid "EYES"
+msgstr "眼部"
+
+msgid "HANDS"
+msgstr "手部"
+
+msgid "NECK"
+msgstr "颈部"
+
+msgid "ELEVATION"
+msgstr "地形高度"
+
+msgid "BIOMES"
+msgstr "生态区"
+
+msgid "POLITICAL"
+msgstr "势力版图"
+
+msgid "SHOW LABELS"
+msgstr "显示名称"
+
+msgid "HIDE LABELS"
+msgstr "隐藏名称"
+
+msgid "SHOW OVERLAY COLOR"
+msgstr "显示区域颜色"
+
+msgid "HIDE OVERLAY COLOR"
+msgstr "隐藏区域颜色"
+
+msgid "No controlled regions"
+msgstr "没有已控制的区域"
+
+msgid "No biome data"
+msgstr "没有生态区数据"
+
+msgid "No matching buildings"
+msgstr "没有匹配的建筑"
+
+msgid "CHARACTER STATS"
+msgstr "角色属性"
