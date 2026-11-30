@@ -1,9 +1,9 @@
 # NUE | 鵺
-NUE (Native UI Enhancement) is Kenshi UI modification that seeks to improve quality of life but still maintaining the vanilla UI vibes. Less interface. More Kenshi.
+NUE (Native UI Enhancement) is Kenshi UI modification that seeks to improve quality of life but still maintaining the vanilla UI vibes. Less interface. More Kenshi. Now with localizations! (German, French, Russian, Italian, Portuguese, Spanish, Chinese, Japanese, and Korean)
 
-Unified package: **0.1.16** for **MeitouClient 0.24.0 and later**
+Unified package: **0.1.23** for **MeitouClient 0.24.0 and later**
 
-[Download Latest Version](https://github.com/dimasazizh/nue/releases/latest/download/NUE-Unified-0.1.16.zip)
+[Download Latest Version](https://github.com/dimasazizh/nue/releases/latest/download/NUE-Unified-0.1.23.zip)
 
 ![Descriptive alt text](images/c.jpg)
 ![Descriptive alt text](images/a(5).jpeg)
@@ -72,6 +72,12 @@ Hold right-click on an NPC and release over **Examine** to open their Skills win
 Added a search bar for item crafting and research. Item crafting also show icons for hovered items.
 
 ![Descriptive alt text](images/b.jpg)
+
+## Build Mode
+
+Adds reworked build mode.
+
+![Descriptive alt text](images/d.jpeg)
 
 ## Compatibility
 NUE must be put below these in the mod order:
