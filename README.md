@@ -30,7 +30,7 @@ The **Character Inspector** uses the backpack area while the bag is closed. Use 
 
 In **Settings → Mods → NUE → Appearance**, choose a theme and restart MeitouClient. **Skimsands** supplies the default graphics.
 
-To add a theme, create a folder alongside `Skimsands` directly under `gui/gfx`. The folder name appears in the dropdown after restarting MeitouClient. Put replacement PNGs in that folder using the same filenames, dimensions, and sprite positions as the Skimsands images. Any omitted images use Skimsands. The build workflow copies Skimsands textures into the standard startup locations when packaging the mod.
+To add a theme, create a folder alongside `Skimsands` directly under `gui/gfx`. The folder name appears in the dropdown after restarting MeitouClient. Put replacement PNGs in that folder using the same filenames, dimensions, and sprite positions as the Skimsands images. Any omitted images use Skimsands.
 
 ## Language
 

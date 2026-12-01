@@ -83,15 +83,8 @@ jobs:
           New-Item -ItemType Directory -Path $stage | Out-Null
           Copy-Item -LiteralPath @("$mod/$mod.mod", "$mod/_$mod.img", "$mod/_$mod.info", "$mod/gui", "$mod/locale") -Destination $stage -Recurse
           Copy-Item -LiteralPath @($dll, 'meitou/InventoryAvatar/InventoryInspection.layout') -Destination $stage
-          # Meitou can load textures before NUE initializes its theme resolver.
           $masterTheme = Join-Path $stage 'gui/gfx/Skimsands'
           $masterTextures = @(Get-ChildItem -LiteralPath $masterTheme -File -Filter '*.png')
-          foreach ($texture in $masterTextures) {
-            Copy-Item -LiteralPath $texture.FullName -Destination (Join-Path $stage 'gui/gfx')
-          }
-          foreach ($backdrop in 'Desert.png','Swamp.png') {
-            Copy-Item -LiteralPath (Join-Path $masterTheme $backdrop) -Destination $stage
-          }
           $manifest.version = $version
           $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $stage 'meitou.json') -Encoding utf8
 
@@ -103,14 +96,14 @@ jobs:
           Compress-Archive -LiteralPath $stage -DestinationPath $zipPath -CompressionLevel Optimal -Force
           $zip = [IO.Compression.ZipFile]::OpenRead($zipPath)
           try {
-            foreach ($file in "$mod.mod",'meitou.json','Nue.Unified.dll','InventoryInspection.layout','Desert.png','Swamp.png','gui/gfx/nue_skill_xp.png') {
+            foreach ($file in "$mod.mod",'meitou.json','Nue.Unified.dll','InventoryInspection.layout','gui/gfx/Skimsands/Desert.png','gui/gfx/Skimsands/Swamp.png','gui/gfx/Skimsands/nue_skill_xp.png') {
               if (!$zip.GetEntry("$mod/$file")) { throw "The package is missing $file." }
             }
             foreach ($texture in $masterTextures) {
-              foreach ($directory in 'gui/gfx/Skimsands','gui/gfx') {
-                if (!$zip.GetEntry("$mod/$directory/$($texture.Name)")) {
-                  throw "The package is missing $directory/$($texture.Name)."
-                }
+              $file = "gui/gfx/Skimsands/$($texture.Name)"
+              if (!$zip.GetEntry("$mod/$file")) { throw "The package is missing $file." }
+              if ($zip.GetEntry("$mod/gui/gfx/$($texture.Name)") -or $zip.GetEntry("$mod/$($texture.Name)")) {
+                throw "The package contains a copy of $file outside Skimsands."
               }
             }
             foreach ($locale in 'de_DE','es_ES','fr_FR','it_IT','ja_JP','ko_KR','pt_BR','ru_RU','zh_CN') {
