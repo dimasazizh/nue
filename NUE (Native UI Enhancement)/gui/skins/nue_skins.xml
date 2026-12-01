@@ -822,4 +822,34 @@
       <State name="disabled" offset="200 32 25 25"/>
     </BasisSkin>
   </Resource>
+  <Resource type="ResourceSkin" name="NUE_Icon_clock_dawn" size="64 64" texture="nue_clock_phases.png">
+    <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
+      <State name="normal" offset="0 0 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_Icon_clock_sunrise" size="64 64" texture="nue_clock_phases.png">
+    <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
+      <State name="normal" offset="64 0 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_Icon_clock_morning" size="64 64" texture="nue_clock_phases.png">
+    <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
+      <State name="normal" offset="128 0 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_Icon_clock_noon" size="64 64" texture="nue_clock_phases.png">
+    <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
+      <State name="normal" offset="192 0 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_Icon_clock_sunset" size="64 64" texture="nue_clock_phases.png">
+    <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
+      <State name="normal" offset="256 0 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_Icon_clock_night" size="64 64" texture="nue_clock_phases.png">
+    <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
+      <State name="normal" offset="320 0 64 64"/>
+    </BasisSkin>
+  </Resource>
 </MyGUI>

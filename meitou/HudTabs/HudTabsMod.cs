@@ -53,14 +53,35 @@ public sealed class HudTabsMod : IMod, IUiExtension
         int index = __result.FindIndex(c => c.Name == "TimeText");
         if (index < 0) return;
         var clock = __result[index];
+        float fontSize = (float)StandardPixels.GetValue(__instance)! * 1.5f;
         var face = new Dictionary<string, string>(clock.Properties)
         {
-            ["FontPixels"] = Pixels((float)StandardPixels.GetValue(__instance)! * 1.5f),
+            ["FontPixels"] = Pixels(fontSize),
             ["TextAlign"] = "Center VCenter",
             ["tooltip_type"] = "0",
             ["tooltip_text"] = b.Text.TryGetValue("DayText", out var day) ? day : ""
         };
         __result[index] = clock with { Properties = face, Pickable = true };
+        if (clock.Caption.Length >= 2 && int.TryParse(clock.Caption.AsSpan(0, 2), NumberStyles.None,
+            CultureInfo.InvariantCulture, out int hour))
+        {
+            string phase = hour switch
+            {
+                >= 5 and < 6 => "dawn",
+                >= 6 and < 7 => "sunrise",
+                >= 7 and < 11 => "morning",
+                >= 11 and < 17 => "noon",
+                >= 17 and < 20 => "sunset",
+                _ => "night"
+            };
+            var row = clock.Bounds;
+            float size = Math.Min(fontSize * 1.35f, row.Width * .27f);
+            float margin = size + fontSize * .26f;
+            var text = row with { X = row.X + margin, Width = row.Width - margin };
+            __result[index] = __result[index] with { Bounds = text, Clip = text };
+            AddIcon(__result, "NueClockPhase", new(row.X, row.Y + (row.Height - size) / 2, size, size),
+                "clock_" + phase);
+        }
         __result.RemoveAll(c => c.Name is "MoneyLabelText" or "MoneyAmountText" or "DayText");
     }
 
@@ -242,7 +263,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
         float size = fontPixels ?? area.Height / 5;
         float first = area.Height * .56f;
         Arrange("label", area with { Height = first }, 1.5f, "head");
-        Arrange("value", area with { Y = area.Y + first, Height = area.Height - first }, 1.5f, "squad");
+        Arrange("value", area with { Y = area.Y + first, Height = area.Height - first }, 1f, "squad");
 
         void Arrange(string side, UiRect row, float multiplier, string icon)
         {
