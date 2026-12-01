@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using Meitou.Modding;
@@ -62,16 +64,26 @@ public sealed class UnifiedMod : IMod
 
     private static IEnumerable<CodeInstruction> SetTooltipDelay(IEnumerable<CodeInstruction> instructions)
     {
-        foreach (var instruction in instructions)
+        var code = instructions.ToList();
+        for (int i = 0; i + 1 < code.Count; i++)
         {
-            // Meitou inlines the delay as either a float or the double used by TotalSeconds.
-            if (instruction.opcode == OpCodes.Ldc_R8 && instruction.operand is 0.5d)
-                instruction.operand = 0.4d;
-            else if (instruction.opcode == OpCodes.Ldc_R4 && instruction.operand is 0.5f)
-                instruction.operand = 0.4f;
-            yield return instruction;
+            if (code[i].opcode != OpCodes.Ldc_I4_1 || code[i + 1].opcode != OpCodes.Stfld
+                || code[i + 1].operand is not FieldInfo { Name: "_tipShown" } shown
+                || AccessTools.Field(shown.DeclaringType!, "_tipSince") is not { } since) continue;
+
+            // Gate the transition to visible, including the paths that normally show immediately.
+            code[i].opcode = OpCodes.Ldarg_0;
+            code[i].operand = null;
+            code.Insert(i + 1, new CodeInstruction(OpCodes.Ldfld, since));
+            code.Insert(i + 2, new CodeInstruction(OpCodes.Call,
+                AccessTools.Method(typeof(UnifiedMod), nameof(TooltipDelayElapsed))));
+            break;
         }
+        return code;
     }
+
+    private static bool TooltipDelayElapsed(long since) =>
+        Stopwatch.GetElapsedTime(since).TotalMilliseconds >= 500;
 
     public void Initialize(ModContext context)
     {

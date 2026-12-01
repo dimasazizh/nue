@@ -55,7 +55,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
         var clock = __result[index];
         var face = new Dictionary<string, string>(clock.Properties)
         {
-            ["FontPixels"] = Pixels((float)StandardPixels.GetValue(__instance)! * 3),
+            ["FontPixels"] = Pixels((float)StandardPixels.GetValue(__instance)! * 1.5f),
             ["TextAlign"] = "Center VCenter",
             ["tooltip_type"] = "0",
             ["tooltip_text"] = b.Text.TryGetValue("DayText", out var day) ? day : ""
@@ -241,7 +241,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
         var area = host.Bounds;
         float size = fontPixels ?? area.Height / 5;
         float first = area.Height * .56f;
-        Arrange("label", area with { Height = first }, 2, "head");
+        Arrange("label", area with { Height = first }, 1.5f, "head");
         Arrange("value", area with { Y = area.Y + first, Height = area.Height - first }, 1.5f, "squad");
 
         void Arrange(string side, UiRect row, float multiplier, string icon)
