@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <MyGUI type="Layout" version="3.2.0">
-  <Widget type="Window" skin="Kenshi_WindowCX" position_real="0 0 0.451172 0.735352" layer="Window" name="Root">
+  <Widget type="Window" skin="Kenshi_WindowCX" position_real="0 0 0.58 0.90" layer="Window" name="Root">
     <Widget type="TabControl" skin="Kenshi_TabControlEmpty" position_real="0.013158 0.00423729 0.973684 0.985876" align="Stretch" name="TabsMain">
       <Property key="ButtonWidth" value="140"/>
       <Widget type="TabItem" skin="" position_real="0 0.0501433 1 0.948424" name="MapTab">
