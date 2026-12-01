@@ -54,9 +54,11 @@ public sealed class HudTabsMod : IMod, IUiExtension
         int index = __result.FindIndex(c => c.Name == "TimeText");
         if (index < 0) return;
         var clock = __result[index];
-        float fontSize = (float)StandardPixels.GetValue(__instance)! * 1.5f;
+        float baseSize = (float)StandardPixels.GetValue(__instance)!;
+        float fontSize = baseSize * 1.65f;
         var face = new Dictionary<string, string>(clock.Properties)
         {
+            ["FontName"] = "Kenshi_PaintedTextFont_Medium",
             ["FontPixels"] = Pixels(fontSize),
             ["TextAlign"] = "Center VCenter",
             ["tooltip_type"] = "0",
@@ -76,11 +78,13 @@ public sealed class HudTabsMod : IMod, IUiExtension
                 _ => "night"
             };
             var row = clock.Bounds;
-            float size = Math.Min(fontSize * 1.35f, row.Width * .27f);
-            float margin = size + fontSize * .26f;
+            float size = Math.Min(baseSize * 2.025f, row.Width * .27f);
+            float squadLeft = __result.Find(c => c.Name == "SquadPanel")?.Bounds.X ?? row.X;
+            float iconX = Math.Clamp(squadLeft, row.X, row.X + row.Width * .2f);
+            float margin = iconX - row.X + size + baseSize * .25f;
             var text = row with { X = row.X + margin, Width = row.Width - margin };
             __result[index] = __result[index] with { Bounds = text, Clip = text };
-            AddIcon(__result, "NueClockPhase", new(row.X, row.Y + (row.Height - size) / 2, size, size),
+            AddIcon(__result, "NueClockPhase", new(iconX, row.Y + (row.Height - size) / 2, size, size),
                 "clock_" + phase);
         }
         __result.RemoveAll(c => c.Name is "MoneyLabelText" or "MoneyAmountText" or "DayText");
@@ -113,14 +117,15 @@ public sealed class HudTabsMod : IMod, IUiExtension
                 meters++;
             ArrangeBuilding(b, dock, (float)UiScale.GetValue(__instance)!, ((Array)lines[1]!).Length,
                 ((Array)lines[2]!).Length + buttons, ((Array)lines[5]!).Length, meters,
-                (bool)Expanded.GetValue(__instance)!);
+                (bool)Expanded.GetValue(__instance)!, (float)StandardPixels.GetValue(__instance)!);
             return;
         }
         __state = dock;
         ArrangePanels(b, dock, showStats, (float)StandardPixels.GetValue(__instance)!);
     }
 
-    static void ArrangeBuilding(UiBindings b, UiRect dock, float scale, int state, int stats, int extra, int meters, bool expanded)
+    static void ArrangeBuilding(UiBindings b, UiRect dock, float scale, int state, int stats, int extra, int meters,
+        bool expanded, float fontSize)
     {
         float row = 20 * scale, pad = 4 * scale;
         float bottom = dock.Y + dock.Height;
@@ -157,9 +162,10 @@ public sealed class HudTabsMod : IMod, IUiExtension
         }
         else b.Hidden.Add("ExtendedStatsButton");
         positions["StateText"] = Above(state * row);
-        positions["HealthText"] = positions["StatusPanel"] = Above(row);
-        positions["NameText"] = positions["NamePanel"] = Above(row);
-        cursor -= pad;
+        float headerHeight = HeaderHeight(fontSize, pad);
+        var header = dock with { Y = cursor - headerHeight, Height = headerHeight };
+        BindHeader(positions, header, fontSize, pad);
+        cursor = header.Y;
         var group = dock with { Y = cursor, Height = bottom - cursor };
         positions["ExtendedStatsPanel"] = positions["ExtendingPanel"] = positions["InformationPanel"] = group;
         b.Hidden.Add("NUE_HealthBackdrop");
@@ -173,22 +179,15 @@ public sealed class HudTabsMod : IMod, IUiExtension
         float stateHeight = showDetails ? 98 * unit : 0;
         var state = dock with { Y = dock.Y - stateHeight, Height = stateHeight };
         float pad = 4 * unit;
-        float nameHeight = MathF.Ceiling(fontSize * 1.75f);
-        float secondaryHeight = MathF.Ceiling(fontSize * 1.45f);
-        float headerHeight = nameHeight + 2 * secondaryHeight + 2 * pad;
+        float headerHeight = HeaderHeight(fontSize, pad);
         var header = state with { Y = state.Y - headerHeight, Height = headerHeight };
-        var name = header with { Y = header.Y + pad, Height = nameHeight + secondaryHeight };
-        var status = header with { Y = name.Y + name.Height, Height = secondaryHeight };
         var bounty = state with { Y = header.Y - 32 * unit, Height = 32 * unit };
         var group = bounty with { Height = dock.Y + dock.Height - bounty.Y };
         var p = b.Positions;
         p["InformationPanel"] = group;
         p["ExtendingPanel"] = group;
         p["BountyPanel"] = bounty;
-        p["NamePanel"] = header;
-        p["NameText"] = name;
-        p["StatusPanel"] = status;
-        p["HealthText"] = status;
+        BindHeader(p, header, fontSize, pad);
         p["ExtendedStatsPanel"] = state;
         if (showDetails) p["StateText"] = Inset(state, 4 * unit);
         else
@@ -209,21 +208,40 @@ public sealed class HudTabsMod : IMod, IUiExtension
         else b.Hidden.Add("StatsPanel");
     }
 
+    static float NameHeight(float size) => MathF.Ceiling(size * 1.75f);
+    static float SecondaryHeight(float size) => MathF.Ceiling(size * 1.45f);
+    static float HeaderHeight(float size, float pad) => NameHeight(size) + 2 * SecondaryHeight(size) + 2 * pad;
+
+    static void BindHeader(IDictionary<string, UiRect> positions, UiRect header, float size, float pad)
+    {
+        var names = header with { Y = header.Y + pad, Height = NameHeight(size) + SecondaryHeight(size) };
+        var status = header with { Y = names.Y + names.Height, Height = SecondaryHeight(size) };
+        positions["NamePanel"] = header;
+        positions["NameText"] = names;
+        positions["HealthText"] = positions["StatusPanel"] = status;
+    }
+
     static UiRect Inset(UiRect r, float n) => new(r.X + n, r.Y + n, r.Width - 2 * n, r.Height - 2 * n);
 
     static void Tabs(object __instance, List<UiControl> __result, UiRect? __state, UiBindings b)
     {
         if (__state is not { } dock)
         {
-            if (b.Positions.ContainsKey("MedicalPanel_Front") && b.Positions.ContainsKey("InformationPanel"))
+            if (b.Positions.ContainsKey("MedicalPanel_Front") && b.Positions.ContainsKey("InformationPanel") &&
+                b.Positions.TryGetValue("NamePanel", out var header))
+            {
+                float bodyTop = header.Y + header.Height;
                 for (int i = 0; i < __result.Count; i++)
                 {
                     var control = __result[i];
                     if (control.Name == "InformationPanel")
-                        __result[i] = control with { Skin = "NUE_PanelBackground" };
-                    else if (control.Name is "NamePanel" or "StatusPanel" or "StatsPanel" or "ExtendedStatsPanel")
+                        __result[i] = control with { Skin = "NUE_PanelBackground", Bounds = control.Bounds with {
+                            Y = bodyTop, Height = Math.Max(0, control.Bounds.Y + control.Bounds.Height - bodyTop) } };
+                    else if (control.Name is "StatsPanel" or "ExtendedStatsPanel")
                         __result[i] = control with { Skin = "PanelEmpty", Pickable = false };
                 }
+                ArrangeStatus(__instance, __result);
+            }
             return;
         }
         float unit = dock.Height / 229f;
@@ -248,19 +266,24 @@ public sealed class HudTabsMod : IMod, IUiExtension
         __result.Add(new("NueHudDetailsToggle", "Button", details, "", "nue.hud-tabs:details", "NUE_ButtonSurface",
             true, Empty, default, Pickable: true));
         AddIcon(__result, "NueHudDetailsIcon", Inset(details, width * .23f), showDetails ? "down" : "up");
-        int statusPanelIndex = __result.FindIndex(c => c.Name == "StatusPanel");
-        if (statusPanelIndex >= 0)
-            __result[statusPanelIndex] = __result[statusPanelIndex] with { Skin = "PanelEmpty", Pickable = false };
-        int statusIndex = __result.FindIndex(c => c.Name == "HealthText" && c.Caption.Length > 0);
-        if (statusIndex >= 0)
-        {
-            float size = (float)StandardPixels.GetValue(__instance)!;
-            var row = __result[statusIndex].Bounds;
-            __result[statusIndex] = HeaderText(__instance, __result[statusIndex], row, size, 1.2f);
-            AddHeaderIcon(__result, "NueHudStatusIcon", row, size, "medic");
-        }
+        ArrangeStatus(__instance, __result);
         AddTab(__result, stats, StatsTab, statsLabel, "stats", cell, showStats);
         AddTab(__result, health, HealthTab, healthLabel, "health", cell, !showStats);
+    }
+
+    static void ArrangeStatus(object player, List<UiControl> controls)
+    {
+        int statusPanelIndex = controls.FindIndex(c => c.Name == "StatusPanel");
+        if (statusPanelIndex >= 0)
+            controls[statusPanelIndex] = controls[statusPanelIndex] with { Skin = "PanelEmpty", Pickable = false };
+        int statusIndex = controls.FindIndex(c => c.Name == "HealthText" && c.Caption.Length > 0);
+        if (statusIndex >= 0)
+        {
+            float size = (float)StandardPixels.GetValue(player)!;
+            var row = controls[statusIndex].Bounds;
+            controls[statusIndex] = HeaderText(player, controls[statusIndex], row, size, 1.2f);
+            AddHeaderIcon(controls, "NueHudStatusIcon", row, size, "medic");
+        }
     }
 
     static string Pixels(float size) => Math.Max(1, (int)MathF.Round(size)).ToString(CultureInfo.InvariantCulture);
@@ -273,12 +296,13 @@ public sealed class HudTabsMod : IMod, IUiExtension
 
     static void ArrangeNameLines(object __instance, List<UiControl> controls, string panel, float? fontPixels)
     {
-        if (panel != "NameText" || !controls.Any(c => c.Name == StatsTab) ||
-            controls.Find(c => c.Name == panel) is not { } host) return;
+        if (panel != "NameText" || controls.Find(c => c.Name == panel) is not { } host) return;
         var area = host.Bounds;
         float size = fontPixels ?? area.Height / 5;
-        float first = MathF.Ceiling(size * 1.75f);
-        Arrange("label", area with { Height = first }, 1.5f, "head");
+        float first = NameHeight(size);
+        if (area.Height + 1 < first + SecondaryHeight(size)) return;
+        string nameIcon = controls.Any(c => c.Name == StatsTab) ? "head" : "build";
+        Arrange("label", area with { Height = first }, 1.5f, nameIcon);
         Arrange("value", area with { Y = area.Y + first, Height = area.Height - first }, 1.2f, "squad");
 
         void Arrange(string side, UiRect row, float multiplier, string icon)
