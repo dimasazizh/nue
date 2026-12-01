@@ -1,9 +1,11 @@
 using System.Collections;
 using System.Globalization;
+using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Meitou.Data.Ui;
+using Meitou.Game.Host.Input;
 using Meitou.Game.Ui;
 using Meitou.Modding;
 
@@ -29,6 +31,9 @@ public sealed class HudTabsMod : IMod, IUiExtension
     static readonly MethodInfo ButtonLines = AccessTools.Method(ModButtons.PropertyType, "Lines");
     static readonly PropertyInfo UiScale = AccessTools.Property(Player, "UiScale");
     static readonly PropertyInfo StandardPixels = AccessTools.Property(Player, "StandardPixels");
+    static readonly PropertyInfo HudVisible = AccessTools.Property(Player, "UiVisible");
+    static readonly MethodInfo ArrangeUi = AccessTools.Method(Player, "ArrangeUi");
+    static readonly MethodInfo ExecuteUiAction = AccessTools.Method(Player, "ExecuteUiAction");
     static readonly FieldInfo Painter = AccessTools.Field(Player, "UiPainter");
     static readonly FieldInfo Layout = AccessTools.Field(Player, "FaithfulHud");
     static readonly FieldInfo Width = AccessTools.Field(Player, "Width");
@@ -45,9 +50,29 @@ public sealed class HudTabsMod : IMod, IUiExtension
             postfix: Hook(nameof(ArrangeNameLines)));
     }
 
-    internal static void InstallClock(ModContext context) =>
+    internal static void InstallReadouts(ModContext context)
+    {
         context.Harmony.Patch(AccessTools.Method(Player, "ArrangeHud"),
             postfix: new HarmonyMethod(typeof(HudTabsMod), nameof(Clock)));
+        context.Harmony.Patch(AccessTools.Method(Player, "ModButtonDown"),
+            postfix: new HarmonyMethod(typeof(HudTabsMod), nameof(ReverseReadout)));
+    }
+
+    static void ReverseReadout(object __instance, MouseButton button, Vector2 p, ref bool __result)
+    {
+        if (__result || button != MouseButton.Right || !(bool)HudVisible.GetValue(__instance)!) return;
+        var controls = (IReadOnlyList<UiControl>)ArrangeUi.Invoke(__instance, null)!;
+        if (MyGuiPresentation.HitTest(controls, p.X, p.Y) is not { Enabled: true } target) return;
+        string? action = target.Action switch
+        {
+            "meitou:runspeed.1" when target.Name == "SpeedArrowRight" => "runspeed.-1",
+            "meitou:floor-up" when target.Name == "FloorArrowUp" => "floor-down",
+            _ => null
+        };
+        if (action is null) return;
+        ExecuteUiAction.Invoke(__instance, [action, ""]);
+        __result = true;
+    }
 
     static void Clock(object __instance, List<UiControl> __result, UiBindings b)
     {

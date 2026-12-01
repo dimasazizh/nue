@@ -120,7 +120,7 @@ public sealed class UnifiedMod : IMod
         }
         new StatsMod().Install(context, () => options.Hover && options.ShowOutline,
             options.Hover, options.Examine, options.RacialXp, publishInventoryReadouts: options.Avatar);
-        HudTabs.HudTabsMod.InstallClock(context);
+        HudTabs.HudTabsMod.InstallReadouts(context);
         if (options.Tabs) new HudTabs.HudTabsMod().Initialize(context);
         if (options.Compass) new Compass.CompassMod().Initialize(context);
         new InventoryAvatar.AvatarMod().Install(context, options.Avatar);

@@ -131,41 +131,24 @@
       <Property key="Snap" value="false"/>
       <Widget type="Widget" skin="PanelEmpty" position_real="0 0 1 1" name="FloorPanel">
         <Property key="Alpha" value="0.75"/>
-        <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.748 0.067871542429 0.252 0.429844673812" name="FloorArrowUp" align="Default">
-          <Widget type="Widget" skin="NUE_Icon_up" name="NUE_Art_FloorArrowUp" position_real="0.180803571429 0.270302662262 0.638392857143 0.459394675475" align="Default">
-            <Property key="NeedMouse" value="false"/>
-          </Widget>
-        </Widget>
-        <Widget type="Button" skin="NUE_ButtonSurface" position_real="0 0.067871542429 0.252 0.429844673812" name="FloorArrowDown" align="Default">
-          <Widget type="Widget" skin="NUE_Icon_down" name="NUE_Art_FloorArrowDown" position_real="0.180803571429 0.270302662262 0.638392857143 0.459394675475" align="Default">
+        <Widget type="Button" skin="NUE_FloorReadoutButton" position_real="0 0.067871542429 1 0.429844673812" name="FloorArrowUp">
+          <Widget type="TextBox" skin="Kenshi_TextboxStandardText" position_real="0.04 0 0.92 1" name="FloorText">
+            <Property key="Caption" value="Floor 1"/>
+            <Property key="TextAlign" value="Center VCenter"/>
+            <Property key="WordWrap" value="false"/>
             <Property key="NeedMouse" value="false"/>
           </Widget>
         </Widget>
         <Widget type="Widget" skin="PanelEmpty" position_real="0 0.503366116199 1 0.487157319721" name="NUE_TravelSpeedPanel">
           <Property key="InheritsAlpha" value="false"/>
-          <Widget type="Button" skin="NUE_ButtonSurface" position_real="0 0.0588235 0.252 0.8823529" name="SpeedArrowLeft" align="Default">
-            <Widget type="Widget" skin="NUE_Icon_left" name="NUE_Art_SpeedArrowLeft" position_real="0.11 0.266 0.78 0.468" align="Default">
-              <Property key="NeedMouse" value="false"/>
-            </Widget>
-          </Widget>
-          <Widget type="Widget" skin="NUE_PanelBackground" position_real="0.290 0.0588235 0.420 0.8823529" align="Default">
-            <Widget type="ImageBox" skin="ImageBox" position_real="0.1176471 0.0666667 0.7647059 0.8666667" align="Default" name="SpeedPanel">
+          <Widget type="Button" skin="NUE_SquadSpeedReadoutButton" position_real="0 0.0588235 1 0.8823529" name="SpeedArrowRight">
+            <Widget type="ImageBox" skin="ImageBox" position_real="0.3394114 0.0666667 0.3211765 0.8666667" name="SpeedPanel">
               <Property key="ImageResource" value="Kenshi_CharacterSpeedSet"/>
               <Property key="ImageGroup" value="Icons"/>
               <Property key="ImageName" value="Run"/>
-            </Widget>
-          </Widget>
-          <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.748 0.0588235 0.252 0.8823529" name="SpeedArrowRight" align="Default">
-            <Widget type="Widget" skin="NUE_Icon_right" name="NUE_Art_SpeedArrowRight" position_real="0.11 0.266 0.78 0.468" align="Default">
               <Property key="NeedMouse" value="false"/>
             </Widget>
           </Widget>
-        </Widget>
-        <Widget type="EditBox" skin="Kenshi_WordWrapEmpty" position_real="0.29 0.067871542429 0.42 0.429844673812" name="FloorText" align="Default">
-          <Property key="Caption" value="Floor 1"/>
-          <Property key="TextAlign" value="Center"/>
-          <Property key="NeedMouse" value="false"/>
-          <Property key="NeedKey" value="false"/>
         </Widget>
       </Widget>
     </Widget>
