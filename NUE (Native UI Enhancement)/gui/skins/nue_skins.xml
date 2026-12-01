@@ -610,32 +610,32 @@
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="NUE_PanelBackground" size="128 96" texture="nue_panel_background.png">
-    <BasisSkin type="SubSkin" offset="0 0 6 6" align="Left Top">
-      <State name="normal" offset="0 0 6 6"/>
+    <BasisSkin type="SubSkin" offset="0 0 9 9" align="Left Top">
+      <State name="normal" offset="0 0 9 9"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="6 0 116 6" align="HStretch Top">
-      <State name="normal" offset="6 0 116 6"/>
+    <BasisSkin type="SubSkin" offset="9 0 110 9" align="HStretch Top">
+      <State name="normal" offset="9 0 366 9"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="122 0 6 6" align="Right Top">
-      <State name="normal" offset="122 0 6 6"/>
+    <BasisSkin type="SubSkin" offset="119 0 9 9" align="Right Top">
+      <State name="normal" offset="375 0 9 9"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="0 6 6 84" align="Left VStretch">
-      <State name="normal" offset="0 6 6 84"/>
+    <BasisSkin type="SubSkin" offset="0 9 9 78" align="Left VStretch">
+      <State name="normal" offset="0 9 9 270"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="6 6 116 84" align="Stretch">
-      <State name="normal" offset="6 6 116 84"/>
+    <BasisSkin type="SubSkin" offset="9 9 110 78" align="Stretch">
+      <State name="normal" offset="9 9 366 270"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="122 6 6 84" align="Right VStretch">
-      <State name="normal" offset="122 6 6 84"/>
+    <BasisSkin type="SubSkin" offset="119 9 9 78" align="Right VStretch">
+      <State name="normal" offset="375 9 9 270"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="0 90 6 6" align="Left Bottom">
-      <State name="normal" offset="0 90 6 6"/>
+    <BasisSkin type="SubSkin" offset="0 87 9 9" align="Left Bottom">
+      <State name="normal" offset="0 279 9 9"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="6 90 116 6" align="HStretch Bottom">
-      <State name="normal" offset="6 90 116 6"/>
+    <BasisSkin type="SubSkin" offset="9 87 110 9" align="HStretch Bottom">
+      <State name="normal" offset="9 279 366 9"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="122 90 6 6" align="Right Bottom">
-      <State name="normal" offset="122 90 6 6"/>
+    <BasisSkin type="SubSkin" offset="119 87 9 9" align="Right Bottom">
+      <State name="normal" offset="375 279 9 9"/>
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="NUE_Equipment_back" size="25 25" texture="nue_equipment_sockets.png">
