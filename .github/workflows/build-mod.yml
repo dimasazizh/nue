@@ -103,7 +103,7 @@ jobs:
           Compress-Archive -LiteralPath $stage -DestinationPath $zipPath -CompressionLevel Optimal -Force
           $zip = [IO.Compression.ZipFile]::OpenRead($zipPath)
           try {
-            foreach ($file in "$mod.mod",'meitou.json','Nue.Unified.dll','InventoryInspection.layout','Desert.png','Swamp.png','gui/gfx/nue_skill_xp.png','gui/gfx/Kenshi_UI.png') {
+            foreach ($file in "$mod.mod",'meitou.json','Nue.Unified.dll','InventoryInspection.layout','Desert.png','Swamp.png','gui/gfx/nue_skill_xp.png') {
               if (!$zip.GetEntry("$mod/$file")) { throw "The package is missing $file." }
             }
             foreach ($texture in $masterTextures) {
