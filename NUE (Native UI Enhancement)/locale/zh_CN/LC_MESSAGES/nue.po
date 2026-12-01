@@ -391,3 +391,24 @@ msgstr "始终开启"
 
 msgid "Hold Alt to compare"
 msgstr "按住 Alt 对比"
+
+msgid "Extra inventory slots"
+msgstr "额外物品栏位"
+
+msgid "Show a character's stats in the HUD when you hover over them in the world. (requires restart)"
+msgstr "在游戏世界中将指针悬停在角色上时，在 HUD 中显示其属性。（需要重启）"
+
+msgid "Add Inspect to the NPC context menu so you can open their Skills window. (requires restart)"
+msgstr "在 NPC 的右键菜单中添加“查看”，可打开其技能窗口。（需要重启）"
+
+msgid "Enable accessory slots and quick equip. Equipped accessories stay accessible when disabled. (requires restart)"
+msgstr "启用配饰栏位和快速装备。关闭后仍可操作已装备的配饰。（需要重启）"
+
+msgid "Appearance"
+msgstr "外观"
+
+msgid "Theme"
+msgstr "主题"
+
+msgid "Choose the HUD and window graphics. (requires restart)"
+msgstr "选择 HUD 和窗口的图形样式。（需要重启）"

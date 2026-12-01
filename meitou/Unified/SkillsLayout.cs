@@ -51,7 +51,8 @@ internal static class SkillsLayout
 
     internal static void Install(ModContext context)
     {
-        var atlas = Path.Combine(context.Folder, "gui", "gfx", "nue_skill_xp.png");
+        const string name = "nue_skill_xp.png";
+        var atlas = UiThemes.Asset(name, Path.Combine(context.Folder, "gui", "gfx", name));
         if (File.Exists(atlas)) pieTexture = UiPainter.IconTexture(atlas);
         context.Harmony.Patch(AccessTools.Method(Stats, "BindStatsGeometry"),
             postfix: new HarmonyMethod(typeof(SkillsLayout), nameof(BindDescription)));

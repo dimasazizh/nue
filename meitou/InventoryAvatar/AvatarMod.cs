@@ -93,10 +93,13 @@ public sealed partial class AvatarMod : IMod
     private static readonly MethodInfo Bar = AccessTools.PropertyGetter(Editor.FieldType, "Bar");
     private static readonly MethodInfo ClipTime = AccessTools.Method(Bar.ReturnType, "EditorClipTime");
 
-    public void Initialize(ModContext context) => Install(context, true);
+    private static bool extraInventorySlots;
 
-    internal void Install(ModContext context, bool preview)
+    public void Initialize(ModContext context) => Install(context, true, true);
+
+    internal void Install(ModContext context, bool preview, bool extraSlots)
     {
+        extraInventorySlots = extraSlots;
         folder = context.Folder;
         inspection = MyGuiReader.ReadLayout(Path.Combine(folder, "InventoryInspection.layout"));
         ConfigurePockets(inspection.Roots[0]);
@@ -105,17 +108,18 @@ public sealed partial class AvatarMod : IMod
             prefix: new HarmonyMethod(typeof(AvatarMod), nameof(BeforeLoad)),
             postfix: new HarmonyMethod(typeof(AvatarMod), nameof(FitSavedPockets)),
             finalizer: new HarmonyMethod(typeof(AvatarMod), nameof(EndLoad)));
+        // Keep the slot registrations so saved equipment continues to load.
         foreach (var slot in Accessories)
             context.AddEquipmentSlot(new ModSlot(slot.Section, slot.Fcs, slot.Columns, slot.Rows, slot.X, slot.Y)
             {
                 MaxItems = slot.Limit,
                 Secondary = slot.Secondary,
-                RollFromClothing = !slot.Secondary
+                RollFromClothing = extraSlots && !slot.Secondary
             });
         context.Harmony.Patch(AccessTools.Method(typeof(CharacterAppearance), "WornArmour", [typeof(List<GameRecord>)]),
             prefix: new HarmonyMethod(typeof(AvatarMod), nameof(KeepAllWornArmour)));
         After(GameType("Ui.InventoryLayout"), "AddModSlots", nameof(PlaceAccessories));
-        InstallAccessoryQuickEquip(context);
+        if (extraSlots) InstallAccessoryQuickEquip(context);
         if (!preview) return;
         After(Render, "StageCamera", nameof(FrameAvatar));
         context.Harmony.Patch(AccessTools.Method(GameType("Ui.ScreenRouter"), "BindFaithfulScreen"),
@@ -185,7 +189,8 @@ public sealed partial class AvatarMod : IMod
         var clip = strip.Bounds.Intersect(strip.Clip ?? strip.Bounds);
         if (clip.Width <= 0 || clip.Height <= 0) return;
         bool showing = strip.Properties.GetValueOrDefault("NueShowAccessories") == "true";
-        if (controls.Find(c => c.Name == "NueToggleAccessoriesArea") is {} toggle)
+        if (strip.Properties.GetValueOrDefault("NueCanShowAccessories") == "true" &&
+            controls.Find(c => c.Name == "NueToggleAccessoriesArea") is {} toggle)
         {
             controls.Add(new("NueToggleAccessories", "Button", toggle.Bounds,
                 InventoryText(showing ? "LIMBS" : "EXTRA SLOTS"), "nue-toggle-accessories", "Kenshi_Button1Skin",
@@ -384,9 +389,15 @@ public sealed partial class AvatarMod : IMod
         var title = screens.Layout(id).Find("InventoryMainTitle")!;
         b.RelativePositions[title] = title.Position;
         b.Properties["NuePocketArea"] = new Dictionary<string, string> { ["NueBagScreen"] = id == "loot" ? "loot-bag" : "bag" };
+        bool canShowAccessories = extraInventorySlots || subject.ItemGrid is { } accessoriesGrid &&
+            accessoriesGrid.Items.Any(item => Accessories.Any(slot => slot.Section == item.Section));
+        bool showAccessories = canShowAccessories && active.showAccessories;
         b.Properties["NueAccessoriesArea"] = new Dictionary<string, string>
-            { ["NueShowAccessories"] = active.showAccessories ? "true" : "false" };
-        if (active.showAccessories)
+        {
+            ["NueCanShowAccessories"] = canShowAccessories ? "true" : "false",
+            ["NueShowAccessories"] = showAccessories ? "true" : "false"
+        };
+        if (showAccessories)
         {
             foreach (string limb in LimbSections) b.Hidden.Add(limb);
             b.Hidden.Add("NueArmTitle");
@@ -631,8 +642,15 @@ public sealed partial class AvatarMod : IMod
         active.width = Math.Max(1,(int)image.Width);
         active.height = Math.Max(1,(int)image.Height);
         var backdrop = new Dictionary<string,string>();
-        if (active.background < 2) backdrop["ImageTexture"] = Meitou.Game.Rendering.Ui.UiPainter.IconTexture(
-            Path.Combine(folder, Backgrounds[active.background] + ".png"));
+        if (active.background < 2)
+        {
+            string name = Backgrounds[active.background] + ".png";
+            string path = Path.Combine(folder, name);
+#if NUE_UNIFIED
+            path = Nue.Unified.UiThemes.Asset(name, path);
+#endif
+            backdrop["ImageTexture"] = Meitou.Game.Rendering.Ui.UiPainter.IconTexture(path);
+        }
         // Keep the backdrop at its original proportions behind the shorter viewport.
         float backdropHeight = image.Height / .905f;
         var backdropBounds = image with { Y = image.Y - backdropHeight * .035f, Height = backdropHeight };

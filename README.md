@@ -26,6 +26,12 @@ NUE includes **Item Markers compatibility** under **Settings → Mods → NUE �
 
 The **Character Inspector** uses the backpack area while the bag is closed. Use **SHOW CHAR INSPECTOR** or **HIDE CHAR INSPECTOR** below that area to switch views. Select a body part on the figure or list to see its protection and covering gear. The estimates below the figure account for overlapping armour layers. **Character inspector** has its own toggle under **Core Features**.
 
+## Themes
+
+In **Settings → Mods → NUE → Appearance**, choose a theme and restart MeitouClient. **Skimsands** supplies the default graphics.
+
+To add a theme, create a folder alongside `Skimsands` directly under `gui/gfx`. The folder name appears in the dropdown after restarting MeitouClient. Put replacement PNGs in that folder using the same filenames, dimensions, and sprite positions as the Skimsands images. Any omitted images use Skimsands. The build workflow copies Skimsands textures into the standard startup locations when packaging the mod.
+
 ## Language
 
 Select a language in the Meitou launcher, then relaunch the game. NUE follows the game language and includes translations for Brazilian Portuguese, French, German, Italian, Japanese, Korean, Russian, Simplified Chinese, and Spanish. Other selections use the game's translations where available and English for remaining NUE text.

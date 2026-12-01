@@ -391,3 +391,24 @@ msgstr "常にオン"
 
 msgid "Hold Alt to compare"
 msgstr "Altキーを押して比較"
+
+msgid "Extra inventory slots"
+msgstr "追加インベントリスロット"
+
+msgid "Show a character's stats in the HUD when you hover over them in the world. (requires restart)"
+msgstr "ゲーム内でキャラクターにカーソルを合わせると、HUDに能力値を表示します。（再起動が必要）"
+
+msgid "Add Inspect to the NPC context menu so you can open their Skills window. (requires restart)"
+msgstr "NPCのコンテキストメニューに「調べる」を追加し、スキル画面を開けるようにします。（再起動が必要）"
+
+msgid "Enable accessory slots and quick equip. Equipped accessories stay accessible when disabled. (requires restart)"
+msgstr "アクセサリースロットとクイック装備を有効にします。無効にしても装備中のアクセサリーは引き続き操作できます。（再起動が必要）"
+
+msgid "Appearance"
+msgstr "外観"
+
+msgid "Theme"
+msgstr "テーマ"
+
+msgid "Choose the HUD and window graphics. (requires restart)"
+msgstr "HUDとウィンドウのグラフィックを選びます。（再起動が必要）"

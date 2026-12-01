@@ -22,6 +22,9 @@ public sealed class UnifiedMod : IMod
         private const string Restart = "(requires restart)";
         private const string Core = "Core Features";
         private const string ItemBackground = "Item Background Colour Picker";
+        [Setting("Theme", Hint = "Choose the HUD and window graphics. " + Restart, SubGroup = "Appearance",
+            Options = new[] { UiThemes.Default })]
+        public string Theme { get; set; } = UiThemes.Default;
         [Setting("Transparency", Min = 0, Max = 100, Step = 1,
             Hint = "At 0% the background is solid, and at 100% it is invisible.", SubGroup = ItemBackground)]
         public int ItemBackgroundTransparency { get; set; }
@@ -40,7 +43,9 @@ public sealed class UnifiedMod : IMod
         public int TooltipDelayMilliseconds { get; set; } = 400;
         [Setting("HUD compass", Hint = Restart, SubGroup = Core)] public bool Compass { get; set; } = true;
         [Setting("Health and Stats tabs and building panel", Hint = Restart, SubGroup = Core)] public bool Tabs { get; set; } = true;
-        [Setting("Hover stats", Hint = Restart, SubGroup = Core)] public bool Hover { get; set; } = true;
+        [Setting("Hover stats", Hint = "Show a character's stats in the HUD when you hover over them in the world. " + Restart,
+            SubGroup = Core)]
+        public bool Hover { get; set; } = true;
         [Setting("↳ Show character hover outline", Hint = "Requires Hover stats and the game's hover outline.",
             SubGroup = Core, VisibleWhen = nameof(Hover))]
         public bool ShowOutline { get; set; } = true;
@@ -49,8 +54,14 @@ public sealed class UnifiedMod : IMod
         public bool AltCharacterNames { get; set; } = true;
         public bool ContainerHighlights { get; set; }
         public string ContainerHighlightKey { get; set; } = "";
-        [Setting("Inspect", Hint = Restart, SubGroup = Core)] public bool Examine { get; set; } = true;
+        [Setting("Inspect", Hint = "Add Inspect to the NPC context menu so you can open their Skills window. " + Restart,
+            SubGroup = Core)]
+        public bool Examine { get; set; } = true;
         [Setting("Inventory inspection and avatar", Hint = Restart, SubGroup = Core)] public bool Avatar { get; set; } = true;
+        [Setting("Extra inventory slots",
+            Hint = "Enable accessory slots and quick equip. Equipped accessories stay accessible when disabled. " + Restart,
+            SubGroup = Core, VisibleWhen = nameof(Avatar))]
+        public bool ExtraInventorySlots { get; set; } = true;
         [Setting("Inventory search", Hint = Restart, SubGroup = Core)] public bool Search { get; set; } = true;
         [Setting("Crafting search", Hint = Restart, SubGroup = Core)] public bool CraftingSearch { get; set; } = true;
         [Setting("Research search", Hint = Restart, SubGroup = Core)] public bool ResearchSearch { get; set; } = true;
@@ -125,7 +136,7 @@ public sealed class UnifiedMod : IMod
     {
         var options = new Options();
         SearchCompare.NueText.Register(context);
-        context.AddSettings(options);
+        UiThemes.Register(context, options);
         var tooltipRuntime = typeof(IMod).Assembly.GetType("Meitou.Game.Ui.TooltipRuntime", true);
         if (options.TooltipDelayMode is InstantDelay or CustomDelay)
         {
@@ -154,7 +165,7 @@ public sealed class UnifiedMod : IMod
         HudTabs.HudTabsMod.InstallReadouts(context);
         if (options.Tabs) new HudTabs.HudTabsMod().Initialize(context);
         if (options.Compass) new Compass.CompassMod().Initialize(context);
-        new InventoryAvatar.AvatarMod().Install(context, options.Avatar);
+        new InventoryAvatar.AvatarMod().Install(context, options.Avatar, options.ExtraInventorySlots);
         if (options.Avatar && options.ItemMarkersCompatibility)
             InventoryAvatar.AvatarMod.EnableItemMarkersCompatibility(context);
         var comparison = options.GearComparisonMode switch

@@ -391,3 +391,24 @@ msgstr "Всегда включено"
 
 msgid "Hold Alt to compare"
 msgstr "Удерживайте Alt для сравнения"
+
+msgid "Extra inventory slots"
+msgstr "Дополнительные ячейки инвентаря"
+
+msgid "Show a character's stats in the HUD when you hover over them in the world. (requires restart)"
+msgstr "Показывает характеристики персонажа в интерфейсе при наведении на него курсора в игровом мире. (требуется перезапуск)"
+
+msgid "Add Inspect to the NPC context menu so you can open their Skills window. (requires restart)"
+msgstr "Добавляет команду «Осмотреть» в контекстное меню NPC, чтобы открыть окно навыков. (требуется перезапуск)"
+
+msgid "Enable accessory slots and quick equip. Equipped accessories stay accessible when disabled. (requires restart)"
+msgstr "Включает ячейки аксессуаров и быстрое снаряжение. Надетые аксессуары остаются доступны после отключения. (требуется перезапуск)"
+
+msgid "Appearance"
+msgstr "Внешний вид"
+
+msgid "Theme"
+msgstr "Тема"
+
+msgid "Choose the HUD and window graphics. (requires restart)"
+msgstr "Выберите оформление интерфейса и окон. (требуется перезапуск)"

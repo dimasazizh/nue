@@ -33,7 +33,8 @@ internal static partial class CharacterInspector
     internal static void Enable(ModContext context)
     {
         data = context.Data;
-        silhouette = UiPainter.IconTexture(Path.Combine(context.Folder, "gui", "gfx", "nue_body.png"));
+        const string name = "nue_body.png";
+        silhouette = UiPainter.IconTexture(UiThemes.Asset(name, Path.Combine(context.Folder, "gui", "gfx", name)));
     }
 
     internal sealed class View

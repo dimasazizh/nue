@@ -391,3 +391,24 @@ msgstr "Sempre ativado"
 
 msgid "Hold Alt to compare"
 msgstr "Segure Alt para comparar"
+
+msgid "Extra inventory slots"
+msgstr "Espaços extras no inventário"
+
+msgid "Show a character's stats in the HUD when you hover over them in the world. (requires restart)"
+msgstr "Mostra os atributos do personagem no HUD ao passar o cursor sobre ele no mundo. (requer reinicialização)"
+
+msgid "Add Inspect to the NPC context menu so you can open their Skills window. (requires restart)"
+msgstr "Adiciona Examinar ao menu de contexto dos NPCs para abrir a janela de habilidades. (requer reinicialização)"
+
+msgid "Enable accessory slots and quick equip. Equipped accessories stay accessible when disabled. (requires restart)"
+msgstr "Ativa os espaços de acessórios e o equipamento rápido. Acessórios equipados continuam acessíveis após desativar a opção. (requer reinicialização)"
+
+msgid "Appearance"
+msgstr "Aparência"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Choose the HUD and window graphics. (requires restart)"
+msgstr "Escolha os gráficos do HUD e das janelas. (requer reinicialização)"

@@ -391,3 +391,24 @@ msgstr "항상 켜기"
 
 msgid "Hold Alt to compare"
 msgstr "Alt를 눌러 비교"
+
+msgid "Extra inventory slots"
+msgstr "추가 인벤토리 슬롯"
+
+msgid "Show a character's stats in the HUD when you hover over them in the world. (requires restart)"
+msgstr "게임 세계에서 캐릭터에 커서를 올리면 HUD에 능력치를 표시합니다. (재시작 필요)"
+
+msgid "Add Inspect to the NPC context menu so you can open their Skills window. (requires restart)"
+msgstr "NPC의 상황 메뉴에 조사 항목을 추가하여 기술 창을 열 수 있게 합니다. (재시작 필요)"
+
+msgid "Enable accessory slots and quick equip. Equipped accessories stay accessible when disabled. (requires restart)"
+msgstr "장신구 슬롯과 빠른 장착을 활성화합니다. 비활성화해도 장착 중인 장신구는 계속 확인하고 해제할 수 있습니다. (재시작 필요)"
+
+msgid "Appearance"
+msgstr "외관"
+
+msgid "Theme"
+msgstr "테마"
+
+msgid "Choose the HUD and window graphics. (requires restart)"
+msgstr "HUD와 창에 사용할 그래픽을 선택합니다. (재시작 필요)"
