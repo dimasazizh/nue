@@ -801,6 +801,12 @@
     <BasisSkin type="SubSkin" offset="33 33 122 42" align="Stretch">
       <State name="normal" offset="33 33 122 42"/>
     </BasisSkin>
+    <BasisSkin type="SubSkin" offset="5 5 176 1" align="HStretch Top">
+      <State name="normal" offset="5 4 176 2"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="5 97 176 1" align="HStretch Bottom">
+      <State name="normal" offset="5 97 176 2"/>
+    </BasisSkin>
     <BasisSkin type="SimpleText" offset="18 14 149 74" align="Stretch">
       <State name="normal" colour="0.956863 0.913725 0.835294" shift="0"/>
     </BasisSkin>

@@ -610,31 +610,31 @@
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="NUE_PanelBackground" size="128 96" texture="nue_panel_background.png">
-    <BasisSkin type="SubSkin" offset="0 0 9 9" align="Left Top">
+    <BasisSkin type="SubSkin" offset="0 0 5 5" align="Left Top">
       <State name="normal" offset="0 0 9 9"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="9 0 110 9" align="HStretch Top">
+    <BasisSkin type="SubSkin" offset="5 0 118 5" align="HStretch Top">
       <State name="normal" offset="9 0 366 9"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="119 0 9 9" align="Right Top">
+    <BasisSkin type="SubSkin" offset="123 0 5 5" align="Right Top">
       <State name="normal" offset="375 0 9 9"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="0 9 9 78" align="Left VStretch">
+    <BasisSkin type="SubSkin" offset="0 5 5 86" align="Left VStretch">
       <State name="normal" offset="0 9 9 270"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="9 9 110 78" align="Stretch">
+    <BasisSkin type="SubSkin" offset="5 5 118 86" align="Stretch">
       <State name="normal" offset="9 9 366 270"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="119 9 9 78" align="Right VStretch">
+    <BasisSkin type="SubSkin" offset="123 5 5 86" align="Right VStretch">
       <State name="normal" offset="375 9 9 270"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="0 87 9 9" align="Left Bottom">
+    <BasisSkin type="SubSkin" offset="0 91 5 5" align="Left Bottom">
       <State name="normal" offset="0 279 9 9"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="9 87 110 9" align="HStretch Bottom">
+    <BasisSkin type="SubSkin" offset="5 91 118 5" align="HStretch Bottom">
       <State name="normal" offset="9 279 366 9"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="119 87 9 9" align="Right Bottom">
+    <BasisSkin type="SubSkin" offset="123 91 5 5" align="Right Bottom">
       <State name="normal" offset="375 279 9 9"/>
     </BasisSkin>
   </Resource>

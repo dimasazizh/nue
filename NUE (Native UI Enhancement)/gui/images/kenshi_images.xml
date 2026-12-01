@@ -1,0 +1,393 @@
+<?xml version='1.0' encoding='utf-8'?>
+<MyGUI type="Resource" version="1.1">
+  <Resource type="ResourceImageSet" name="Kenshi_TitleScreen">
+    <Group name="TitleScreen1" texture="title_screen1.dds" size="1920 1080">
+      <Index name="Background" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="Kenshi_LoadingScreen">
+    <Group name="LoadingScreen1" texture="loading_screen1.dds" size="1920 1080">
+      <Index name="Background" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="LoadingScreen2" texture="loading_screen2.dds" size="1920 1080">
+      <Index name="Background" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="LoadingScreen3" texture="loading_screen3.dds" size="1920 1080">
+      <Index name="Background" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="LoadingScreen4" texture="loading_screen4.dds" size="1920 1080">
+      <Index name="Background" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="LoadingScreen5" texture="loading_screen5.dds" size="1920 1080">
+      <Index name="Background" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="LoadingScreen6" texture="loading_screen6.dds" size="1920 1080">
+      <Index name="Background" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="LoadingScreen6" texture="loading_screen9.dds" size="1920 1080">
+      <Index name="Background" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="LoadingScreen6" texture="loading_screen10.dds" size="1920 1080">
+      <Index name="Background" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="Kenshi_Splash_LoFi">
+    <Group name="Main" texture="lofi.png" size="677 700">
+      <Index name="Main" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="Kenshi_Splash_Logos">
+    <Group name="Main" texture="physSplash.jpg" size="1024 768">
+      <Index name="Main" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerArrow">
+    <Group name="Pointer" texture="nue_cursor_arrow.png" size="32 32">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerInvisible">
+    <Group name="Pointer" texture="nue_cursor_invisible.png" size="4 4">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerBuild">
+    <Group name="Pointer" texture="nue_cursor_build.png" size="36 34">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerSpanner">
+    <Group name="Pointer" texture="nue_cursor_spanner.png" size="32 32">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerMine">
+    <Group name="Pointer" texture="nue_cursor_mine.png" size="32 32">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerLift">
+    <Group name="Pointer" texture="nue_cursor_lift.png" size="34 30">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerPickupItem">
+    <Group name="Pointer" texture="nue_cursor_pickup_item.png" size="32 32">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerMed">
+    <Group name="Pointer" texture="nue_cursor_med.png" size="32 32">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerTalk">
+    <Group name="Pointer" texture="nue_cursor_talk.png" size="48 32">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerSTalk">
+    <Group name="Pointer" texture="nue_cursor_stalk.png" size="35 27">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerRed">
+    <Group name="Pointer" texture="nue_cursor_red.png" size="32 32">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerGreen">
+    <Group name="Pointer" texture="nue_cursor_green.png" size="32 32">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerHand">
+    <Group name="Pointer" texture="nue_cursor_hand.png" size="33 35">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerLock">
+    <Group name="Pointer" texture="nue_cursor_lock.png" size="34 38">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerLockpick">
+    <Group name="Pointer" texture="nue_cursor_lockpick.png" size="34 38">
+      <Index name="Pointer" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerDoor">
+    <Group name="Pointer" texture="nue_cursor_door.png" size="36 36">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerDoorEscape">
+    <Group name="Pointer" texture="nue_cursor_door_escape.png" size="36 36">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerHouse">
+    <Group name="Pointer" texture="nue_cursor_house.png" size="34 34">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerSearch">
+    <Group name="Pointer" texture="nue_cursor_search.png" size="34 34">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerUse">
+    <Group name="Pointer" texture="nue_cursor_use.png" size="36 36">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerLight">
+    <Group name="Pointer" texture="nue_cursor_light.png" size="30 40">
+      <Index name="Pointer" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerSteal">
+    <Group name="Pointer" texture="nue_cursor_steal.png" size="32 32">
+      <Index name="Pointer" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerKnockout">
+    <Group name="Pointer" texture="nue_cursor_knockout.png" size="32 32">
+      <Index name="Pointer" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerScavenge">
+    <Group name="Pointer" texture="nue_cursor_scavenge.png" size="34 34">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="pic_PointerInvalid">
+    <Group name="Pointer" texture="nue_cursor_invalid.png" size="34 34">
+      <Index name="Pointer">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="Kenshi_CharacterSpeedSet">
+    <Group name="Icons" texture="nue_character_speed_set_icons.png" size="50 50">
+      <Index name="Walk">
+        <Frame point="0 0" />
+      </Index>
+      <Index name="Jog">
+        <Frame point="50 0" />
+      </Index>
+      <Index name="Run">
+        <Frame point="100 0" />
+      </Index>
+      <Index name="Group">
+        <Frame point="150 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="Kenshi_SquadButtonCombatImage">
+    <Group name="Group1" texture="nue_squad_button_combat_image_group1.png" size="89 23">
+      <Index name="Index1" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="Kenshi_PortraitImage">
+    <Group name="Background" texture="nue_portrait_image_background.png" size="60 60">
+      <Index name="Normal" rate="0">
+        <Frame point="0 0" />
+      </Index>
+      <Index name="Hurt" rate="0">
+        <Frame point="60 0" />
+      </Index>
+    </Group>
+    <Group name="BackOverlay" texture="nue_portrait_image_back_overlay.png" size="128 128">
+      <Index name="Combat" rate="0">
+        <Frame point="0 0" />
+      </Index>
+      <Index name="Hunger" rate="0">
+        <Frame point="128 0" />
+      </Index>
+    </Group>
+    <Group name="FrontOverlay" texture="nue_portrait_image_front_overlay.png" size="122 131">
+      <Index name="Slave" rate="0">
+        <Frame point="0 0" />
+      </Index>
+      <Index name="Prison" rate="0">
+        <Frame point="122 0" />
+      </Index>
+      <Index name="Eaten" rate="0">
+        <Frame point="244 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="Kenshi_MiscImages">
+    <Group name="Arrows" texture="nue_misc_images_arrows.png" size="26 19">
+      <Index name="Up" rate="0">
+        <Frame point="0 0" />
+      </Index>
+      <Index name="Down" rate="0">
+        <Frame point="26 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="Kenshi_LoadingImage">
+    <Group name="dots" texture="nue_loading_image_dots.png" size="48 17">
+      <Index name="index" rate="1">
+        <Frame point="0 0" />
+        <Frame point="48 0" />
+        <Frame point="96 0" />
+        <Frame point="144 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="Kenshi_MapMarkers">
+    <Group name="Camera" texture="nue_map_camera.png" size="32 32">
+      <Index name="Camera" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="Town" texture="nue_map_town.png" size="105 79">
+      <Index name="Town" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="Outpost" texture="nue_map_outpost.png" size="48 108">
+      <Index name="Outpost" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="Character" texture="nue_map_character.png" size="32 32">
+      <Index name="Character" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="SmallPlace" texture="nue_map_small_place.png" size="32 32">
+      <Index name="SmallPlace" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="Nest" texture="nue_map_nest.png" size="32 32">
+      <Index name="Nest" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="Village" texture="nue_map_village.png" size="32 32">
+      <Index name="Village" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="Camp" texture="nue_map_camp.png" size="32 32">
+      <Index name="Camp" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="Ruin" texture="nue_map_ruin.png" size="22 34">
+      <Index name="Ruin" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="Workcamp" texture="nue_map_workcamp.png" size="32 32">
+      <Index name="Workcamp" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="Movement" texture="nue_map_movement.png" size="20 24">
+      <Index name="Movement" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="NewDiscovered" texture="nue_map_new_discovered.png" size="34 34">
+      <Index name="NewDiscovered" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+  </Resource>
+  <Resource type="ResourceImageSet" name="Kenshi_CharacterNameTags">
+    <Group name="Stealth" texture="nue_character_name_tags_stealth.png" size="38 27">
+      <Index name="Stealth" rate="0">
+        <Frame point="0 0" />
+      </Index>
+    </Group>
+    <Group name="LightLevel" texture="nue_character_name_tags_light_level.png" size="32 32">
+      <Index name="LightLevel" rate="0">
+        <Frame point="0 0" />
+        <Frame point="32 0" />
+        <Frame point="64 0" />
+        <Frame point="96 0" />
+        <Frame point="128 0" />
+        <Frame point="160 0" />
+        <Frame point="192 0" />
+      </Index>
+    </Group>
+  </Resource>
+</MyGUI>
