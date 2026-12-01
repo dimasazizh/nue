@@ -218,8 +218,8 @@ msgstr "핵심 기능"
 msgid "Mod Compatibility"
 msgstr "모드 호환성"
 
-msgid "Takes effect after restarting MeitouClient."
-msgstr "MeitouClient를 다시 시작하면 적용됩니다."
+msgid "(requires restart)"
+msgstr "(재시작 필요)"
 
 msgid "Tooltips follow the cursor"
 msgstr "툴팁이 커서를 따라다님"
@@ -248,7 +248,7 @@ msgstr "↳ 보관함 강조 표시 보조 키"
 msgid "Leave blank to use the game's highlight key (Alt by default). Enter a key or chord, such as H or Ctrl+H."
 msgstr "비워 두면 게임의 강조 표시 키(기본값 Alt)를 사용합니다. H 또는 Ctrl+H를 입력할 수 있습니다."
 
-msgid "Examine"
+msgid "Inspect"
 msgstr "조사"
 
 msgid "Racial XP"
@@ -272,14 +272,14 @@ msgstr "기술 창 초상화"
 msgid "Item Markers compatibility"
 msgstr "Item Markers 호환성"
 
-msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. Takes effect after restarting MeitouClient."
-msgstr "Item Markers를 NUE 장비 슬롯에 맞춥니다. Item Markers가 필요하며 MeitouClient 재시작 후 적용됩니다."
+msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. (requires restart)"
+msgstr "Item Markers를 NUE 장비 슬롯에 맞춥니다. Item Markers가 필요합니다. (재시작 필요)"
 
 msgid "Timelight world map"
 msgstr "Timelight 세계 지도"
 
-msgid "Show Timelight's live view in the interactive map when its embedding API is available. Takes effect after restarting MeitouClient."
-msgstr "임베딩 API를 사용할 수 있으면 지도에 Timelight 실시간 화면을 표시합니다. 재시작 후 적용됩니다."
+msgid "Show Timelight's live view in the interactive map when its embedding API is available. (requires restart)"
+msgstr "임베딩 API를 사용할 수 있으면 지도에 Timelight 실시간 화면을 표시합니다. (재시작 필요)"
 
 msgid "Item Background Colour Picker"
 msgstr "아이템 배경색"
@@ -287,8 +287,8 @@ msgstr "아이템 배경색"
 msgid "Transparency"
 msgstr "투명도"
 
-msgid "0% is solid and 100% is invisible."
-msgstr "0%는 불투명, 100%는 보이지 않습니다."
+msgid "At 0% the background is solid, and at 100% it is invisible."
+msgstr "0%에서는 배경이 불투명하고 100%에서는 보이지 않습니다."
 
 msgid "Item Background Red"
 msgstr "배경 빨강"
@@ -358,3 +358,36 @@ msgstr "일치하는 건물이 없습니다"
 
 msgid "CHARACTER STATS"
 msgstr "캐릭터 능력치"
+
+msgid "Tooltip delay"
+msgstr "툴팁 표시 지연"
+
+msgid "Tooltip delay (ms)"
+msgstr "툴팁 표시 지연(ms)"
+
+msgid "Game default"
+msgstr "게임 기본값"
+
+msgid "Instant"
+msgstr "즉시"
+
+msgid "Custom"
+msgstr "사용자 지정"
+
+msgid "Inventory search"
+msgstr "인벤토리 검색"
+
+msgid "Crafting search"
+msgstr "제작 검색"
+
+msgid "Research search"
+msgstr "연구 검색"
+
+msgid "Off"
+msgstr "끄기"
+
+msgid "Always on"
+msgstr "항상 켜기"
+
+msgid "Hold Alt to compare"
+msgstr "Alt를 눌러 비교"

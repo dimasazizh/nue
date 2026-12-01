@@ -4,6 +4,8 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using HarmonyLib;
 using Meitou.Data.Ui;
+using Meitou.Game.Host;
+using Meitou.Game.Host.Input;
 using Meitou.Game.Rendering.Ui;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
@@ -41,6 +43,10 @@ public sealed partial class SearchMod
     {
         __state = null;
         if (prefix != "tooltip" || !EquippedByLines.TryGetValue(lines, out var equipped)) return;
+        if (GearComparison == ComparisonMode.HoldAlt &&
+            (TooltipPlayer.GetValue(__instance) is not { } player ||
+             PlayerSession.GetValue(player) is not WorldSession session ||
+             !(session.Input.IsHeld(Binding.Of(Key.LeftAlt)) || session.Input.IsHeld(Binding.Of(Key.RightAlt))))) return;
         var tip = ToTip.Invoke(null, [equipped.Item, null, null]);
         var last = LastModTooltip.GetValue(__instance);
         IReadOnlyList<TooltipLine> equippedLines;

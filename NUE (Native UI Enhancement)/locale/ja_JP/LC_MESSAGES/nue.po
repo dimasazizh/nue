@@ -218,8 +218,8 @@ msgstr "基本機能"
 msgid "Mod Compatibility"
 msgstr "MOD互換性"
 
-msgid "Takes effect after restarting MeitouClient."
-msgstr "MeitouClientの再起動後に反映されます。"
+msgid "(requires restart)"
+msgstr "(再起動が必要)"
 
 msgid "Tooltips follow the cursor"
 msgstr "ツールチップをカーソルに追従させる"
@@ -248,7 +248,7 @@ msgstr "↳ 容器強調表示の追加キー"
 msgid "Leave blank to use the game's highlight key (Alt by default). Enter a key or chord, such as H or Ctrl+H."
 msgstr "空欄ではゲームの強調表示キー（既定ではAlt）を使います。HやCtrl+Hなどを入力できます。"
 
-msgid "Examine"
+msgid "Inspect"
 msgstr "調べる"
 
 msgid "Racial XP"
@@ -272,14 +272,14 @@ msgstr "スキル画面の肖像"
 msgid "Item Markers compatibility"
 msgstr "Item Markers互換性"
 
-msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. Takes effect after restarting MeitouClient."
-msgstr "Item MarkersをNUEの装備スロットに合わせます。Item Markersが必要です。再起動後に反映されます。"
+msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. (requires restart)"
+msgstr "Item MarkersをNUEの装備スロットに合わせます。Item Markersが必要です。(再起動が必要)"
 
 msgid "Timelight world map"
 msgstr "Timelightワールドマップ"
 
-msgid "Show Timelight's live view in the interactive map when its embedding API is available. Takes effect after restarting MeitouClient."
-msgstr "埋め込みAPIが利用可能な場合にTimelightのライブ表示を地図に表示します。再起動後に反映されます。"
+msgid "Show Timelight's live view in the interactive map when its embedding API is available. (requires restart)"
+msgstr "埋め込みAPIが利用可能な場合にTimelightのライブ表示を地図に表示します。(再起動が必要)"
 
 msgid "Item Background Colour Picker"
 msgstr "アイテムの背景色"
@@ -287,8 +287,8 @@ msgstr "アイテムの背景色"
 msgid "Transparency"
 msgstr "透明度"
 
-msgid "0% is solid and 100% is invisible."
-msgstr "0%で不透明、100%で非表示になります。"
+msgid "At 0% the background is solid, and at 100% it is invisible."
+msgstr "0%では背景が不透明になり、100%では見えなくなります。"
 
 msgid "Item Background Red"
 msgstr "背景の赤"
@@ -358,3 +358,36 @@ msgstr "一致する建物がありません"
 
 msgid "CHARACTER STATS"
 msgstr "キャラクターの能力値"
+
+msgid "Tooltip delay"
+msgstr "ツールチップ表示の遅延"
+
+msgid "Tooltip delay (ms)"
+msgstr "ツールチップ表示の遅延（ミリ秒）"
+
+msgid "Game default"
+msgstr "ゲームの既定値"
+
+msgid "Instant"
+msgstr "即時"
+
+msgid "Custom"
+msgstr "カスタム"
+
+msgid "Inventory search"
+msgstr "インベントリ検索"
+
+msgid "Crafting search"
+msgstr "製作検索"
+
+msgid "Research search"
+msgstr "研究検索"
+
+msgid "Off"
+msgstr "オフ"
+
+msgid "Always on"
+msgstr "常にオン"
+
+msgid "Hold Alt to compare"
+msgstr "Altキーを押して比較"

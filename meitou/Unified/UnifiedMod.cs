@@ -9,13 +9,21 @@ namespace Nue.Unified;
 
 public sealed class UnifiedMod : IMod
 {
+    private const string GameDefaultDelay = "Game default";
+    private const string InstantDelay = "Instant";
+    private const string CustomDelay = "Custom";
+    private const string ComparisonOff = "Off";
+    private const string ComparisonAlways = "Always on";
+    private const string ComparisonAlt = "Hold Alt to compare";
+    private static int tooltipDelayMilliseconds;
+
     public sealed class Options
     {
-        private const string Restart = "Takes effect after restarting MeitouClient.";
+        private const string Restart = "(requires restart)";
         private const string Core = "Core Features";
         private const string ItemBackground = "Item Background Colour Picker";
         [Setting("Transparency", Min = 0, Max = 100, Step = 1,
-            Hint = "0% is solid and 100% is invisible.", SubGroup = ItemBackground)]
+            Hint = "At 0% the background is solid, and at 100% it is invisible.", SubGroup = ItemBackground)]
         public int ItemBackgroundTransparency { get; set; }
         [Setting(ItemBackgroundPreview.Red, Min = 0, Max = 255, Step = 1, SubGroup = ItemBackground)]
         public int ItemBackgroundRed { get; set; } = 64;
@@ -24,27 +32,32 @@ public sealed class UnifiedMod : IMod
         [Setting(ItemBackgroundPreview.Blue, Min = 0, Max = 255, Step = 1, SubGroup = ItemBackground)]
         public int ItemBackgroundBlue { get; set; } = 41;
         [Setting("Tooltips follow the cursor", Hint = Restart, SubGroup = Core)] public bool CursorTooltips { get; set; } = true;
+        [Setting("Tooltip delay", Hint = Restart, SubGroup = Core, Options = new[] { GameDefaultDelay, InstantDelay, CustomDelay })]
+        public string TooltipDelayMode { get; set; } = CustomDelay;
+        public bool UsesCustomTooltipDelay => TooltipDelayMode == CustomDelay;
+        [Setting("Tooltip delay (ms)", Hint = Restart, SubGroup = Core, Min = 0, Max = 2000, Step = 50,
+            VisibleWhen = nameof(UsesCustomTooltipDelay))]
+        public int TooltipDelayMilliseconds { get; set; } = 400;
         [Setting("HUD compass", Hint = Restart, SubGroup = Core)] public bool Compass { get; set; } = true;
         [Setting("Health and Stats tabs and building panel", Hint = Restart, SubGroup = Core)] public bool Tabs { get; set; } = true;
         [Setting("Hover stats", Hint = Restart, SubGroup = Core)] public bool Hover { get; set; } = true;
         [Setting("↳ Show character hover outline", Hint = "Requires Hover stats and the game's hover outline.",
             SubGroup = Core, VisibleWhen = nameof(Hover))]
         public bool ShowOutline { get; set; } = true;
-        [Setting("Container highlights", SubGroup = Core)]
-        public bool ContainerHighlights { get; set; } = true;
         [Setting("Hold Alt to reveal character names", Hint = "Applies when MeitouClient's Show Character Names option is off.",
             SubGroup = Core)]
         public bool AltCharacterNames { get; set; } = true;
-        [Setting("↳ Additional container highlight key", Hint = "Leave blank to use the game's highlight key (Alt by default). Enter a key or chord, such as H or Ctrl+H.",
-            SubGroup = Core, VisibleWhen = nameof(ContainerHighlights))]
+        public bool ContainerHighlights { get; set; }
         public string ContainerHighlightKey { get; set; } = "";
-        [Setting("Examine", Hint = Restart, SubGroup = Core)] public bool Examine { get; set; } = true;
-        [Setting("Racial XP", Hint = Restart, SubGroup = Core)] public bool RacialXp { get; set; } = true;
+        [Setting("Inspect", Hint = Restart, SubGroup = Core)] public bool Examine { get; set; } = true;
         [Setting("Inventory inspection and avatar", Hint = Restart, SubGroup = Core)] public bool Avatar { get; set; } = true;
-        [Setting("Inventory, crafting and research search", Hint = Restart, SubGroup = Core)] public bool Search { get; set; } = true;
-        [Setting("Gear comparison", Hint = Restart, SubGroup = Core)] public bool GearComparison { get; set; } = true;
+        [Setting("Inventory search", Hint = Restart, SubGroup = Core)] public bool Search { get; set; } = true;
+        [Setting("Crafting search", Hint = Restart, SubGroup = Core)] public bool CraftingSearch { get; set; } = true;
+        [Setting("Research search", Hint = Restart, SubGroup = Core)] public bool ResearchSearch { get; set; } = true;
+        [Setting("Gear comparison", Hint = Restart, SubGroup = Core,
+            Options = new[] { ComparisonOff, ComparisonAlways, ComparisonAlt })]
+        public string GearComparisonMode { get; set; } = ComparisonAlways;
         [Setting("Character inspector", Hint = Restart, SubGroup = Core)] public bool CharacterInspector { get; set; } = true;
-        [Setting("Skills window portrait", Hint = Restart, SubGroup = Core)] public bool Portrait { get; set; } = true;
         [Setting("Item Markers compatibility", Hint = "Fit Item Markers to NUE equipment slots. Requires Item Markers. " + Restart,
             SubGroup = "Mod Compatibility")]
         public bool ItemMarkersCompatibility { get; set; } = true;
@@ -86,13 +99,27 @@ public sealed class UnifiedMod : IMod
             code.Insert(i + 1, new CodeInstruction(OpCodes.Ldfld, since));
             code.Insert(i + 2, new CodeInstruction(OpCodes.Call,
                 AccessTools.Method(typeof(UnifiedMod), nameof(TooltipDelayElapsed))));
+            // Let every path reach the gate, even if the custom delay is shorter than the native delay.
+            for (int j = i - 1; j >= 0; j--)
+            {
+                if (code[j].opcode == OpCodes.Ldc_R8 && code[j].operand is 0.5d)
+                {
+                    code[j].operand = 0d;
+                    break;
+                }
+                if (code[j].opcode == OpCodes.Ldc_R4 && code[j].operand is 0.5f)
+                {
+                    code[j].operand = 0f;
+                    break;
+                }
+            }
             break;
         }
         return code;
     }
 
     private static bool TooltipDelayElapsed(long since) =>
-        Stopwatch.GetElapsedTime(since).TotalMilliseconds >= 400;
+        Stopwatch.GetElapsedTime(since).TotalMilliseconds >= tooltipDelayMilliseconds;
 
     public void Initialize(ModContext context)
     {
@@ -100,15 +127,19 @@ public sealed class UnifiedMod : IMod
         SearchCompare.NueText.Register(context);
         context.AddSettings(options);
         var tooltipRuntime = typeof(IMod).Assembly.GetType("Meitou.Game.Ui.TooltipRuntime", true);
-        context.Harmony.Patch(AccessTools.Method(tooltipRuntime, "AddHoverLabel"),
-            transpiler: new HarmonyMethod(typeof(UnifiedMod), nameof(SetTooltipDelay)));
+        if (options.TooltipDelayMode is InstantDelay or CustomDelay)
+        {
+            tooltipDelayMilliseconds = options.TooltipDelayMode == InstantDelay
+                ? 0 : Math.Clamp(options.TooltipDelayMilliseconds, 0, 2000);
+            context.Harmony.Patch(AccessTools.Method(tooltipRuntime, "AddHoverLabel"),
+                transpiler: new HarmonyMethod(typeof(UnifiedMod), nameof(SetTooltipDelay)));
+        }
         InventoryAvatar.AvatarMod.ItemBackgroundColour = () => new(
             Math.Clamp(options.ItemBackgroundRed, 0, 255) / 255f,
             Math.Clamp(options.ItemBackgroundGreen, 0, 255) / 255f,
             Math.Clamp(options.ItemBackgroundBlue, 0, 255) / 255f,
             1 - Math.Clamp(options.ItemBackgroundTransparency, 0, 100) / 100f);
         ItemBackgroundPreview.Install(context);
-        ContainerHighlights.Install(context, options);
         CharacterNameReveal.Install(context, options);
         if (options.CursorTooltips)
         {
@@ -119,16 +150,22 @@ public sealed class UnifiedMod : IMod
                 postfix: new HarmonyMethod(typeof(UnifiedMod), nameof(PlaceFloatingTooltip)));
         }
         new StatsMod().Install(context, () => options.Hover && options.ShowOutline,
-            options.Hover, options.Examine, options.RacialXp, publishInventoryReadouts: options.Avatar);
+            options.Hover, options.Examine, racialXp: true, publishInventoryReadouts: options.Avatar);
         HudTabs.HudTabsMod.InstallReadouts(context);
         if (options.Tabs) new HudTabs.HudTabsMod().Initialize(context);
         if (options.Compass) new Compass.CompassMod().Initialize(context);
         new InventoryAvatar.AvatarMod().Install(context, options.Avatar);
         if (options.Avatar && options.ItemMarkersCompatibility)
             InventoryAvatar.AvatarMod.EnableItemMarkersCompatibility(context);
-        if (options.Search || options.GearComparison)
-            new SearchCompare.SearchMod().Install(context, options.Search, options.GearComparison);
-        if (options.Portrait) new SkillPortrait.PortraitMod().Initialize(context);
+        var comparison = options.GearComparisonMode switch
+        {
+            ComparisonOff => SearchCompare.SearchMod.ComparisonMode.Off,
+            ComparisonAlt => SearchCompare.SearchMod.ComparisonMode.HoldAlt,
+            _ => SearchCompare.SearchMod.ComparisonMode.Always
+        };
+        if (options.Search || options.CraftingSearch || options.ResearchSearch || comparison != SearchCompare.SearchMod.ComparisonMode.Off)
+            new SearchCompare.SearchMod().Install(context, options.Search, options.CraftingSearch, options.ResearchSearch, comparison);
+        new SkillPortrait.PortraitMod().Initialize(context);
         SkillsLayout.Install(context);
         if (options.CharacterInspector) CharacterInspector.Enable(context);
         if (options.TimelightWorldMap) TimelightWorldMap.Install(context);

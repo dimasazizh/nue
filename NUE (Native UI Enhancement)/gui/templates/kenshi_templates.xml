@@ -868,12 +868,12 @@
     </Widget>
   </Resource>
   <Resource type="ResourceLayout" name="NUE_FloorReadoutButton" version="3.2.0">
-    <Widget type="Widget" skin="NUE_ButtonSurface" position="0 0 80 35" name="Root">
+    <Widget type="Widget" skin="NUE_ButtonSurfaceVar" position="0 0 80 35" name="Root">
       <UserString key="LE_TargetWidgetType" value="Button"/>
     </Widget>
   </Resource>
   <Resource type="ResourceLayout" name="NUE_SquadSpeedReadoutButton" version="3.2.0">
-    <Widget type="Widget" skin="NUE_ButtonSurface" position="0 0 80 35" name="Root">
+    <Widget type="Widget" skin="NUE_ButtonSurfaceVar" position="0 0 80 35" name="Root">
       <UserString key="LE_TargetWidgetType" value="Button"/>
     </Widget>
   </Resource>

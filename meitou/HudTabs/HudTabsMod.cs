@@ -107,7 +107,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
             float squadLeft = __result.Find(c => c.Name == "SquadPanel")?.Bounds.X ?? row.X;
             float iconX = Math.Clamp(squadLeft, row.X, row.X + row.Width * .2f);
             float margin = iconX - row.X + size + baseSize * .25f;
-            var text = row with { X = row.X + margin, Width = row.Width - margin };
+            var text = row with { X = row.X + margin, Width = Math.Max(1, row.Width - margin - baseSize * .65f) };
             __result[index] = __result[index] with { Bounds = text, Clip = text };
             AddIcon(__result, "NueClockPhase", new(iconX, row.Y + (row.Height - size) / 2, size, size),
                 "clock_" + phase);
@@ -367,7 +367,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
         var face = new Dictionary<string, string> { ["TextAlign"] = "Center", ["FontName"] = "Kenshi_PaintedTextFont_Medium",
             ["FontPixels"] = Math.Max(1, (int)(Math.Min(cell, rect.Width) * .85f)).ToString(CultureInfo.InvariantCulture) };
         var skin = selected ? new Dictionary<string, string> { ["State"] = "normal_checked" } : Empty;
-        controls.Add(new(name, "Button", rect, "", "nue.hud-tabs:" + action, "NUE_ButtonSurface",
+        controls.Add(new(name, "Button", rect, "", "nue.hud-tabs:" + action, "NUE_ButtonSurfaceVar",
             true, skin, default, Pickable: true));
         float y = rect.Y + cell / 2;
         for (int i = 0; i < label.Length; i++)

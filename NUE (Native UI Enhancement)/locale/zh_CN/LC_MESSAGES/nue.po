@@ -218,8 +218,8 @@ msgstr "核心功能"
 msgid "Mod Compatibility"
 msgstr "模组兼容性"
 
-msgid "Takes effect after restarting MeitouClient."
-msgstr "重启 MeitouClient 后生效。"
+msgid "(requires restart)"
+msgstr "(需要重启)"
 
 msgid "Tooltips follow the cursor"
 msgstr "提示框跟随光标"
@@ -248,7 +248,7 @@ msgstr "↳ 容器高亮附加按键"
 msgid "Leave blank to use the game's highlight key (Alt by default). Enter a key or chord, such as H or Ctrl+H."
 msgstr "留空则使用游戏的高亮键（默认 Alt）。可输入 H 或 Ctrl+H 等按键。"
 
-msgid "Examine"
+msgid "Inspect"
 msgstr "查看"
 
 msgid "Racial XP"
@@ -272,14 +272,14 @@ msgstr "技能窗口角色头像"
 msgid "Item Markers compatibility"
 msgstr "Item Markers 兼容性"
 
-msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. Takes effect after restarting MeitouClient."
-msgstr "使 Item Markers 适配 NUE 装备栏。需要 Item Markers，重启 MeitouClient 后生效。"
+msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. (requires restart)"
+msgstr "使 Item Markers 适配 NUE 装备栏。需要 Item Markers。(需要重启)"
 
 msgid "Timelight world map"
 msgstr "Timelight 世界地图"
 
-msgid "Show Timelight's live view in the interactive map when its embedding API is available. Takes effect after restarting MeitouClient."
-msgstr "Timelight 嵌入接口可用时，在交互地图上显示其实时视图。重启 MeitouClient 后生效。"
+msgid "Show Timelight's live view in the interactive map when its embedding API is available. (requires restart)"
+msgstr "Timelight 嵌入接口可用时，在交互地图上显示其实时视图。(需要重启)"
 
 msgid "Item Background Colour Picker"
 msgstr "物品背景颜色"
@@ -287,8 +287,8 @@ msgstr "物品背景颜色"
 msgid "Transparency"
 msgstr "透明度"
 
-msgid "0% is solid and 100% is invisible."
-msgstr "0% 为不透明，100% 为不可见。"
+msgid "At 0% the background is solid, and at 100% it is invisible."
+msgstr "0% 时背景不透明，100% 时背景不可见。"
 
 msgid "Item Background Red"
 msgstr "背景红色"
@@ -358,3 +358,36 @@ msgstr "没有匹配的建筑"
 
 msgid "CHARACTER STATS"
 msgstr "角色属性"
+
+msgid "Tooltip delay"
+msgstr "提示显示延迟"
+
+msgid "Tooltip delay (ms)"
+msgstr "提示显示延迟（毫秒）"
+
+msgid "Game default"
+msgstr "游戏默认"
+
+msgid "Instant"
+msgstr "立即显示"
+
+msgid "Custom"
+msgstr "自定义"
+
+msgid "Inventory search"
+msgstr "物品栏搜索"
+
+msgid "Crafting search"
+msgstr "制作搜索"
+
+msgid "Research search"
+msgstr "研究搜索"
+
+msgid "Off"
+msgstr "关闭"
+
+msgid "Always on"
+msgstr "始终开启"
+
+msgid "Hold Alt to compare"
+msgstr "按住 Alt 对比"

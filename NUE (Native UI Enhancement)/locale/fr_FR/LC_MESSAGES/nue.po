@@ -218,8 +218,8 @@ msgstr "Fonctions principales"
 msgid "Mod Compatibility"
 msgstr "Compatibilité des mods"
 
-msgid "Takes effect after restarting MeitouClient."
-msgstr "Prend effet après le redémarrage de MeitouClient."
+msgid "(requires restart)"
+msgstr "(redémarrage requis)"
 
 msgid "Tooltips follow the cursor"
 msgstr "Les infobulles suivent le curseur"
@@ -248,7 +248,7 @@ msgstr "↳ Touche supplémentaire de surbrillance"
 msgid "Leave blank to use the game's highlight key (Alt by default). Enter a key or chord, such as H or Ctrl+H."
 msgstr "Laissez vide pour utiliser la touche du jeu (Alt par défaut). Exemple : H ou Ctrl+H."
 
-msgid "Examine"
+msgid "Inspect"
 msgstr "Examiner"
 
 msgid "Racial XP"
@@ -272,14 +272,14 @@ msgstr "Portrait dans la fenêtre des compétences"
 msgid "Item Markers compatibility"
 msgstr "Compatibilité avec Item Markers"
 
-msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. Takes effect after restarting MeitouClient."
-msgstr "Adapte Item Markers aux emplacements de NUE. Nécessite Item Markers et un redémarrage de MeitouClient."
+msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. (requires restart)"
+msgstr "Adapte Item Markers aux emplacements de NUE. Nécessite Item Markers. (redémarrage requis)"
 
 msgid "Timelight world map"
 msgstr "Carte du monde Timelight"
 
-msgid "Show Timelight's live view in the interactive map when its embedding API is available. Takes effect after restarting MeitouClient."
-msgstr "Affiche la vue en direct de Timelight si son API d’intégration est disponible. Prend effet après redémarrage."
+msgid "Show Timelight's live view in the interactive map when its embedding API is available. (requires restart)"
+msgstr "Affiche la vue en direct de Timelight si son API d’intégration est disponible. (redémarrage requis)"
 
 msgid "Item Background Colour Picker"
 msgstr "Couleur de fond des objets"
@@ -287,8 +287,8 @@ msgstr "Couleur de fond des objets"
 msgid "Transparency"
 msgstr "Transparence"
 
-msgid "0% is solid and 100% is invisible."
-msgstr "0 % est opaque, 100 % est invisible."
+msgid "At 0% the background is solid, and at 100% it is invisible."
+msgstr "À 0 %, le fond est opaque. À 100 %, il est invisible."
 
 msgid "Item Background Red"
 msgstr "Fond – rouge"
@@ -358,3 +358,36 @@ msgstr "Aucun bâtiment correspondant"
 
 msgid "CHARACTER STATS"
 msgstr "STATISTIQUES DU PERSONNAGE"
+
+msgid "Tooltip delay"
+msgstr "Délai des infobulles"
+
+msgid "Tooltip delay (ms)"
+msgstr "Délai des infobulles (ms)"
+
+msgid "Game default"
+msgstr "Valeur du jeu"
+
+msgid "Instant"
+msgstr "Instantané"
+
+msgid "Custom"
+msgstr "Personnalisé"
+
+msgid "Inventory search"
+msgstr "Recherche dans l’inventaire"
+
+msgid "Crafting search"
+msgstr "Recherche de fabrication"
+
+msgid "Research search"
+msgstr "Recherche de sujets de recherche"
+
+msgid "Off"
+msgstr "Désactivé"
+
+msgid "Always on"
+msgstr "Toujours activé"
+
+msgid "Hold Alt to compare"
+msgstr "Maintenir Alt pour comparer"

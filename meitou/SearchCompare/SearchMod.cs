@@ -47,31 +47,35 @@ public sealed partial class SearchMod : IMod
     static readonly MethodInfo SectionOf = AccessTools.Method(typeof(ItemFactory),"SectionOf");
 
     internal static bool Installed { get; private set; }
-    static bool GearComparison;
+    internal enum ComparisonMode { Off, Always, HoldAlt }
+    static ComparisonMode GearComparison;
 
     public void Initialize(ModContext context)
     {
         NueText.Register(context);
-        Install(context, search: true, gearComparison: true);
+        Install(context, inventorySearch: true, craftingSearch: true, researchSearch: true, comparison: ComparisonMode.Always);
     }
 
-    internal void Install(ModContext context, bool search, bool gearComparison)
+    internal void Install(ModContext context, bool inventorySearch, bool craftingSearch, bool researchSearch, ComparisonMode comparison)
     {
-        Installed = search;
-        GearComparison = gearComparison;
+        Installed = inventorySearch;
+        GearComparison = comparison;
         HarmonyMethod Hook(string name) => new(typeof(SearchMod),name);
-        if (search)
+        if (craftingSearch)
         {
             context.Harmony.Patch(AccessTools.Method(Production, "AddCraftContent"), prefix: Hook(nameof(CraftBar)),
                 transpiler: Hook(nameof(SearchAllCrafts)), finalizer: Hook(nameof(RestoreCraftStation)));
+            context.Harmony.Patch(AccessTools.Method(Production, "CraftAction"), prefix: Hook(nameof(RouteCraftResult)));
+        }
+        if (researchSearch)
             context.Harmony.Patch(AccessTools.Method(Production, "AddResearchContent"), prefix: Hook(nameof(ResearchBar)),
                 transpiler: Hook(nameof(SearchAllResearch)));
-            context.Harmony.Patch(AccessTools.Method(Production, "CraftAction"), prefix: Hook(nameof(RouteCraftResult)));
+        if (inventorySearch || craftingSearch || researchSearch)
             context.Harmony.Patch(AccessTools.Method(Router,"FaithfulAction"), prefix:Hook(nameof(Input)));
-        }
         context.Harmony.Patch(AccessTools.Method(Tips, "AddHoverLabel"), postfix: Hook(nameof(CraftIconTooltip)));
-        context.Harmony.Patch(AccessTools.Method(Router,"AddFaithfulContent"), postfix:Hook(nameof(Inventory)));
-        if (gearComparison)
+        if (inventorySearch || comparison != ComparisonMode.Off)
+            context.Harmony.Patch(AccessTools.Method(Router,"AddFaithfulContent"), postfix:Hook(nameof(Inventory)));
+        if (comparison != ComparisonMode.Off)
         {
             context.Harmony.Patch(ItemLines, postfix:Hook(nameof(RememberComparison)));
             context.Harmony.Patch(PlaceTooltip, prefix:Hook(nameof(CompareTooltipValues)),
@@ -191,7 +195,7 @@ public sealed partial class SearchMod : IMod
         string q = Installed ? AddInventorySearch(player, id, kind, controls, r) : "";
         CharacterSnapshot? owner = null;
         CharacterSnapshot? squadMate = null;
-        if (GearComparison)
+        if (GearComparison != ComparisonMode.Off)
         {
             var windows = Property(player,"InventoryWindows");
             var windowCharacter = AccessTools.Method(windows.GetType(),"WindowCharacter");
