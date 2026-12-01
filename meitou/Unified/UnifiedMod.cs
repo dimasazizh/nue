@@ -1,3 +1,5 @@
+using System.Reflection.Emit;
+using HarmonyLib;
 using Meitou.Modding;
 using Nue.HoverStats;
 
@@ -58,11 +60,27 @@ public sealed class UnifiedMod : IMod
         point=null;
     }
 
+    private static IEnumerable<CodeInstruction> SetTooltipDelay(IEnumerable<CodeInstruction> instructions)
+    {
+        foreach (var instruction in instructions)
+        {
+            // Meitou inlines the delay as either a float or the double used by TotalSeconds.
+            if (instruction.opcode == OpCodes.Ldc_R8 && instruction.operand is 0.5d)
+                instruction.operand = 0.4d;
+            else if (instruction.opcode == OpCodes.Ldc_R4 && instruction.operand is 0.5f)
+                instruction.operand = 0.4f;
+            yield return instruction;
+        }
+    }
+
     public void Initialize(ModContext context)
     {
         var options = new Options();
         SearchCompare.NueText.Register(context);
         context.AddSettings(options);
+        var tooltipRuntime = typeof(IMod).Assembly.GetType("Meitou.Game.Ui.TooltipRuntime", true);
+        context.Harmony.Patch(AccessTools.Method(tooltipRuntime, "AddHoverLabel"),
+            transpiler: new HarmonyMethod(typeof(UnifiedMod), nameof(SetTooltipDelay)));
         InventoryAvatar.AvatarMod.ItemBackgroundColour = () => new(
             Math.Clamp(options.ItemBackgroundRed, 0, 255) / 255f,
             Math.Clamp(options.ItemBackgroundGreen, 0, 255) / 255f,
@@ -75,6 +93,7 @@ public sealed class UnifiedMod : IMod
             prefix:new HarmonyLib.HarmonyMethod(typeof(UnifiedMod),nameof(FollowPointer)));
         new StatsMod().Install(context, () => options.Hover && options.ShowOutline,
             options.Hover, options.Examine, options.RacialXp, publishInventoryReadouts: options.Avatar);
+        HudTabs.HudTabsMod.InstallClock(context);
         if (options.Tabs) new HudTabs.HudTabsMod().Initialize(context);
         if (options.Compass) new Compass.CompassMod().Initialize(context);
         new InventoryAvatar.AvatarMod().Install(context, options.Avatar);

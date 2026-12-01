@@ -47,7 +47,7 @@
           <Property key="Caption" value="Day: 12345"/>
           <Property key="TextAlign" value="Left VCenter"/>
         </Widget>
-        <Widget type="TextBox" skin="Kenshi_TextboxStandardText" position_real="0.03550632232 0.914 0.235 0.054929577464" align="Default" name="TimeText">
+        <Widget type="TextBox" skin="Kenshi_TextboxStandardText" position_real="0.009 0.84 0.292 0.16" align="Default" name="TimeText">
           <Property key="Alpha" value="0.85"/>
           <Property key="Caption" value="23:38"/>
           <Property key="TextAlign" value="Left VCenter"/>
@@ -169,52 +169,52 @@
         </Widget>
       </Widget>
     </Widget>
-    <Widget type="Window" skin="NUE_HudReadoutWindow" position_real="0.854601264464 0.7405 0.113484524403 0.0575" name="OrdersPanelDragAndMove" align="Right Bottom">
+    <Widget type="Window" skin="NUE_HudReadoutWindow" position_real="0.854601264464 0.72 0.113484524403 0.078" name="OrdersPanelDragAndMove" align="Right Bottom">
       <Property key="Snap" value="false"/>
       <Widget type="Widget" skin="PanelEmpty" position_real="0 0 1 1" name="OrdersPanel">
         <Property key="Alpha" value="0.94"/>
-        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.208 0.035 0.192 0.45" name="OrdersBlockButton" align="Default">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.2 0 0.2 0.5" name="OrdersBlockButton" align="Default">
           <Widget type="Widget" skin="NUE_Icon_block" name="NUE_Art_OrdersBlockButton" position_real="0.23693962761 0.11 0.526120744781 0.78" align="Default">
             <Property key="NeedMouse" value="false"/>
           </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.408 0.035 0.192 0.45" name="OrdersHoldButton" align="Default">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.4 0 0.2 0.5" name="OrdersHoldButton" align="Default">
           <Widget type="Widget" skin="NUE_Icon_hold" name="NUE_Art_OrdersHoldButton" position_real="0.23693962761 0.11 0.526120744781 0.78" align="Default">
             <Property key="NeedMouse" value="false"/>
           </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.608 0.515 0.192 0.45" name="OrdersChaseButton" align="Default">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.6 0.5 0.2 0.5" name="OrdersChaseButton" align="Default">
           <Widget type="Widget" skin="NUE_Icon_jobs" name="NUE_Art_OrdersChaseButton" position_real="0.23693962761 0.11 0.526120744781 0.78" align="Default">
             <Property key="NeedMouse" value="false"/>
           </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.808 0.035 0.192 0.45" name="OrdersRangedButton" align="Default">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.8 0 0.2 0.5" name="OrdersRangedButton" align="Default">
           <Property key="Enabled" value="true"/>
           <Widget type="Widget" skin="NUE_Icon_ranged" name="NUE_Art_OrdersRangedButton" position_real="0.23693962761 0.11 0.526120744781 0.78" align="Default">
             <Property key="NeedMouse" value="false"/>
           </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.608 0.035 0.192 0.45" name="OrdersTauntButton" align="Default">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.6 0 0.2 0.5" name="OrdersTauntButton" align="Default">
           <Widget type="Widget" skin="NUE_Icon_taunt" name="NUE_Art_OrdersTauntButton" position_real="0.23693962761 0.11 0.526120744781 0.78" align="Default">
             <Property key="NeedMouse" value="false"/>
           </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.408 0.515 0.192 0.45" name="OrdersSneakButton" align="Default">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.4 0.5 0.2 0.5" name="OrdersSneakButton" align="Default">
           <Widget type="Widget" skin="NUE_Icon_sneak" name="NUE_Art_OrdersSneakButton" position_real="0.23693962761 0.11 0.526120744781 0.78" align="Default">
             <Property key="NeedMouse" value="false"/>
           </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.208 0.515 0.192 0.45" name="OrdersMedicButton" align="Default">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.2 0.5 0.2 0.5" name="OrdersMedicButton" align="Default">
           <Widget type="Widget" skin="NUE_Icon_medic" name="NUE_Art_OrdersMedicButton" position_real="0.23693962761 0.11 0.526120744781 0.78" align="Default">
             <Property key="NeedMouse" value="false"/>
           </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.008 0.515 0.192 0.45" name="OrdersRescueButton" align="Default">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0 0.5 0.2 0.5" name="OrdersRescueButton" align="Default">
           <Widget type="Widget" skin="NUE_Icon_rescue" name="NUE_Art_OrdersRescueButton" position_real="0.23693962761 0.11 0.526120744781 0.78" align="Default">
             <Property key="NeedMouse" value="false"/>
           </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.808 0.515 0.192 0.45" name="OrdersProspectButton" align="Default">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.8 0.5 0.2 0.5" name="OrdersProspectButton" align="Default">
           <Widget type="Widget" skin="NUE_Icon_prospect" name="NUE_Art_OrdersProspectButton" position_real="0.23693962761 0.11 0.526120744781 0.78" align="Default">
             <Property key="NeedMouse" value="false"/>
           </Widget>
@@ -242,7 +242,7 @@
             <Property key="FontName" value="Kenshi_PaintedTextFont_Small"/>
           </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.008 0.035 0.192 0.45" name="OrdersPassiveButton" align="Default">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0 0 0.2 0.5" name="OrdersPassiveButton" align="Default">
           <Widget type="Widget" skin="NUE_Icon_passive" name="NUE_Art_OrdersPassiveButton" position_real="0.23693962761 0.11 0.526120744781 0.78" align="Default">
             <Property key="NeedMouse" value="false"/>
           </Widget>
