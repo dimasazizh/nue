@@ -29,6 +29,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
     static readonly MethodInfo ButtonLines = AccessTools.Method(ModButtons.PropertyType, "Lines");
     static readonly PropertyInfo UiScale = AccessTools.Property(Player, "UiScale");
     static readonly PropertyInfo StandardPixels = AccessTools.Property(Player, "StandardPixels");
+    static readonly FieldInfo Painter = AccessTools.Field(Player, "UiPainter");
     static readonly FieldInfo Layout = AccessTools.Field(Player, "FaithfulHud");
     static readonly FieldInfo Width = AccessTools.Field(Player, "Width");
     static readonly FieldInfo Height = AccessTools.Field(Player, "Height");
@@ -116,7 +117,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
             return;
         }
         __state = dock;
-        ArrangePanels(b, dock, showStats);
+        ArrangePanels(b, dock, showStats, (float)StandardPixels.GetValue(__instance)!);
     }
 
     static void ArrangeBuilding(UiBindings b, UiRect dock, float scale, int state, int stats, int extra, int meters, bool expanded)
@@ -165,23 +166,29 @@ public sealed class HudTabsMod : IMod, IUiExtension
         b.Hidden.Add("BountyPanel");
     }
 
-    static void ArrangePanels(UiBindings b, UiRect dock, bool stats)
+    static void ArrangePanels(UiBindings b, UiRect dock, bool stats, float fontSize)
     {
         // Keep the summary immediately above the shared slot. All positions here are screen coordinates.
         float unit = dock.Height / 229f;
         float stateHeight = showDetails ? 98 * unit : 0;
         var state = dock with { Y = dock.Y - stateHeight, Height = stateHeight };
-        var status = state with { Y = state.Y - 38 * unit, Height = 38 * unit };
-        var name = state with { Y = status.Y - 74 * unit, Height = 74 * unit };
-        var bounty = state with { Y = name.Y - 32 * unit, Height = 32 * unit };
+        float pad = 4 * unit;
+        float nameHeight = MathF.Ceiling(fontSize * 1.75f);
+        float secondaryHeight = MathF.Ceiling(fontSize * 1.45f);
+        float headerHeight = nameHeight + 2 * secondaryHeight + 2 * pad;
+        var header = state with { Y = state.Y - headerHeight, Height = headerHeight };
+        var name = header with { Y = header.Y + pad, Height = nameHeight + secondaryHeight };
+        var status = header with { Y = name.Y + name.Height, Height = secondaryHeight };
+        var bounty = state with { Y = header.Y - 32 * unit, Height = 32 * unit };
         var group = bounty with { Height = dock.Y + dock.Height - bounty.Y };
         var p = b.Positions;
         p["InformationPanel"] = group;
         p["ExtendingPanel"] = group;
         p["BountyPanel"] = bounty;
-        p["NamePanel"] = name;
-        p["NameText"] = Inset(name, 3 * unit);
+        p["NamePanel"] = header;
+        p["NameText"] = name;
         p["StatusPanel"] = status;
+        p["HealthText"] = status;
         p["ExtendedStatsPanel"] = state;
         if (showDetails) p["StateText"] = Inset(state, 4 * unit);
         else
@@ -204,7 +211,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
 
     static UiRect Inset(UiRect r, float n) => new(r.X + n, r.Y + n, r.Width - 2 * n, r.Height - 2 * n);
 
-    static void Tabs(List<UiControl> __result, UiRect? __state, UiBindings b)
+    static void Tabs(object __instance, List<UiControl> __result, UiRect? __state, UiBindings b)
     {
         if (__state is not { } dock)
         {
@@ -233,7 +240,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
         healthLabel = Nue.SearchCompare.NueText.Get(healthLabel);
 #endif
         float gap = 2 * unit, width = 30 * unit;
-        int statsCells = statsLabel.Length + 2, healthCells = healthLabel.Length + 2;
+        int statsCells = statsLabel.Length + 1, healthCells = healthLabel.Length + 1;
         float cell = (dock.Height - gap) / (statsCells + healthCells);
         var stats = new UiRect(dock.X + dock.Width + gap, dock.Y, width, cell * statsCells);
         var health = stats with { Y = stats.Y + stats.Height + gap, Height = cell * healthCells };
@@ -241,10 +248,19 @@ public sealed class HudTabsMod : IMod, IUiExtension
         __result.Add(new("NueHudDetailsToggle", "Button", details, "", "nue.hud-tabs:details", "NUE_ButtonSurface",
             true, Empty, default, Pickable: true));
         AddIcon(__result, "NueHudDetailsIcon", Inset(details, width * .23f), showDetails ? "down" : "up");
-        if (__result.Find(c => c.Name == "HealthText") is { Caption.Length: > 0 } status)
-            AddHeaderIcon(__result, "NueHudStatusIcon", status.Bounds, 14 * unit, "medic");
-        AddTab(__result, stats, StatsTab, statsLabel, "stats", "stats", cell, showStats);
-        AddTab(__result, health, HealthTab, healthLabel, "health", "medic", cell, !showStats);
+        int statusPanelIndex = __result.FindIndex(c => c.Name == "StatusPanel");
+        if (statusPanelIndex >= 0)
+            __result[statusPanelIndex] = __result[statusPanelIndex] with { Skin = "PanelEmpty", Pickable = false };
+        int statusIndex = __result.FindIndex(c => c.Name == "HealthText" && c.Caption.Length > 0);
+        if (statusIndex >= 0)
+        {
+            float size = (float)StandardPixels.GetValue(__instance)!;
+            var row = __result[statusIndex].Bounds;
+            __result[statusIndex] = HeaderText(__instance, __result[statusIndex], row, size, 1.2f);
+            AddHeaderIcon(__result, "NueHudStatusIcon", row, size, "medic");
+        }
+        AddTab(__result, stats, StatsTab, statsLabel, "stats", cell, showStats);
+        AddTab(__result, health, HealthTab, healthLabel, "health", cell, !showStats);
     }
 
     static string Pixels(float size) => Math.Max(1, (int)MathF.Round(size)).ToString(CultureInfo.InvariantCulture);
@@ -255,34 +271,48 @@ public sealed class HudTabsMod : IMod, IUiExtension
     static void AddHeaderIcon(List<UiControl> controls, string name, UiRect row, float size, string icon) =>
         AddIcon(controls, name, new(row.X + size * .55f, row.Y + (row.Height - size) / 2, size, size), icon);
 
-    static void ArrangeNameLines(List<UiControl> controls, string panel, float? fontPixels)
+    static void ArrangeNameLines(object __instance, List<UiControl> controls, string panel, float? fontPixels)
     {
         if (panel != "NameText" || !controls.Any(c => c.Name == StatsTab) ||
             controls.Find(c => c.Name == panel) is not { } host) return;
         var area = host.Bounds;
         float size = fontPixels ?? area.Height / 5;
-        float first = area.Height * .56f;
+        float first = MathF.Ceiling(size * 1.75f);
         Arrange("label", area with { Height = first }, 1.5f, "head");
-        Arrange("value", area with { Y = area.Y + first, Height = area.Height - first }, 1f, "squad");
+        Arrange("value", area with { Y = area.Y + first, Height = area.Height - first }, 1.2f, "squad");
 
         void Arrange(string side, UiRect row, float multiplier, string icon)
         {
             int index = controls.FindLastIndex(c => c.Name == $"NameText-{side}-0");
             if (index < 0 || string.IsNullOrEmpty(controls[index].Caption)) return;
             var text = controls[index];
-            var face = new Dictionary<string, string>(text.Properties)
-            {
-                ["TextAlign"] = "Center VCenter",
-                ["FontPixels"] = Pixels(size * multiplier)
-            };
-            float margin = size * 1.9f;
-            var bounds = row with { X = row.X + margin, Width = Math.Max(1, row.Width - 2 * margin) };
-            controls[index] = text with { Bounds = bounds, Properties = face, Clip = bounds };
+            controls[index] = HeaderText(__instance, text, row, size, multiplier);
             AddHeaderIcon(controls, text.Name + "-icon", row, size, icon);
         }
     }
 
-    static void AddTab(List<UiControl> controls, UiRect rect, string name, string label, string action, string icon,
+    static UiControl HeaderText(object player, UiControl text, UiRect row, float size, float multiplier)
+    {
+        float margin = size * 1.9f;
+        var bounds = row with { X = row.X + margin, Width = Math.Max(1, row.Width - 2 * margin) };
+        const string font = "Kenshi_StandardFont_Medium";
+        float pixels = size * multiplier;
+        if (Painter.GetValue(player) is Meitou.Game.Rendering.Ui.UiPainter painter)
+        {
+            int height = (int)Height.GetValue(player)!;
+            float width = painter.MeasureText(font, text.Caption, height, 0, pixels).Width;
+            if (width > bounds.Width) pixels *= bounds.Width / width;
+        }
+        var face = new Dictionary<string, string>(text.Properties)
+        {
+            ["FontName"] = font,
+            ["TextAlign"] = "Center VCenter",
+            ["FontPixels"] = Pixels(pixels)
+        };
+        return text with { Bounds = bounds, Properties = face, Clip = bounds };
+    }
+
+    static void AddTab(List<UiControl> controls, UiRect rect, string name, string label, string action,
         float cell, bool selected)
     {
         var face = new Dictionary<string, string> { ["TextAlign"] = "Center", ["FontName"] = "Kenshi_PaintedTextFont_Medium",
@@ -290,13 +320,10 @@ public sealed class HudTabsMod : IMod, IUiExtension
         var skin = selected ? new Dictionary<string, string> { ["State"] = "normal_checked" } : Empty;
         controls.Add(new(name, "Button", rect, "", "nue.hud-tabs:" + action, "NUE_ButtonSurface",
             true, skin, default, Pickable: true));
-        float y = rect.Y + cell * .4f;
-        float iconSize = Math.Min(cell, rect.Width);
-        var symbol = new UiRect(rect.X + (rect.Width - iconSize) / 2, y, iconSize, iconSize);
-        controls.Add(new(name + "Icon", "Widget", symbol, "", "", "NUE_Icon_" + icon, true, Empty, default, Pickable: false));
+        float y = rect.Y + cell / 2;
         for (int i = 0; i < label.Length; i++)
         {
-            var line = rect with { Y = y + (i + 1) * cell, Height = cell };
+            var line = rect with { Y = y + i * cell, Height = cell };
             controls.Add(new(name + i, "TextBox", line, label[i].ToString(), "", "", true, face, default,
                 TextColour: selected ? new(1, .83f, .55f, 1) : new(.89f, .85f, .76f, 1), Pickable: false));
         }

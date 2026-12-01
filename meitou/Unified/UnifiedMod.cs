@@ -62,6 +62,15 @@ public sealed class UnifiedMod : IMod
         point=null;
     }
 
+    private static void PlaceFloatingTooltip(Meitou.Game.Ui.TooltipKind kind, System.Numerics.Vector2 pointer,
+        float width, int screenWidth, ref (float X, float Top) __result)
+    {
+        if (kind != Meitou.Game.Ui.TooltipKind.Floating) return;
+        const float gapX = 16, gapY = 20;
+        float right = pointer.X + gapX;
+        __result = (right + width <= screenWidth ? right : pointer.X - gapX - width, pointer.Y + gapY);
+    }
+
     private static IEnumerable<CodeInstruction> SetTooltipDelay(IEnumerable<CodeInstruction> instructions)
     {
         var code = instructions.ToList();
@@ -83,7 +92,7 @@ public sealed class UnifiedMod : IMod
     }
 
     private static bool TooltipDelayElapsed(long since) =>
-        Stopwatch.GetElapsedTime(since).TotalMilliseconds >= 500;
+        Stopwatch.GetElapsedTime(since).TotalMilliseconds >= 400;
 
     public void Initialize(ModContext context)
     {
@@ -101,8 +110,14 @@ public sealed class UnifiedMod : IMod
         ItemBackgroundPreview.Install(context);
         ContainerHighlights.Install(context, options);
         CharacterNameReveal.Install(context, options);
-        if (options.CursorTooltips) context.Harmony.Patch(HarmonyLib.AccessTools.Method(typeof(IMod).Assembly.GetType("Meitou.Game.Ui.TooltipRuntime"),"PlaceTooltip"),
-            prefix:new HarmonyLib.HarmonyMethod(typeof(UnifiedMod),nameof(FollowPointer)));
+        if (options.CursorTooltips)
+        {
+            context.Harmony.Patch(AccessTools.Method(tooltipRuntime, "PlaceTooltip"),
+                prefix: new HarmonyMethod(typeof(UnifiedMod), nameof(FollowPointer)));
+            var tooltipLayout = typeof(IMod).Assembly.GetType("Meitou.Game.Ui.UiTooltips", true);
+            context.Harmony.Patch(AccessTools.Method(tooltipLayout, "Place"),
+                postfix: new HarmonyMethod(typeof(UnifiedMod), nameof(PlaceFloatingTooltip)));
+        }
         new StatsMod().Install(context, () => options.Hover && options.ShowOutline,
             options.Hover, options.Examine, options.RacialXp, publishInventoryReadouts: options.Avatar);
         HudTabs.HudTabsMod.InstallClock(context);
