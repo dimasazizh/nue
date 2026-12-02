@@ -17,8 +17,8 @@ jobs:
     timeout-minutes: 15
     env:
       # Compile against the oldest supported client so newer APIs cannot become required accidentally.
-      MEITOU_VERSION: '0.24.0'
-      MEITOU_SHA256: '654a8a35d0b506f3974a4bff71a8974ba4c621edd6003c9a94d5ff3747a8f9c6'
+      MEITOU_VERSION: '0.25.0'
+      MEITOU_SHA256: 'b6654cb7f68802f49519942f003c26f51cbd66a813dd3af39e76ee4fcfdccadd'
     steps:
       - uses: actions/checkout@v7
         with:

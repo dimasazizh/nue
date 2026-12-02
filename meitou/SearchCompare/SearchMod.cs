@@ -254,9 +254,34 @@ public sealed partial class SearchMod : IMod
         bool shared=(id is "inventory" or "bag" or "loot" or "loot-bag") && screens.IsOpen(source) && screens.Layout(source).Find("NuePreviewArea")!=null;
         if(kind=="trader") VendorSearch(controls,screens,id,r);
         else if(!shared) Bar(controls,id,new(r.X+6,r.Y+4,Math.Min(160,r.Width*.35f),24));
-        if(shared && id==source && screens.Focus?.Widget!=Prefix+source && Query(source).Length==0 &&
-            controls.Find(c=>c.Name==Prefix+source) is {} field)
-            controls.Add(new("NueSearchHint","TextBox",field.Bounds,NueText.Get("Search items"),"","",true,field.Properties,default,Pickable:false));
+        if (shared && id == source)
+            ArrangeInventorySearch(controls, source, screens.Focus?.Widget == Prefix + source);
         return Query(shared ? source : id);
+    }
+
+    static void ArrangeInventorySearch(List<UiControl> controls, string source, bool focused)
+    {
+        int fieldIndex = controls.FindIndex(c => c.Name == Prefix + source);
+        int clearIndex = controls.FindIndex(c => c.Name == "NueClear");
+        if (fieldIndex < 0 || clearIndex < 0) return;
+        var field = controls[fieldIndex];
+        var button = controls[clearIndex];
+        const float buttonWidth = 31, buttonHeight = 32, inset = 2;
+        var area = field.Bounds;
+        float right = button.Bounds.X + button.Bounds.Width;
+        float height = Math.Max(area.Height, buttonHeight + 2 * inset);
+        var background = new UiRect(area.X, area.Y, right - area.X, height);
+        var clear = new UiRect(right - inset - buttonWidth, area.Y + (height - buttonHeight) / 2,
+            buttonWidth, buttonHeight);
+        var text = new UiRect(area.X, area.Y, clear.X - inset - area.X, height);
+        if (text.Width <= 0) return;
+
+        controls[fieldIndex] = field with { Bounds = text, Skin = "", Clip = text.Intersect(field.Clip ?? background) };
+        controls[clearIndex] = button with { Bounds = clear, Clip = background };
+        controls.Insert(fieldIndex, new("NueSearchFrame", "Widget", background, "", "", field.Skin,
+            true, new Dictionary<string, string>(), field.Background, Pickable: false, Clip: background));
+        if (!focused && Query(source).Length == 0)
+            controls.Add(new("NueSearchHint", "TextBox", text, NueText.Get("Search items"), "", "", true,
+                field.Properties, default, Pickable: false, Clip: text));
     }
 }

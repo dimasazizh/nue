@@ -802,7 +802,7 @@
       <State name="normal" offset="33 33 122 42"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="5 5 176 1" align="HStretch Top">
-      <State name="normal" offset="5 4 176 2"/>
+      <State name="normal" offset="5 5 176 2"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="5 97 176 1" align="HStretch Bottom">
       <State name="normal" offset="5 97 176 2"/>
@@ -871,6 +871,9 @@
     <BasisSkin type="SubSkin" offset="18 8 116 24" align="Stretch">
       <State name="normal" offset="18 8 116 24"/>
     </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 6 138 1" align="HStretch Top">
+      <State name="normal" offset="6 6 138 2"/>
+    </BasisSkin>
     <BasisSkin type="SimpleText" offset="13 7 126 26" align="Stretch">
       <State name="normal" colour="0.956863 0.913725 0.835294" shift="0"/>
     </BasisSkin>
@@ -902,6 +905,9 @@
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="8 8 126 11" align="Stretch">
       <State name="normal" offset="8 8 126 11"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 0 142 1" align="HStretch Top">
+      <State name="normal" offset="0 0 142 2"/>
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="Kenshi_SmallArrowUpSkin" size="17 12" texture="nue_small_arrow_up.png">
@@ -1401,6 +1407,9 @@
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="11 6 119 20" align="Stretch">
       <State name="normal" offset="11 6 119 20"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="2 2 138 1" align="HStretch Top">
+      <State name="normal" offset="2 2 138 2"/>
     </BasisSkin>
     <BasisSkin type="SimpleText" offset="6 2 128 28" align="Stretch">
       <State name="normal" colour="0.956863 0.913725 0.835294" shift="0"/>
