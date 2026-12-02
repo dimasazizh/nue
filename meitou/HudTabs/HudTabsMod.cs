@@ -53,7 +53,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
     internal static void InstallReadouts(ModContext context)
     {
         context.Harmony.Patch(AccessTools.Method(Player, "ArrangeHud"),
-            postfix: new HarmonyMethod(typeof(HudTabsMod), nameof(Clock)));
+            postfix: new HarmonyMethod(typeof(HudTabsMod), nameof(ArrangeReadouts)));
         context.Harmony.Patch(AccessTools.Method(Player, "ModButtonDown"),
             postfix: new HarmonyMethod(typeof(HudTabsMod), nameof(ReverseReadout)));
     }
@@ -74,12 +74,28 @@ public sealed class HudTabsMod : IMod, IUiExtension
         __result = true;
     }
 
-    static void Clock(object __instance, List<UiControl> __result, UiBindings b)
+    static void ArrangeReadouts(object __instance, List<UiControl> __result, UiBindings b)
     {
-        int index = __result.FindIndex(c => c.Name == "TimeText");
+        const string prefix = "NUE_Art_";
+        for (int i = 0; i < __result.Count; i++)
+        {
+            var icon = __result[i];
+            if (!icon.Name.StartsWith(prefix + "Orders", StringComparison.Ordinal) ||
+                __result.Find(c => c.Name == icon.Name[prefix.Length..]) is not { } button) continue;
+            var bounds = button.Bounds;
+            float side = Math.Min(bounds.Width, bounds.Height) * .78f;
+            __result[i] = icon with { Bounds = new UiRect(bounds.X + (bounds.Width - side) / 2,
+                bounds.Y + (bounds.Height - side) / 2, side, side) };
+        }
+        Clock(__instance, __result, b);
+    }
+
+    static void Clock(object player, List<UiControl> controls, UiBindings b)
+    {
+        int index = controls.FindIndex(c => c.Name == "TimeText");
         if (index < 0) return;
-        var clock = __result[index];
-        float baseSize = (float)StandardPixels.GetValue(__instance)!;
+        var clock = controls[index];
+        float baseSize = (float)StandardPixels.GetValue(player)!;
         float fontSize = baseSize * 1.65f;
         var face = new Dictionary<string, string>(clock.Properties)
         {
@@ -89,7 +105,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
             ["tooltip_type"] = "0",
             ["tooltip_text"] = b.Text.TryGetValue("DayText", out var day) ? day : ""
         };
-        __result[index] = clock with { Properties = face, Pickable = true };
+        controls[index] = clock with { Properties = face, Pickable = true };
         if (clock.Caption.Length >= 2 && int.TryParse(clock.Caption.AsSpan(0, 2), NumberStyles.None,
             CultureInfo.InvariantCulture, out int hour))
         {
@@ -104,15 +120,15 @@ public sealed class HudTabsMod : IMod, IUiExtension
             };
             var row = clock.Bounds;
             float size = Math.Min(baseSize * 2.025f, row.Width * .27f);
-            float squadLeft = __result.Find(c => c.Name == "SquadPanel")?.Bounds.X ?? row.X;
+            float squadLeft = controls.Find(c => c.Name == "SquadPanel")?.Bounds.X ?? row.X;
             float iconX = Math.Clamp(squadLeft, row.X, row.X + row.Width * .2f);
             float margin = iconX - row.X + size + baseSize * .25f;
             var text = row with { X = row.X + margin, Width = Math.Max(1, row.Width - margin - baseSize * .65f) };
-            __result[index] = __result[index] with { Bounds = text, Clip = text };
-            AddIcon(__result, "NueClockPhase", new(iconX, row.Y + (row.Height - size) / 2, size, size),
+            controls[index] = controls[index] with { Bounds = text, Clip = text };
+            AddIcon(controls, "NueClockPhase", new(iconX, row.Y + (row.Height - size) / 2, size, size),
                 "clock_" + phase);
         }
-        __result.RemoveAll(c => c.Name is "MoneyLabelText" or "MoneyAmountText" or "DayText");
+        controls.RemoveAll(c => c.Name is "MoneyLabelText" or "MoneyAmountText" or "DayText");
     }
 
     public void Register(UiRegistration registration)

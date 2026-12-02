@@ -45,8 +45,9 @@ internal static class BuildMenuLayout
 
     private sealed class MenuState
     {
-        public bool Open, ShowCommands;
-        public int CategoryPage, BuildingPage;
+        public bool Open, ShowCommands, Expanded;
+        public int CategoryPage, BuildingPage, CategoryPages, BuildingPages;
+        public UiRect CategoriesBounds, BuildingsBounds;
         public string? Category;
         public object? Filter;
         public string[] Tabs = [];
@@ -60,6 +61,7 @@ internal static class BuildMenuLayout
 
     internal static void Install(ModContext context)
     {
+        BuildMenuIcons.Load(context.Folder);
         var game = typeof(IMod).Assembly;
         var build = game.GetType("Meitou.Game.Building.BuildMode", true)!;
         owner = AccessTools.Field(build, "<player>P");
@@ -114,10 +116,27 @@ internal static class BuildMenuLayout
             postfix: new HarmonyMethod(prefix, nameof(OnBuildModeChanged)));
         context.Harmony.Patch(AccessTools.Method(player, "UiKey"),
             prefix: new HarmonyMethod(prefix, nameof(HandleEscape)));
+        context.Harmony.Patch(AccessTools.Method(player, "UiScroll"),
+            prefix: new HarmonyMethod(prefix, nameof(ScrollMenus)));
         context.Harmony.Patch(AccessTools.Method(player, "ArrangeHud"),
             postfix: new HarmonyMethod(prefix, nameof(MoveMainHud)));
         context.Harmony.Patch(AccessTools.Method(player, "AddFrameControls"),
             postfix: new HarmonyMethod(prefix, nameof(DrawFrame)));
+    }
+
+    private static bool ScrollMenus(object __instance, Vector2 p, float steps, ref bool __result)
+    {
+        if (steps == 0 || playerBuild.Invoke(__instance, null) is not {} build ||
+            active.GetValue(build) is not true || !Menus.TryGetValue(build, out var state)) return true;
+        int step = steps > 0 ? -1 : 1;
+        if (state.BuildingPages > 0 && state.BuildingsBounds.Contains(p.X, p.Y))
+            state.BuildingPage = Math.Clamp(state.BuildingPage + step, 0, state.BuildingPages - 1);
+        else if (state.CategoryPages > 0 && state.CategoriesBounds.Contains(p.X, p.Y))
+            state.CategoryPage = Math.Clamp(state.CategoryPage + step, 0, state.CategoryPages - 1);
+        else return true;
+        RefreshLayout(build);
+        __result = true;
+        return false;
     }
 
     private static bool HandleEscape(object __instance, Key key, ref bool __result)
@@ -135,6 +154,7 @@ internal static class BuildMenuLayout
             if (searching) clearSearch?.Invoke(bar, null);
             state.Filter = SearchFilter(build);
             state.Open = false;
+            state.Expanded = false;
             state.BuildingPage = 0;
             ClearSelection(build);
         }
@@ -190,11 +210,19 @@ internal static class BuildMenuLayout
         else if (action == "categories-next") state.CategoryPage++;
         else if (action == "buildings-prev") state.BuildingPage--;
         else if (action == "buildings-next") state.BuildingPage++;
+        else if (action == "expand")
+        {
+            state.Expanded = !state.Expanded;
+            state.Open = true;
+            state.BuildingPage = 0;
+            if (state.Category is null && state.Tabs.FirstOrDefault() is {} firstCategory)
+                nativeAction.Invoke(__instance, [e with { Widget = "CategoriesList", Action = "select", Text = firstCategory }]);
+        }
         else if (action == "commands") state.ShowCommands = !state.ShowCommands;
         else if (TryIndex(action, "category:", state.Tabs.Length, out int categoryIndex))
         {
             string selected = state.Tabs[categoryIndex];
-            state.Open = !state.Open || state.Category != selected;
+            state.Open = state.Expanded || !state.Open || state.Category != selected;
             if (state.Category != selected)
             {
                 state.Category = selected;
@@ -208,7 +236,7 @@ internal static class BuildMenuLayout
             var row = state.Rows[rowIndex];
             nativeAction.Invoke(__instance, [e with { Widget = "BuildingsList", Action = "select", Value = row.Group }]);
             member.SetValue(__instance, row.Building);
-            state.Open = false;
+            state.Open = state.Expanded;
         }
         RefreshLayout(__instance);
         return false;
@@ -280,10 +308,12 @@ internal static class BuildMenuLayout
             available = viewportWidth - 2 * pad;
         }
         else if (dock.Width <= 0) available = viewportWidth - 2 * pad;
-        float browserWidth = Math.Min(panel.Width, available);
+        float toggleWidth = 34 * scale;
+        float floorWidth = controls.Find(c => c.Skin == "Kenshi_FloorPanelSkin")?.Bounds.Width ?? 0;
+        float browserWidth = Math.Min(panel.Width, Math.Min(available, viewportWidth - 2 * (floorWidth + toggleWidth + 3 * pad)));
         if (browserWidth <= 0) return;
         float browserX = (viewportWidth - browserWidth) / 2;
-        MoveFloor(controls, browserX, bottom, pad);
+        MoveFloor(controls, browserX - toggleWidth - pad, bottom, pad);
         var strip = new UiRect(browserX, browserBottom - tabHeight - searchHeight - (searchHeight > 0 ? pad : 0),
             browserWidth, tabHeight);
         if (searchPanel is not null)
@@ -293,11 +323,15 @@ internal static class BuildMenuLayout
             foreach (var control in searchControls) controls.Add(Move(control, source, target));
         }
         Panel(controls, "categories", strip);
+        Button(controls, "expand", new(strip.X - pad - toggleWidth, strip.Y, toggleWidth, strip.Height),
+            state.Expanded ? "»«" : "«»", state.Expanded);
         int tabCapacity = Math.Max(1, (int)((strip.Width - 2 * pad) / (95 * scale)));
         bool paged = tabs.Count > tabCapacity;
         float arrow = paged ? 26 * scale : 0;
         if (paged) tabCapacity = Math.Max(1, (int)((strip.Width - 2 * (pad + arrow)) / (95 * scale)));
         int tabPages = Pages(tabs.Count, tabCapacity);
+        state.CategoriesBounds = strip;
+        state.CategoryPages = tabPages;
         state.CategoryPage = Math.Clamp(state.CategoryPage, 0, tabPages - 1);
         int selectedIndex = Array.IndexOf(state.Tabs, active);
         if (filterChanged && state.Open && !string.IsNullOrWhiteSpace(query) && selectedIndex >= 0 &&
@@ -316,10 +350,9 @@ internal static class BuildMenuLayout
             bool selected = state.Open && category == active;
             if (selected) selectedTab = bounds;
             Button(controls, "category:" + index, bounds, "", selected);
-            var group = Groups(__instance, category).FirstOrDefault();
-            if (group?.Default is {} representative)
-                Icon(controls, __instance, representative, "tab-icon:" + index,
-                    new(bounds.X + (bounds.Width - 28 * scale) / 2, bounds.Y + scale, 28 * scale, 28 * scale));
+            Image(controls, "tab-icon:" + index,
+                new(bounds.X + (bounds.Width - 28 * scale) / 2, bounds.Y + scale, 28 * scale, 28 * scale),
+                BuildMenuIcons.Properties(category));
             Text(controls, "tab-text:" + index, new(bounds.X + 2 * scale, bounds.Y + 29 * scale,
                 bounds.Width - 4 * scale, bounds.Height - 29 * scale),
                 (shownCategory.Invoke(__instance, [category]) as string ?? category).ToUpper(CultureInfo.CurrentCulture),
@@ -334,35 +367,46 @@ internal static class BuildMenuLayout
         }
 
         state.Rows = [];
-        if (selectedTab is {} anchor && active is not null)
+        state.BuildingPages = 0;
+        if (state.Open && active is not null)
         {
             var groups = Groups(__instance, active);
             state.Rows = groups.SelectMany((group, index) =>
                 SearchMembers(__instance, group, active, filter, query).Select(building => new Row(index, building))).ToArray();
             float rowHeight = 34 * scale;
             float listSpace = Math.Min(bottom * .45f, strip.Y) - 3 * pad - 25 * scale;
-            int pageSize = Math.Clamp((int)(listSpace / rowHeight), 1, 8);
+            int rowCapacity = Math.Clamp((int)(listSpace / rowHeight), 1, 8);
+            int columns = state.Expanded
+                ? Math.Clamp((int)((viewportWidth - 2 * pad) / (320 * scale)), 2, Math.Max(2, Pages(state.Rows.Length, rowCapacity)))
+                : 2;
+            int pageSize = rowCapacity * columns;
             int pages = Pages(state.Rows.Length, pageSize);
             state.BuildingPage = Math.Clamp(state.BuildingPage, 0, pages - 1);
             int first = state.BuildingPage * pageSize;
             int visible = Math.Min(pageSize, state.Rows.Length - first);
-            float listWidth = Math.Min(viewportWidth - 2 * pad, 410 * scale);
-            float listHeight = (Math.Max(1, visible) * rowHeight) + 2 * pad + (pages > 1 ? 25 * scale : 0);
-            float listX = Math.Clamp(anchor.X + (anchor.Width - listWidth) / 2, pad, viewportWidth - pad - listWidth);
+            float listWidth = Math.Min(viewportWidth - 2 * pad, 410 * scale * columns);
+            float listHeight = Pages(visible, columns) * rowHeight + 2 * pad + (pages > 1 ? 25 * scale : 0);
+            float center = selectedTab is {} anchor && !state.Expanded ? anchor.X + anchor.Width / 2 : viewportWidth / 2;
+            float listX = Math.Clamp(center - listWidth / 2, pad, viewportWidth - pad - listWidth);
             var list = new UiRect(listX, strip.Y - pad - listHeight, listWidth, listHeight);
+            state.BuildingsBounds = list;
+            state.BuildingPages = pages;
             Panel(controls, "buildings", list);
+            float columnWidth = (list.Width - pad * (columns + 1)) / columns;
             var current = currentBuilding.Invoke(__instance, null) as BuildingBuildData;
             for (int i = 0; i < visible; i++)
             {
                 int rowIndex = first + i;
                 var building = state.Rows[rowIndex].Building;
-                var bounds = new UiRect(list.X + pad, list.Y + pad + i * rowHeight, list.Width - 2 * pad, rowHeight - scale);
+                var bounds = new UiRect(list.X + pad + (i % columns) * (columnWidth + pad),
+                    list.Y + pad + (i / columns) * rowHeight, columnWidth, rowHeight - scale);
                 bool selected = current?.Id == building.Id;
                 Button(controls, "building:" + rowIndex, bounds, "", selected);
-                Icon(controls, __instance, building, "row-icon:" + rowIndex,
-                    new(bounds.X + pad, bounds.Y + scale, bounds.Height - 2 * scale, bounds.Height - 2 * scale));
+                Image(controls, "row-icon:" + rowIndex,
+                    new(bounds.X + pad, bounds.Y + scale, bounds.Height - 2 * scale, bounds.Height - 2 * scale),
+                    BuildMenuIcons.Properties(active, building.Name));
                 Text(controls, "row-text:" + rowIndex, new(bounds.X + rowHeight + pad, bounds.Y,
-                    bounds.Width - rowHeight - 2 * pad, bounds.Height), Name(building), Left, selected ? Gold : null);
+                    Math.Max(1, bounds.Width - rowHeight - 2 * pad), bounds.Height), Name(building), Left, selected ? Gold : null);
             }
             if (visible == 0)
                 Text(controls, "empty", new(list.X + pad, list.Y + pad, list.Width - 2 * pad, rowHeight),
