@@ -13,10 +13,13 @@ public sealed partial class AvatarMod
     private static readonly Type HudPanels = GameType("Ui.HudPanels");
     private static readonly System.Reflection.MethodInfo HudStatsLines = AccessTools.Method(HudPanels, "StatsLines"),
         HudExtendedLines = AccessTools.Method(HudPanels, "ExtendedLines"),
-        HudHealthWord = AccessTools.Method(HudPanels, "HealthWord", [typeof(CharacterSnapshot)]),
         AddHudLines = AccessTools.Method(Player, "AddLines"),
         StatLabelColour = AccessTools.PropertyGetter(Player, "StatLabelColour"),
         SpeedUnit = AccessTools.PropertyGetter(Player, "SpeedUnit");
+    private static readonly System.Reflection.MethodInfo? HudHealthWordWithFixDying =
+        AccessTools.Method(HudPanels, "HealthWord", [typeof(CharacterSnapshot), typeof(bool)]);
+    private static readonly System.Reflection.MethodInfo? HudHealthWord =
+        HudHealthWordWithFixDying ?? AccessTools.Method(HudPanels, "HealthWord", [typeof(CharacterSnapshot)]);
     private static readonly System.Reflection.FieldInfo WorldSessionField = AccessTools.Field(Player, "Session");
     private static readonly System.Reflection.FieldInfo HudUiResources = AccessTools.Field(Player, "UiResources");
     private static readonly Dictionary<string, string> ReadoutFace = new()
@@ -64,7 +67,9 @@ public sealed partial class AvatarMod
             ToggleVitals, "", true, headingFace, default, TextColour: new(1, .83f, .55f, 1),
             Pickable: true, Clip: title));
         if (owner.Hud is not {} hud) return;
-        if (owner.Body.HasValue && HudHealthWord.Invoke(null, [owner]) is ValueTuple<string, string, string> statusWord)
+        if (owner.Body.HasValue &&
+            HudHealthWord?.Invoke(null, HudHealthWordWithFixDying is null ? [owner] : [owner, false])
+                is ValueTuple<string, string, string> statusWord)
         {
             var statusBounds = heading with { X = heading.X + title.Width, Width = heading.Width - title.Width };
             var statusFace = new Dictionary<string, string>(ReadoutValueFace) { ["FontPixels"] = headingFace["FontPixels"] };
