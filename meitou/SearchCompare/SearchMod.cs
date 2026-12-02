@@ -177,7 +177,7 @@ public sealed partial class SearchMod : IMod
         float side = Math.Min(clearWidth, field.Height);
         var clear = new UiRect(clearX + (clearWidth - side) / 2, field.Y + (field.Height - side) / 2, side, side);
         controls.Add(new(key is null ? "NueClear" : "NueClear." + key,"Button",clear,"",ClearAction,"Kenshi_CloseButtonSkin",true,
-            [],default,Pickable:true,Clip:window));
+            new Dictionary<string,string>(),default,Pickable:true,Clip:window));
     }
 
     static void Inventory(object __instance,string id,List<UiControl> controls)
