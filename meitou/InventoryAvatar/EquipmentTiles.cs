@@ -53,13 +53,15 @@ public sealed partial class AvatarMod
             if(at<0 || controls.Find(c=>c.Name=="NueTile-"+section) is not {} region) continue;
             var native=controls[at];
             var box=region.Bounds;
+            bool weapon=section is "back" or "hip";
             float side=Math.Min(box.Width,box.Height);
-            var tile=new UiRect(box.X+(box.Width-side)/2,box.Y,side,side);
+            var tile=weapon ? box : new UiRect(box.X+(box.Width-side)/2,box.Y,side,side);
             float label=controls.Find(c=>c.Name==caption)?.Bounds.Height ?? side*.2f;
-            var props=new Dictionary<string,string>(native.Properties){["TileSize"]=FormattableString.Invariant($"{side} {side}"),["NueEquipmentTile"]="1"};
+            float rackButtonWidth = Math.Min(tile.Width / 4, label * 1.4f);
+            float rackButtonHeight = Math.Min(tile.Height, label);
+            var props=new Dictionary<string,string>(native.Properties){["TileSize"]=FormattableString.Invariant($"{tile.Width} {tile.Height}"),["NueEquipmentTile"]="1"};
             controls[at]=native with {Bounds=tile,Clip=root,Properties=props};
             var items=inventory.Items.Where(item=>item.Section==section).ToArray();
-            bool weapon=section is "back" or "hip";
             var capacity=InventoryCommands.SectionSize(section);
             var rack=new UiRect(tile.X-capacity.Width*cell.X-6,tile.Y,capacity.Width*cell.X,capacity.Height*cell.Y);
             bool opened=weapon && active.openRack==section;
@@ -71,24 +73,27 @@ public sealed partial class AvatarMod
                 var parts=controls.Where(c=>c.Name==name || c.Name.StartsWith(name+"-",StringComparison.Ordinal)).ToList();
                 if(parts.Count==0) continue; // Already lifted.
                 foreach(var part in parts) controls.Remove(part);
-                if(first) PlaceItem(controls,parts,name,tile,item,weapon,section == "head");
+                if(first) PlaceItem(controls,parts,name,tile,item,section == "head", weapon ? rackButtonWidth : 0);
                 if(opened) PlaceItem(controls,parts,name,new(rack.X+item.X*cell.X,rack.Y+item.Y*cell.Y,item.Width*cell.X,item.Height*cell.Y),item);
                 first=false;
             }
             if(weapon)
-                controls.Add(new("NueRack"+section,"Button",new(tile.X+side-label*1.4f,tile.Y,label*1.4f,label),
+                controls.Add(new("NueRack"+section,"Button",new(tile.X+tile.Width-rackButtonWidth,tile.Y,rackButtonWidth,rackButtonHeight),
                     opened?"−":items.Length>1?items.Length.ToString():"+","nue-rack:"+section,"Kenshi_Button1",true,
                     new Dictionary<string,string>(),default,Pickable:true,Clip:root));
         }
     }
 
-    private static void PlaceItem(List<UiControl> output,List<UiControl> parts,string name,UiRect target,InventoryItemView item,bool diagonal=false, bool centreHelmet=false)
+    private static void PlaceItem(List<UiControl> output,List<UiControl> parts,string name,UiRect target,InventoryItemView item,
+        bool centreHelmet=false, float weaponButtonWidth=0)
     {
-        float scale=Math.Min(target.Width/item.Width,target.Height/item.Height);
-        if (diagonal)
-            scale = MathF.Sqrt(2) * Math.Min(target.Width,target.Height) / (item.Width + item.Height);
+        bool turn = weaponButtonWidth > 0 && item.Height > item.Width;
+        float inset = weaponButtonWidth > 0 ? target.Height * .08f : 0;
+        float width = target.Width - weaponButtonWidth - 2 * inset;
+        float height = target.Height - 2 * inset;
+        float scale = Math.Min(width / (turn ? item.Height : item.Width), height / (turn ? item.Width : item.Height));
         float w=item.Width*scale,h=item.Height*scale;
-        var icon=new UiRect(target.X+(target.Width-w)/2,target.Y+(target.Height-h)/2,w,h);
+        var icon=new UiRect(target.X+inset+(width-w)/2,target.Y+inset+(height-h)/2,w,h);
         foreach(var part in parts)
         {
             var bounds=target;
@@ -103,8 +108,8 @@ public sealed partial class AvatarMod
                 var original=parts.First(c=>c.Name==name).Bounds;
                 bounds=new(target.X,target.Y+target.Height-3,target.Width*part.Bounds.Width/original.Width,3);
             }
-            var properties = diagonal && part.Name == name+"-icon"
-                ? new Dictionary<string,string>(part.Properties) { ["ImageAngle"] = (-MathF.PI/4).ToString(System.Globalization.CultureInfo.InvariantCulture) }
+            var properties = turn && part.Name == name+"-icon"
+                ? new Dictionary<string,string>(part.Properties) { ["ImageAngle"] = (-MathF.PI/2).ToString(System.Globalization.CultureInfo.InvariantCulture) }
                 : part.Properties;
             output.Add(part with {Bounds=bounds,Clip=target,Properties=properties});
         }
