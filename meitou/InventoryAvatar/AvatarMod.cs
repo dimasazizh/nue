@@ -422,8 +422,20 @@ public sealed partial class AvatarMod : IMod
         int index = controls.FindIndex(c => c.Name == "main");
         if (index < 0 || grid.Width <= 0 || grid.Height <= 0) return;
         var slot = controls[index];
+        var pocket = anchor.Bounds;
+        if (controls.Find(c => c.Name == "NueTile-belt") is { } belt)
+        {
+            float left = SquareEquipmentTile(belt.Bounds).X;
+            pocket = pocket with { X = left, Width = pocket.X + pocket.Width - left };
+            int headingIndex = controls.FindIndex(c => c.Name == "InventoryMainTitle");
+            if (headingIndex >= 0)
+            {
+                var heading = controls[headingIndex];
+                controls[headingIndex] = heading with { Bounds = heading.Bounds with { X = left } };
+            }
+        }
         float side = Math.Min(slot.Bounds.Width / grid.Width,
-            Math.Min(anchor.Bounds.Width / grid.Width, anchor.Bounds.Height / grid.Height));
+            Math.Min(pocket.Width / grid.Width, pocket.Height / grid.Height));
         string bag = anchor.Properties.GetValueOrDefault("NueBagScreen", "bag");
         if (grid.BagWidth > 0 && grid.BagHeight > 0 &&
             controls.Find(c => c.Name == "NueBagArea") is {} area)
@@ -435,8 +447,8 @@ public sealed partial class AvatarMod : IMod
         var view = bag == "loot-bag" ? other : own;
         view.inventoryCell = side;
         view.inventoryTitleHeight = controls.Find(c => c.Skin == "Kenshi_GenericWindowHeaderSkin")?.Bounds.Height ?? 0;
-        controls[index] = WithCells(slot with { Bounds = anchor.Bounds with {
-            Width = side * grid.Width, Height = side * grid.Height }, Clip = anchor.Bounds }, grid.Width, grid.Height);
+        controls[index] = WithCells(slot with { Bounds = pocket with {
+            Width = side * grid.Width, Height = side * grid.Height }, Clip = pocket }, grid.Width, grid.Height);
         int arrangeIndex = controls.FindIndex(c => c.Name == "ArrangeButton");
         int inspectorIndex = controls.FindIndex(c => c.Name == "OpenBagButton");
         if (inspectorIndex >= 0)

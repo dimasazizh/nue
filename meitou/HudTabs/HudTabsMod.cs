@@ -98,6 +98,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
         {
             "meitou:runspeed.1" when target.Name == "SpeedArrowRight" => "runspeed.-1",
             "meitou:floor-up" when target.Name == "FloorArrowUp" => "floor-down",
+            "FloorArrowUp" when target.Name == "FloorArrowUp" => "floor-down",
             _ => null
         };
         if (action is null) return;
@@ -107,6 +108,18 @@ public sealed class HudTabsMod : IMod, IUiExtension
 
     static void ArrangeReadouts(object __instance, List<UiControl> __result, UiBindings b)
     {
+        int squadIndex = __result.FindIndex(c => c.Name == "NueSquadBackground");
+        if (squadIndex >= 0 && __result.Find(c => c.Name == "FloorArrowUp") is { } floor &&
+            __result.Find(c => c.Name == "OrdersRangedButton") is { } orders)
+        {
+            var panel = __result[squadIndex];
+            // The textbox texture has five transparent pixels on each side.
+            float inset = MathF.Floor(5 * b.TemplateScale);
+            float left = floor.Bounds.X - inset;
+            float right = orders.Bounds.X + orders.Bounds.Width + inset;
+            if (right > left)
+                __result[squadIndex] = panel with { Bounds = panel.Bounds with { X = left, Width = right - left } };
+        }
         const string prefix = "NUE_Art_";
         for (int i = 0; i < __result.Count; i++)
         {

@@ -471,15 +471,23 @@ internal static class BuildMenuLayout
         var toggle = new UiRect(target.X - toggleWidth - pad, target.Y, toggleWidth, target.Height);
         float dockTop = target.Y;
         float commandBottom = Math.Min(dockTop, target.Y - (queue is null ? 0 : 20));
+        float commandWidth = Math.Min(width - 2 * pad, Math.Max(command?.Bounds.Width ?? 0, width - pad - dockLeft));
         var commandsTarget = command is null ? default :
-            new UiRect(width - pad - command.Bounds.Width, commandBottom - pad - command.Bounds.Height,
-                command.Bounds.Width, command.Bounds.Height);
+            new UiRect(width - pad - commandWidth, commandBottom - pad - command.Bounds.Height,
+                commandWidth, command.Bounds.Height);
         for (int i = controls.Count - 1; i >= 0; i--)
         {
             var control = controls[i];
             if (command is not null && Inside(control.Bounds, command.Bounds))
             {
-                if (showCommands) controls[i] = Move(control, command.Bounds, commandsTarget);
+                if (showCommands)
+                {
+                    var moved = Move(control, command.Bounds, commandsTarget);
+                    controls[i] = control.Name == "CommandsTextBox" || control.Name.StartsWith("CommandsTextBox.", StringComparison.Ordinal)
+                        ? moved with { Caption = moved.Caption.Replace("#140806", "#E7DCC9", StringComparison.OrdinalIgnoreCase),
+                            TextColour = new(.906f, .863f, .788f, 1) }
+                        : moved;
+                }
                 else controls.RemoveAt(i);
             }
             else if (ReferenceEquals(control, queue) || Inside(control.Bounds, source))
@@ -499,8 +507,13 @@ internal static class BuildMenuLayout
         for (int i = 0; i < controls.Count; i++)
         {
             var control = controls[i];
-            if (ReferenceEquals(control, floor) || control.Name is "FloorText" or "FloorArrowUp" or "FloorArrowDown")
-                controls[i] = Move(control, source, target);
+            if (ReferenceEquals(control, floor))
+                controls[i] = Move(control, source, target) with
+                    { Name = "FloorArrowUp", Type = "Button", Action = "FloorArrowUp", Pickable = true };
+            else if (control.Name is "FloorArrowUp" or "FloorArrowDown")
+                controls[i] = Move(control, source, target) with { Name = Prefix + control.Name, Action = "", Pickable = false };
+            else if (control.Name == "FloorText")
+                controls[i] = Move(control, source, target) with { Action = "", Pickable = false };
         }
     }
 

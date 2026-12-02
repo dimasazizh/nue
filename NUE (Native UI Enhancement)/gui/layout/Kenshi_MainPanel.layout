@@ -9,7 +9,7 @@
       <Widget type="Widget" skin="NUE_PanelBackground" position_real="0 0 1 1" name="NUE_RightHudBackdrop" align="Stretch">
         <Property key="NeedMouse" value="false"/>
       </Widget>
-      <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.03550632232 0.29830811838 0.804922622015 0.536198923873" align="Stretch">
+      <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.03550632232 0.29830811838 0.804922622015 0.536198923873" align="Stretch" name="NueSquadBackground">
         <Property key="NeedMouse" value="false"/>
         <Property key="InheritsPick" value="true"/>
         <Widget type="TabControl" skin="NUE_SquadTabClearance" position_real="0 0.048643179401 0.9955 0.951356820599" name="SquadPanel">
