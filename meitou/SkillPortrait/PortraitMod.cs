@@ -28,8 +28,8 @@ public sealed class PortraitMod : IMod
             postfix: new HarmonyMethod(typeof(PortraitMod), nameof(AddPortrait)));
     }
 
-    private static readonly UiRect Heading = new(.008f, .341f, .25f, .036f);
-    private static readonly UiRect Frame = new(.008f, .380f, .25f, .162f);
+    private static readonly UiRect Heading = new(.008f, .341f, .26f, .036f);
+    private static readonly UiRect Frame = new(.008f, .380f, .26f, .162f);
 
     private static void ReserveSpace(MyGuiLayout layout, UiBindings bindings)
     {
@@ -55,7 +55,7 @@ public sealed class PortraitMod : IMod
 
         bindings.RelativePositions[heading] = Heading;
         bindings.RelativePositions[parent] = Frame;
-        bindings.RelativePositions[panel] = new(.04f, .04f, .92f, .95f);
+        bindings.RelativePositions[panel] = new(.065f, .09f, .87f, .84f);
     }
 
     private static void AddPortrait(object __instance, List<UiControl> controls)
@@ -73,12 +73,13 @@ public sealed class PortraitMod : IMod
         {
             if (members[cell].Id != selected[0].Id) continue;
             var bounds = heading.Bounds;
+            var frame = controls.Find(c => c.Name == "NueAttributesFrame")?.Bounds ?? bounds;
             // Keep the face square and trim the vertical edges evenly to the available slot.
             float gap = Math.Max(1, MathF.Round(bounds.Height * .15f));
             float top = client.Y + gap;
             float height = bounds.Y - gap - top;
-            if (height <= 0 || bounds.Width <= 0) return;
-            var slot = new UiRect(bounds.X, top, bounds.Width, height);
+            if (height <= 0 || frame.Width <= 0) return;
+            var slot = new UiRect(frame.X, top, frame.Width, height);
             var image = new UiRect(slot.X, top + (height - slot.Width) / 2, slot.Width, slot.Width);
             var properties = new Dictionary<string, string>
             {

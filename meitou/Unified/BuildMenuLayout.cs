@@ -320,7 +320,12 @@ internal static class BuildMenuLayout
         {
             var source = searchPanel.Bounds;
             var target = new UiRect(browserX, browserBottom - searchHeight, browserWidth, searchHeight);
-            foreach (var control in searchControls) controls.Add(Move(control, source, target));
+            foreach (var control in searchControls)
+            {
+                var moved = Move(control, source, target);
+                controls.Add(control.Name == "build-search-frame"
+                    ? moved with { Skin = "Kenshi_GenericTextBoxBorderlessSkin" } : moved);
+            }
         }
         Panel(controls, "categories", strip);
         Button(controls, "expand", new(strip.X - pad - toggleWidth, strip.Y, toggleWidth, strip.Height),

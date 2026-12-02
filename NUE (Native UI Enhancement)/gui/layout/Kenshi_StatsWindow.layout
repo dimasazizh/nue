@@ -87,7 +87,7 @@
       <Property key="NeedMouse" value="false"/>
       <Property key="NeedKey" value="false"/>
       <Property key="InheritsPick" value="true"/>
-      <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.008 0.06833 0.250 0.35417">
+      <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.008 0.06833 0.260 0.35417" name="NueAttributesFrame">
         <Property key="NeedMouse" value="false"/>
         <Property key="NeedKey" value="false"/>
         <Property key="InheritsPick" value="true"/>

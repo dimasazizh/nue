@@ -171,14 +171,13 @@ public sealed partial class SearchMod : IMod
             style["SelectionStart"] = edit.SelectionStart.ToString(CultureInfo.InvariantCulture);
             style["SelectionLength"] = edit.SelectionLength.ToString(CultureInfo.InvariantCulture);
         }
-        // Runtime controls use the actual skin from the character inventory's EditBox template.
-        controls.Add(new(name,"EditBox",field,query,"","Kenshi_GenericInputBoxSkin",true,style,default,Pickable:true,Clip:window));
+        controls.Add(new(name,"EditBox",field,query,"","Kenshi_GenericTextBoxBorderlessSkin",true,style,default,Pickable:true,Clip:window));
         if (!focused && query.Length == 0)
             controls.Add(new("NueSearchHint","TextBox",field,NueText.Get(hint),"","",true,style,default,Pickable:false,Clip:field.Intersect(window)));
-        var clear = new UiRect(clearX, field.Y, clearWidth, field.Height);
-        controls.Add(new(key is null ? "NueClear" : "NueClear." + key,"Button",clear,"×",ClearAction,"Kenshi_Button1Skin",true,
-            new Dictionary<string,string> { ["TextAlign"] = "Center", ["FontName"] = "Kenshi_PaintedTextFont_Medium" },
-            default,Pickable:true,Clip:window));
+        float side = Math.Min(clearWidth, field.Height);
+        var clear = new UiRect(clearX + (clearWidth - side) / 2, field.Y + (field.Height - side) / 2, side, side);
+        controls.Add(new(key is null ? "NueClear" : "NueClear." + key,"Button",clear,"",ClearAction,"Kenshi_CloseButtonSkin",true,
+            [],default,Pickable:true,Clip:window));
     }
 
     static void Inventory(object __instance,string id,List<UiControl> controls)

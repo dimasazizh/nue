@@ -9,7 +9,7 @@
       <Widget type="Widget" skin="NUE_PanelBackground" position_real="0 0 1 1" name="NUE_RightHudBackdrop" align="Stretch">
         <Property key="NeedMouse" value="false"/>
       </Widget>
-      <Widget type="Widget" skin="NUE_PanelBackground" position_real="0.03550632232 0.29830811838 0.804922622015 0.536198923873" align="Stretch">
+      <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.03550632232 0.29830811838 0.804922622015 0.536198923873" align="Stretch">
         <Property key="NeedMouse" value="false"/>
         <Property key="InheritsPick" value="true"/>
         <Widget type="TabControl" skin="NUE_SquadTabClearance" position_real="0 0.048643179401 0.9955 0.951356820599" name="SquadPanel">
@@ -59,32 +59,32 @@
       <Property key="Alpha" value="0.75"/>
       <Property key="InheritsAlpha" value="false"/>
       <Widget type="Widget" skin="PanelEmpty" position_real="0 0 1 1" name="ShortcutsPanel" align="Default">
-        <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.025000000000 0.000000000000 0.950000000000 0.166666666667" align="Default" name="ShortcutInventoryButton">
+        <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.025 0 0.95 0.15" align="Default" name="ShortcutInventoryButton">
           <Widget type="Widget" skin="NUE_Icon_inventory" name="NUE_Art_ShortcutInventoryButton" position_real="0.22 0.11 0.56 0.78" align="Default">
             <Property key="NeedMouse" value="false"/>
           </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.025000000000 0.166666666667 0.950000000000 0.166666666667" align="Default" name="ShortcutStatsButton">
+        <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.025 0.165 0.95 0.15" align="Default" name="ShortcutStatsButton">
           <Widget type="Widget" skin="NUE_Icon_stats" name="NUE_Art_ShortcutStatsButton" position_real="0.22 0.11 0.56 0.78" align="Default">
             <Property key="NeedMouse" value="false"/>
           </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.025000000000 0.333333333333 0.950000000000 0.166666666667" align="Default" name="ShortcutMapButton">
+        <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.025 0.33 0.95 0.15" align="Default" name="ShortcutMapButton">
           <Widget type="Widget" skin="NUE_Icon_map" name="NUE_Art_ShortcutMapButton" position_real="0.22 0.11 0.56 0.78" align="Default">
             <Property key="NeedMouse" value="false"/>
           </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.025000000000 0.500000000000 0.950000000000 0.166666666667" align="Default" name="ShortcutTechButton">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.025 0.495 0.95 0.15" align="Default" name="ShortcutTechButton">
           <Widget type="Widget" skin="NUE_Icon_research" name="NUE_Art_ShortcutTechButton" position_real="0.22 0.11 0.56 0.78" align="Default">
             <Property key="NeedMouse" value="false"/>
           </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.025000000000 0.666666666667 0.950000000000 0.166666666667" align="Default" name="ShortcutSquadButton">
+        <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.025 0.66 0.95 0.15" align="Default" name="ShortcutSquadButton">
           <Widget type="Widget" skin="NUE_Icon_squad" name="NUE_Art_ShortcutSquadButton" position_real="0.22 0.11 0.56 0.78" align="Default">
             <Property key="NeedMouse" value="false"/>
           </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.025000000000 0.833333333333 0.950000000000 0.166666666667" align="Default" name="ShortcutHelpButton">
+        <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.025 0.85 0.95 0.15" align="Default" name="ShortcutHelpButton">
           <Widget type="Widget" skin="NUE_Icon_help" name="NUE_Art_ShortcutHelpButton" position_real="0.22 0.11 0.56 0.78" align="Default">
             <Property key="NeedMouse" value="false"/>
           </Widget>
@@ -96,42 +96,42 @@
         <Widget type="Widget" skin="Kenshi_FloorArrowDownSkin" position_real="0 0 1 0.5" name="ShortcutsPanelArrow" align="Default" layer="Middle"/>
       </Widget>
     </Widget>
-    <Widget type="Widget" skin="PanelEmpty" position_real="0.967794665722 0.72 0.032132023671 0.079" name="BuildPanel" align="Right Bottom">
+    <Widget type="Widget" skin="PanelEmpty" position_real="0.971790638663 0.72 0.026860161337 0.078" name="BuildPanel" align="Right Bottom">
       <Property key="Alpha" value="0.75"/>
-      <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.0606061 0.029039449367 0.8787879 0.932827639241" align="Default" name="BuildButton">
+      <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.025 0 0.95 1" align="Default" name="BuildButton">
         <Widget type="Widget" skin="NUE_Icon_build" name="NUE_Art_BuildButton" position_real="0.24 0.323956587789 0.52 0.352086824422" align="Default">
           <Property key="NeedMouse" value="false"/>
         </Widget>
       </Widget>
     </Widget>
-    <Widget type="Widget" skin="PanelEmpty" position_real="0.861336118192 0.9568 0.109248824945 0.0407617" name="SpeedButtonsPanel" align="Right Bottom">
+    <Widget type="Widget" skin="PanelEmpty" position_real="0.861336118192 0.9568 0.106749670675 0.0407617" name="SpeedButtonsPanel" align="Right Bottom">
       <Property key="Alpha" value="0.85"/>
-      <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.0130719 0.0588235 0.2287582 0.8823529" name="TimeSpeedButton1" align="Default">
+      <Widget type="Button" skin="NUE_ButtonSurface" position_real="0 0.0588235 0.235 0.8823529" name="TimeSpeedButton1" align="Default">
         <Widget type="Widget" skin="NUE_Icon_pause" name="NUE_Art_TimeSpeedButton1" position_real="0.196103909091 0.11 0.607792181818 0.78" align="Default">
           <Property key="NeedMouse" value="false"/>
         </Widget>
       </Widget>
-      <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.2581699 0.0588235 0.2287582 0.8823529" name="TimeSpeedButton2" align="Default">
+      <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.255 0.0588235 0.235 0.8823529" name="TimeSpeedButton2" align="Default">
         <Widget type="Widget" skin="NUE_Icon_play" name="NUE_Art_TimeSpeedButton2" position_real="0.196103909091 0.11 0.607792181818 0.78" align="Default">
           <Property key="NeedMouse" value="false"/>
         </Widget>
       </Widget>
-      <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.503268 0.0588235 0.2287582 0.8823529" name="TimeSpeedButton3" align="Default">
+      <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.51 0.0588235 0.235 0.8823529" name="TimeSpeedButton3" align="Default">
         <Widget type="Widget" skin="NUE_Icon_fast" name="NUE_Art_TimeSpeedButton3" position_real="0.196103909091 0.11 0.607792181818 0.78" align="Default">
           <Property key="NeedMouse" value="false"/>
         </Widget>
       </Widget>
-      <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.748366 0.0588235 0.2287582 0.8823529" name="TimeSpeedButton4" align="Default">
+      <Widget type="Button" skin="NUE_ButtonSurface" position_real="0.765 0.0588235 0.235 0.8823529" name="TimeSpeedButton4" align="Default">
         <Widget type="Widget" skin="NUE_Icon_fastest" name="NUE_Art_TimeSpeedButton4" position_real="0.196103909091 0.11 0.607792181818 0.78" align="Default">
           <Property key="NeedMouse" value="false"/>
         </Widget>
       </Widget>
     </Widget>
-    <Widget type="Window" skin="NUE_HudReadoutWindow" position_real="0.807101264464 0.72 0.04634794932 0.079" name="FloorPanelDragAndMove" align="Right Bottom">
+    <Widget type="Window" skin="NUE_HudReadoutWindow" position_real="0.807101264464 0.72 0.04634794932 0.078" name="FloorPanelDragAndMove" align="Right Bottom">
       <Property key="Snap" value="false"/>
       <Widget type="Widget" skin="PanelEmpty" position_real="0 0 1 1" name="FloorPanel">
         <Property key="Alpha" value="0.75"/>
-        <Widget type="Button" skin="NUE_FloorReadoutButton" position_real="0 0.067871542429 1 0.429844673812" name="FloorArrowUp">
+        <Widget type="Button" skin="NUE_FloorReadoutButton" position_real="0 0 1 0.5" name="FloorArrowUp">
           <Widget type="TextBox" skin="Kenshi_TextboxStandardText" position_real="0.04 0 0.92 1" name="FloorText">
             <Property key="Caption" value="Floor 1"/>
             <Property key="TextAlign" value="Center VCenter"/>
@@ -139,9 +139,9 @@
             <Property key="NeedMouse" value="false"/>
           </Widget>
         </Widget>
-        <Widget type="Widget" skin="PanelEmpty" position_real="0 0.503366116199 1 0.487157319721" name="NUE_TravelSpeedPanel">
+        <Widget type="Widget" skin="PanelEmpty" position_real="0 0.5 1 0.5" name="NUE_TravelSpeedPanel">
           <Property key="InheritsAlpha" value="false"/>
-          <Widget type="Button" skin="NUE_SquadSpeedReadoutButton" position_real="0 0.0588235 1 0.8823529" name="SpeedArrowRight">
+          <Widget type="Button" skin="NUE_SquadSpeedReadoutButton" position_real="0 0 1 1" name="SpeedArrowRight">
             <Widget type="ImageBox" skin="ImageBox" position_real="0.3394114 0.0666667 0.3211765 0.8666667" name="SpeedPanel">
               <Property key="ImageResource" value="Kenshi_CharacterSpeedSet"/>
               <Property key="ImageGroup" value="Icons"/>

@@ -56,6 +56,37 @@ public sealed class HudTabsMod : IMod, IUiExtension
             postfix: new HarmonyMethod(typeof(HudTabsMod), nameof(ArrangeReadouts)));
         context.Harmony.Patch(AccessTools.Method(Player, "ModButtonDown"),
             postfix: new HarmonyMethod(typeof(HudTabsMod), nameof(ReverseReadout)));
+        var portraits = typeof(IMod).Assembly.GetType("Meitou.Game.Ui.PortraitBar", true)!;
+        context.Harmony.Patch(AccessTools.Method(portraits, "AddSquadPortraits"),
+            postfix: new HarmonyMethod(typeof(HudTabsMod), nameof(SpaceSquadPortraits)));
+    }
+
+    static void SpaceSquadPortraits(List<UiControl> controls, UiRect panel)
+    {
+        var cells = controls.Where(c => c.Action == "meitou:member" && c.Name.StartsWith("member-", StringComparison.Ordinal))
+            .ToDictionary(c => c.Argument, c => c.Bounds, StringComparer.Ordinal);
+        if (cells.Count == 0) return;
+        const float scale = .94f;
+        float left = cells.Values.Min(c => c.X + c.Width * (1 - scale) / 2);
+        var firstTab = controls.Find(c => c.Name == "SquadPanel@tab0");
+        for (int i = 0; i < controls.Count; i++)
+        {
+            var control = controls[i];
+            if (firstTab is not null && control.Name.StartsWith("SquadPanel@tab", StringComparison.Ordinal))
+            {
+                float x = control.Bounds.X + left - firstTab.Bounds.X;
+                float width = Math.Max(0, Math.Min(control.Bounds.Width, panel.X + panel.Width - x));
+                controls[i] = control with { Bounds = control.Bounds with { X = x, Width = width } };
+                continue;
+            }
+            if (!(control.Name.StartsWith("portrait-", StringComparison.Ordinal) ||
+                  control.Name.StartsWith("member-", StringComparison.Ordinal)) ||
+                !cells.TryGetValue(control.Name[(control.Name.LastIndexOf('-') + 1)..], out var cell)) continue;
+            var bounds = control.Bounds;
+            float centerX = cell.X + cell.Width / 2, centerY = cell.Y + cell.Height / 2;
+            controls[i] = control with { Bounds = new UiRect(centerX + (bounds.X - centerX) * scale,
+                centerY + (bounds.Y - centerY) * scale, bounds.Width * scale, bounds.Height * scale) };
+        }
     }
 
     static void ReverseReadout(object __instance, MouseButton button, Vector2 p, ref bool __result)
@@ -80,10 +111,14 @@ public sealed class HudTabsMod : IMod, IUiExtension
         for (int i = 0; i < __result.Count; i++)
         {
             var icon = __result[i];
-            if (!icon.Name.StartsWith(prefix + "Orders", StringComparison.Ordinal) ||
+            bool orderIcon = icon.Name.StartsWith(prefix + "Orders", StringComparison.Ordinal);
+            bool railIcon = icon.Name.StartsWith(prefix + "Shortcut", StringComparison.Ordinal) ||
+                icon.Name == prefix + "BuildButton";
+            bool timeIcon = icon.Name.StartsWith(prefix + "TimeSpeedButton", StringComparison.Ordinal);
+            if (!(orderIcon || railIcon || timeIcon) ||
                 __result.Find(c => c.Name == icon.Name[prefix.Length..]) is not { } button) continue;
             var bounds = button.Bounds;
-            float side = Math.Min(bounds.Width, bounds.Height) * .78f;
+            float side = Math.Min(bounds.Width, bounds.Height) * (orderIcon ? .78f : .72f);
             __result[i] = icon with { Bounds = new UiRect(bounds.X + (bounds.Width - side) / 2,
                 bounds.Y + (bounds.Height - side) / 2, side, side) };
         }

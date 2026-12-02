@@ -680,6 +680,44 @@
       <State name="disabled" offset="0 32 25 25"/>
     </BasisSkin>
   </Resource>
+  <Resource type="ResourceSkin" name="NUE_Equipment_limb" size="25 25" texture="nue_equipment_sockets.png">
+    <BasisSkin type="SubSkin" offset="0 0 3 3" align="Left Top">
+      <State name="normal" offset="0 0 3 3"/>
+      <State name="disabled" offset="32 0 3 3"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="3 0 19 3" align="HStretch Top">
+      <State name="normal" offset="3 0 26 3"/>
+      <State name="disabled" offset="35 0 26 3"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="22 0 3 3" align="Right Top">
+      <State name="normal" offset="29 0 3 3"/>
+      <State name="disabled" offset="61 0 3 3"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 3 3 19" align="Left VStretch">
+      <State name="normal" offset="0 3 3 26"/>
+      <State name="disabled" offset="32 3 3 26"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="3 3 19 19" align="Stretch">
+      <State name="normal" offset="3 3 26 26"/>
+      <State name="disabled" offset="35 3 26 26"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="22 3 3 19" align="Right VStretch">
+      <State name="normal" offset="29 3 3 26"/>
+      <State name="disabled" offset="61 3 3 26"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 22 3 3" align="Left Bottom">
+      <State name="normal" offset="0 29 3 3"/>
+      <State name="disabled" offset="32 29 3 3"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="3 22 19 3" align="HStretch Bottom">
+      <State name="normal" offset="3 29 26 3"/>
+      <State name="disabled" offset="35 29 26 3"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="22 22 3 3" align="Right Bottom">
+      <State name="normal" offset="29 29 3 3"/>
+      <State name="disabled" offset="61 29 3 3"/>
+    </BasisSkin>
+  </Resource>
   <Resource type="ResourceSkin" name="NUE_Equipment_hip" size="25 25" texture="nue_equipment_sockets.png">
     <BasisSkin type="SubSkin" offset="0 0 3 3" align="Left Top">
       <State name="normal" offset="0 0 3 3"/>

@@ -824,12 +824,16 @@ public sealed partial class AvatarMod : IMod
             3 => [new("sleeponfloor",t*.1f,1)],
             _ => [StandingPose(look.Body?.IdleStance ?? "idle_stand_relax")] };
         bool drawn = false, backDrawn = false;
-        if (active.choice == 1 && Library.GetValue(__instance) is AnimationLibrary lib)
+        var library = Library.GetValue(__instance) as AnimationLibrary;
+        if (active.choice == 0)
+            poses = WithAvatarBreathing(__instance, library, poses, t);
+        if (active.choice == 1 && library is {} lib)
         {
             var preferred = c.BackDrawn ? WeaponShown.BackDrawn : WeaponShown.Drawn;
             var weapon = look.Parts.FirstOrDefault(p => p.Shown == preferred)
                 ?? look.Parts.FirstOrDefault(p => p.Shown is WeaponShown.Drawn or WeaponShown.BackDrawn);
-            var hand = weapon == null ? HandHold.Empty : HandHold.OfCategory(WeaponData.From(weapon.Record).AnimationCategory);
+            int? category = weapon == null ? null : WeaponData.From(weapon.Record).AnimationCategory;
+            var hand = category is int weaponCategory ? HandHold.OfCategory(weaponCategory) : HandHold.Empty;
             var layers = CombatLayers(lib, hand);
             if (layers.Count > 0)
             {
@@ -843,7 +847,8 @@ public sealed partial class AvatarMod : IMod
                         clip.Synchs ? (clip.SynchOffset - MathF.Floor(clip.SynchOffset)) * ClipLength(__instance, clip.Clip) : 0;
                     combat[i] = new CharacterPose(clip.Name, time, weight);
                 }
-                poses = combat;
+                poses = (WeaponCategory?)category is WeaponCategory.Katanas or WeaponCategory.Polearms
+                    ? WithAvatarBreathing(__instance, lib, combat, t) : combat;
                 drawn = weapon != null;
                 backDrawn = weapon?.Shown == WeaponShown.BackDrawn;
             }
@@ -860,6 +865,15 @@ public sealed partial class AvatarMod : IMod
 
     private static float ClipLength(object host, string clip) =>
         (Lengths.GetValue(host) as AnimationLengths)?.Of(clip) ?? 1;
+
+    private static IReadOnlyList<CharacterPose> WithAvatarBreathing(object host, AnimationLibrary? library,
+        IReadOnlyList<CharacterPose> poses, float seconds)
+    {
+        if (library?.IndexOf("breathing noarms") is not (>= 0 and int index)) return poses;
+        var clip = library.Definitions[index];
+        float phase = (seconds * .4f) % ClipLength(host, clip.Clip);
+        return [.. poses, new CharacterPose(clip.Name, phase, .5f)];
+    }
 
     private static List<(int Index, float Weight)> CombatLayers(AnimationLibrary library, HandHold hand)
     {
