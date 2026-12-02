@@ -236,9 +236,10 @@ public sealed partial class AvatarMod : IMod
             };
             string skin = slot.Section switch
             {
-                "eyes_hats" or "eyes_eyes" => "NUE_Equipment_head",
+                "eyes_hats" => "NUE_Equipment_hat",
+                "eyes_eyes" => "NUE_Equipment_eyes",
                 "eyes_belts" => "NUE_Equipment_belt",
-                "gloves" => "NUE_Equipment_shirt",
+                "gloves" => "NUE_Equipment_gloves",
                 _ => "NUE_Equipment_armour"
             };
             controls[index] = tile with { Bounds = bounds, Clip = clip, Properties = properties, Skin = skin };

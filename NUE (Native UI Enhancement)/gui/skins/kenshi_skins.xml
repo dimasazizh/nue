@@ -612,21 +612,6 @@
       <State name="normal" offset="0 0 300 26"/>
     </BasisSkin>
   </Resource>
-  <Resource type="ResourceSkin" name="Kenshi_SpeedSymbol1Skin" size="38 51" texture="nue_speed_symbol1.png">
-    <BasisSkin type="SubSkin" offset="0 0 38 51" align="Stretch">
-      <State name="normal" offset="0 0 38 51"/>
-    </BasisSkin>
-  </Resource>
-  <Resource type="ResourceSkin" name="Kenshi_SpeedSymbol2Skin" size="38 51" texture="nue_speed_symbol2.png">
-    <BasisSkin type="SubSkin" offset="0 0 38 51" align="Stretch">
-      <State name="normal" offset="0 0 38 51"/>
-    </BasisSkin>
-  </Resource>
-  <Resource type="ResourceSkin" name="Kenshi_SpeedSymbol3Skin" size="38 51" texture="nue_speed_symbol3.png">
-    <BasisSkin type="SubSkin" offset="0 0 38 51" align="Stretch">
-      <State name="normal" offset="0 0 38 51"/>
-    </BasisSkin>
-  </Resource>
   <Resource type="ResourceSkin" name="Kenshi_ExtendedStatsPanelSkin" size="240 263" texture="nue_extended_stats_panel.png">
     <BasisSkin type="SubSkin" offset="0 0 240 263" align="Stretch">
       <State name="normal" offset="0 0 240 263"/>
