@@ -28,8 +28,6 @@ public sealed partial class SearchMod : IMod
     static readonly FieldInfo RouterPlayer = AccessTools.Field(Router,"<player>P") ??
         throw new MissingFieldException(Router.FullName, "<player>P");
     private static readonly FieldInfo CraftStation = AccessTools.Field(Production, "_craftStation"),
-        CraftScroll = AccessTools.Field(Production, "_craftScroll"),
-        ResearchScroll = AccessTools.Field(Production, "_researchScroll"),
         ProductionPlayer = AccessTools.Field(Production, "<player>P"),
         PlayerScreens = AccessTools.Field(RouterPlayer.FieldType, "FaithfulScreens"),
         PlayerSession = AccessTools.Field(RouterPlayer.FieldType, "Session"),

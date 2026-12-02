@@ -13,6 +13,11 @@ namespace Nue.SearchCompare;
 public sealed partial class SearchMod
 {
     private const string Overview = "overview", CraftTab = "craft", ResearchTab = "research";
+    private const string CraftListView = "overview-craft-items", ResearchListView = "overview-research-blueprints";
+    private static readonly MethodInfo? ClearProductionListScroll =
+        AccessTools.Method(Production, "ClearListScroll", [typeof(string)]);
+    private static readonly FieldInfo? CraftScroll = AccessTools.Field(Production, "_craftScroll"),
+        ResearchScroll = AccessTools.Field(Production, "_researchScroll");
     private static MyGuiScreenHost ScreensOf(object player) => (MyGuiScreenHost)PlayerScreens.GetValue(player)!;
     private static WorldSnapshot SnapshotOf(object player) => ((WorldSession)PlayerSession.GetValue(player)!).CurrentSnapshot;
 
@@ -34,7 +39,11 @@ public sealed partial class SearchMod
         else
             Queries[Prefix + key] = e.Text;
 
-        (key == CraftTab ? CraftScroll : ResearchScroll).SetValue(Property(player, "Production"), 0f);
+        var production = Property(player, "Production");
+        if (ClearProductionListScroll is not null)
+            ClearProductionListScroll.Invoke(production, [key == CraftTab ? CraftListView : ResearchListView]);
+        else
+            (key == CraftTab ? CraftScroll : ResearchScroll)?.SetValue(production, 0f);
         return true;
     }
 

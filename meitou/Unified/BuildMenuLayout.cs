@@ -6,6 +6,7 @@ using HarmonyLib;
 using Meitou.Data.Gameplay.Construction;
 using Meitou.Data.Ui;
 using Meitou.Game.Building;
+using Meitou.Game.Host;
 using Meitou.Game.Host.Input;
 using Meitou.Game.Rendering.Ui;
 using Meitou.Game.Ui;
@@ -42,6 +43,8 @@ internal static class BuildMenuLayout
         buildingImage = null!, nativeAction = null!, setBuildMode = null!;
     private static MethodInfo? shownGroups, shownGroup, shownMember, searchFilter, searchQuery, searchScope,
         categoryHit, memberHits, matches, clearSearch, searchFocused;
+    private static FieldInfo buildSession = null!, ghostYaw = null!, ghostLift = null!, ghostTilt = null!, ghostMargins = null!;
+    private static MethodInfo containsUi = null!, liftUp = null!, liftDown = null!;
 
     private sealed class MenuState
     {
@@ -117,11 +120,68 @@ internal static class BuildMenuLayout
         context.Harmony.Patch(AccessTools.Method(player, "UiKey"),
             prefix: new HarmonyMethod(prefix, nameof(HandleEscape)));
         context.Harmony.Patch(AccessTools.Method(player, "UiScroll"),
-            prefix: new HarmonyMethod(prefix, nameof(ScrollMenus)));
+            prefix: new HarmonyMethod(prefix, nameof(ScrollMenus)),
+            postfix: new HarmonyMethod(prefix, nameof(ScrollPlacement)));
+        buildSession = AccessTools.Field(player, "Session");
+        containsUi = AccessTools.Method(player, "ContainsUi", [typeof(Vector2)]);
+        ghostYaw = AccessTools.Field(build, "_ghostYaw");
+        ghostLift = AccessTools.Field(build, "_ghostLift");
+        ghostTilt = AccessTools.Field(build, "_ghostTilt");
+        ghostMargins = AccessTools.Field(build, "_ghostMargins");
+        liftUp = AccessTools.PropertyGetter(ghostMargins.FieldType, "Up");
+        liftDown = AccessTools.PropertyGetter(ghostMargins.FieldType, "Down");
+        context.Harmony.Patch(AccessTools.Method(build, "BuildCommandsText"),
+            postfix: new HarmonyMethod(prefix, nameof(ShowPlacementShortcuts)));
         context.Harmony.Patch(AccessTools.Method(player, "ArrangeHud"),
             postfix: new HarmonyMethod(prefix, nameof(MoveMainHud)));
         context.Harmony.Patch(AccessTools.Method(player, "AddFrameControls"),
             postfix: new HarmonyMethod(prefix, nameof(DrawFrame)));
+    }
+
+    private static void ScrollPlacement(object __instance, Vector2 p, float steps, ref bool __result)
+    {
+        if (__result || steps == 0 || !float.IsFinite(steps) ||
+            playerBuild.Invoke(__instance, null) is not {} build || active.GetValue(build) is not true ||
+            ghost.GetValue(build) is null || buildSession.GetValue(__instance) is not WorldSession session) return;
+
+        var input = session.Input;
+        bool Held(Key left, Key right) => input.IsHeld(Binding.Of(left)) || input.IsHeld(Binding.Of(right));
+        bool shift = Held(Key.LeftShift, Key.RightShift);
+        bool alt = Held(Key.LeftAlt, Key.RightAlt);
+        bool ctrl = Held(Key.LeftControl, Key.RightControl);
+        if ((shift ? 1 : 0) + (alt ? 1 : 0) + (ctrl ? 1 : 0) != 1 ||
+            containsUi.Invoke(__instance, [p]) is true) return;
+
+        if (shift)
+            ghostYaw.SetValue(build, (float)ghostYaw.GetValue(build)! + steps * (5 * MathF.PI / 180));
+        else if (alt)
+        {
+            var margins = ghostMargins.GetValue(build);
+            float limit = (float)(steps > 0 ? liftUp : liftDown).Invoke(margins, null)!;
+            float delta = MathF.CopySign(Math.Min(Math.Abs(steps) * 6, Math.Max(0, limit)), steps);
+            ghostLift.SetValue(build, Math.Clamp((float)ghostLift.GetValue(build)! + delta, -1000, 1000));
+        }
+        else
+            ghostTilt.SetValue(build, Math.Clamp((float)ghostTilt.GetValue(build)! + steps * .1f, 0, 1));
+        __result = true;
+    }
+
+    private static void ShowPlacementShortcuts(ref string __result)
+    {
+        const string valueColour = "#afa68b ";
+        var rows = __result.Split('\n');
+        if (rows.Length < 5) return;
+
+        ReplaceShortcut(2, "Shift + Mouse Wheel");
+        ReplaceShortcut(3, "Alt + Mouse Wheel");
+        ReplaceShortcut(4, "Ctrl + Mouse Wheel");
+        __result = string.Join('\n', rows);
+
+        void ReplaceShortcut(int index, string shortcut)
+        {
+            int value = rows[index].IndexOf(valueColour, StringComparison.Ordinal);
+            if (value >= 0) rows[index] = rows[index][..(value + valueColour.Length)] + NueText.Get(shortcut);
+        }
     }
 
     private static bool ScrollMenus(object __instance, Vector2 p, float steps, ref bool __result)
