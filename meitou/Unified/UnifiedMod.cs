@@ -137,6 +137,7 @@ public sealed class UnifiedMod : IMod
         var options = new Options();
         SearchCompare.NueText.Register(context);
         UiThemes.Register(context, options);
+        ButtonStates.Install(context);
         var tooltipRuntime = typeof(IMod).Assembly.GetType("Meitou.Game.Ui.TooltipRuntime", true);
         if (options.TooltipDelayMode is InstantDelay or CustomDelay)
         {

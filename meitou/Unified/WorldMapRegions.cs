@@ -205,7 +205,8 @@ internal static class WorldMapRegions
 
     private static void Button(List<UiControl> controls, string action, string label, UiRect bounds) =>
         controls.Add(new(Prefix + action, "Button", bounds, NueText.Get(label), Prefix + action, "Kenshi_Button1Skin",
-            true, new Dictionary<string, string> { ["TextAlign"] = "Center VCenter" }, default,
+            true, new Dictionary<string, string> { ["TextAlign"] = "Center VCenter",
+                ["Checked"] = (action == layer || action == "names" && names || action == "fill" && showFill) ? "true" : "false" }, default,
             TextColour: action == layer ? new(1, .83f, .55f, 1) : default, Pickable: true, Clip: bounds));
 
     private static void Caption(List<UiControl> controls, string name, string text, UiRect bounds, UiRect clip,

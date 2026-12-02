@@ -374,19 +374,34 @@ internal static class BuildMenuLayout
             state.Rows = groups.SelectMany((group, index) =>
                 SearchMembers(__instance, group, active, filter, query).Select(building => new Row(index, building))).ToArray();
             float rowHeight = 34 * scale;
-            float listSpace = Math.Min(bottom * .45f, strip.Y) - 3 * pad - 25 * scale;
-            int rowCapacity = Math.Clamp((int)(listSpace / rowHeight), 1, 8);
-            int columns = state.Expanded
-                ? Math.Clamp((int)((viewportWidth - 2 * pad) / (320 * scale)), 2, Math.Max(2, Pages(state.Rows.Length, rowCapacity)))
-                : 2;
+            float widthLimit = viewportWidth - 2 * pad;
+            float heightLimit = strip.Y - 2 * pad;
+            if (heightLimit < rowHeight + 2 * pad) return;
+            const int regularColumns = 2;
+            float footerHeight = 25 * scale;
+            int rowCapacity = Math.Clamp((int)((Math.Min(bottom * .45f, heightLimit) - 2 * pad - footerHeight) / rowHeight), 1, 8);
+            int columns = regularColumns;
+            if (state.Expanded)
+            {
+                int columnLimit = Math.Max(regularColumns, (int)(widthLimit / (320 * scale)));
+                columns = Math.Clamp(Pages(state.Rows.Length, rowCapacity), regularColumns, columnLimit);
+                int maximumRows = (int)((heightLimit - 2 * pad) / rowHeight);
+                rowCapacity = Math.Min(Pages(state.Rows.Length, columns), maximumRows);
+            }
+            if (state.Rows.Length > rowCapacity * columns)
+            {
+                int rowsWithFooter = (int)((heightLimit - 2 * pad - footerHeight) / rowHeight);
+                if (rowsWithFooter < 1) return;
+                rowCapacity = Math.Min(rowCapacity, rowsWithFooter);
+            }
             int pageSize = rowCapacity * columns;
             int pages = Pages(state.Rows.Length, pageSize);
             state.BuildingPage = Math.Clamp(state.BuildingPage, 0, pages - 1);
             int first = state.BuildingPage * pageSize;
             int visible = Math.Min(pageSize, state.Rows.Length - first);
-            float listWidth = Math.Min(viewportWidth - 2 * pad, 410 * scale * columns);
-            float listHeight = Pages(visible, columns) * rowHeight + 2 * pad + (pages > 1 ? 25 * scale : 0);
-            float center = selectedTab is {} anchor && !state.Expanded ? anchor.X + anchor.Width / 2 : viewportWidth / 2;
+            float listWidth = Math.Min(widthLimit, 410 * scale * columns);
+            float listHeight = Pages(visible, columns) * rowHeight + 2 * pad + (pages > 1 ? footerHeight : 0);
+            float center = selectedTab is {} anchor ? anchor.X + anchor.Width / 2 : viewportWidth / 2;
             float listX = Math.Clamp(center - listWidth / 2, pad, viewportWidth - pad - listWidth);
             var list = new UiRect(listX, strip.Y - pad - listHeight, listWidth, listHeight);
             state.BuildingsBounds = list;
@@ -586,7 +601,7 @@ internal static class BuildMenuLayout
 
     private static void Button(List<UiControl> controls, string id, UiRect bounds, string caption, bool selected = false, bool enabled = true)
     {
-        var properties = selected ? new Dictionary<string, string>(Center) { ["StateSelected"] = "true" } : Center;
+        var properties = selected ? new Dictionary<string, string>(Center) { ["Checked"] = "true" } : Center;
         controls.Add(new(Prefix + id, "Button", bounds, caption, Prefix + id, ButtonSkin, enabled, properties, default, Pickable: true));
     }
 

@@ -382,7 +382,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
     {
         var face = new Dictionary<string, string> { ["TextAlign"] = "Center", ["FontName"] = "Kenshi_PaintedTextFont_Medium",
             ["FontPixels"] = Math.Max(1, (int)(Math.Min(cell, rect.Width) * .85f)).ToString(CultureInfo.InvariantCulture) };
-        var skin = selected ? new Dictionary<string, string> { ["State"] = "normal_checked" } : Empty;
+        var skin = selected ? new Dictionary<string, string> { ["Checked"] = "true" } : Empty;
         controls.Add(new(name, "Button", rect, "", "nue.hud-tabs:" + action, "NUE_ButtonSurfaceVar",
             true, skin, default, Pickable: true));
         float y = rect.Y + cell / 2;
