@@ -162,11 +162,11 @@
       <State name="disabled" colour="0.662745 0.607843 0.537255" shift="0"/>
       <State name="normal" colour="0.956863 0.913725 0.835294" shift="0"/>
       <State name="highlighted" colour="1.000000 0.839216 0.600000" shift="0"/>
-      <State name="pushed" colour="0.909804 0.741176 0.447059" shift="0"/>
+      <State name="pushed" colour="0.956863 0.913725 0.835294" shift="0"/>
       <State name="disabled_checked" colour="0.662745 0.607843 0.537255" shift="0"/>
-      <State name="normal_checked" colour="0.909804 0.741176 0.447059" shift="0"/>
-      <State name="highlighted_checked" colour="1.000000 0.839216 0.600000" shift="0"/>
-      <State name="pushed_checked" colour="0.909804 0.741176 0.447059" shift="0"/>
+      <State name="normal_checked" colour="0.188235 0.156863 0.141176" shift="0"/>
+      <State name="highlighted_checked" colour="0.188235 0.156863 0.141176" shift="0"/>
+      <State name="pushed_checked" colour="0.188235 0.156863 0.141176" shift="0"/>
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="Kenshi_TickButton1Skin" size="108 26" texture="nue_button_states.png">
@@ -264,11 +264,11 @@
       <State name="disabled" colour="0.662745 0.607843 0.537255" shift="0"/>
       <State name="normal" colour="0.956863 0.913725 0.835294" shift="0"/>
       <State name="highlighted" colour="1.000000 0.839216 0.600000" shift="0"/>
-      <State name="pushed" colour="0.909804 0.741176 0.447059" shift="0"/>
+      <State name="pushed" colour="0.956863 0.913725 0.835294" shift="0"/>
       <State name="disabled_checked" colour="0.662745 0.607843 0.537255" shift="0"/>
-      <State name="normal_checked" colour="0.909804 0.741176 0.447059" shift="0"/>
-      <State name="highlighted_checked" colour="1.000000 0.839216 0.600000" shift="0"/>
-      <State name="pushed_checked" colour="0.909804 0.741176 0.447059" shift="0"/>
+      <State name="normal_checked" colour="0.188235 0.156863 0.141176" shift="0"/>
+      <State name="highlighted_checked" colour="0.188235 0.156863 0.141176" shift="0"/>
+      <State name="pushed_checked" colour="0.188235 0.156863 0.141176" shift="0"/>
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="Kenshi_SpeedPanelSkin" size="206 68" texture="nue_speed_panel.png">
@@ -434,11 +434,11 @@
       <State name="disabled" colour="0.662745 0.607843 0.537255" shift="0"/>
       <State name="normal" colour="0.956863 0.913725 0.835294" shift="0"/>
       <State name="highlighted" colour="1.000000 0.839216 0.600000" shift="0"/>
-      <State name="pushed" colour="0.909804 0.741176 0.447059" shift="0"/>
+      <State name="pushed" colour="0.956863 0.913725 0.835294" shift="0"/>
       <State name="disabled_checked" colour="0.662745 0.607843 0.537255" shift="0"/>
-      <State name="normal_checked" colour="0.909804 0.741176 0.447059" shift="0"/>
-      <State name="highlighted_checked" colour="1.000000 0.839216 0.600000" shift="0"/>
-      <State name="pushed_checked" colour="0.909804 0.741176 0.447059" shift="0"/>
+      <State name="normal_checked" colour="0.188235 0.156863 0.141176" shift="0"/>
+      <State name="highlighted_checked" colour="0.188235 0.156863 0.141176" shift="0"/>
+      <State name="pushed_checked" colour="0.188235 0.156863 0.141176" shift="0"/>
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="Kenshi_FloorArrowDownSkin" size="49 31" texture="nue_floor_arrow_down.png">
