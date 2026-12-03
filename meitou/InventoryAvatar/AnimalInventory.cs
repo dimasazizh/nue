@@ -171,8 +171,8 @@ public sealed partial class AvatarMod
         float weightWidth = hasBag ? details.Width : Math.Min(lane.Width, 10 * cell.X);
         var weight = new UiRect(hasBag ? details.X : lane.X + (lane.Width - weightWidth) / 2, lane.Y, weightWidth, weightHeight);
         Move("NueAnimalWeightFrame", weight);
-        Move("datapanel", new(weight.X + pad / 2, weight.Y + pad / 2,
-            Math.Max(0, weight.Width - pad), Math.Max(0, weight.Height - pad)));
+        Move("datapanel", new(weight.X + pad / 2, weight.Y + pad,
+            Math.Max(0, weight.Width - pad), Math.Max(0, weight.Height - 1.5f * pad)));
         if (!hasBag)
         {
             controls.RemoveAll(c => c.Name is "backpack_attach" or "lbBackpack" or "OpenBagButton" or "OpenBagButton.Client");

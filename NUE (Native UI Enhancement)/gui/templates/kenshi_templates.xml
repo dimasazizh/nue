@@ -615,6 +615,14 @@
       </Widget>
     </Widget>
   </Resource>
+  <Resource type="ResourceLayout" name="NUE_SearchEditBox" version="3.2.0">
+    <Widget type="Widget" skin="Kenshi_GenericTextBoxBorderlessSkin" position="0 0 140 32" name="Root">
+      <UserString key="LE_TargetWidgetType" value="EditBox"/>
+      <Widget type="TextBox" skin="Kenshi_TextboxStandardText" position="10 5 120 20" align="HStretch VCenter" name="Client">
+        <Property key="Pointer" value="beam"/>
+      </Widget>
+    </Widget>
+  </Resource>
   <Resource type="ResourceLayout" name="Kenshi_EditBoxStrechEmpty" version="3.2.0">
     <Widget type="Widget" skin="PanelEmpty" position="0 0 160 130" name="Root">
       <Property key="MultiLine" value="true"/>
@@ -865,6 +873,16 @@
           <Property key="Static" value="true"/>
         <UserString key="Scale" value="1 1 0 0"/></Widget>
       </Widget>
+    </Widget>
+  </Resource>
+  <Resource type="ResourceLayout" name="NUE_FloorReadoutButton" version="3.2.0">
+    <Widget type="Widget" skin="NUE_ButtonSurfaceVar" position="0 0 80 35" name="Root">
+      <UserString key="LE_TargetWidgetType" value="Button"/>
+    </Widget>
+  </Resource>
+  <Resource type="ResourceLayout" name="NUE_SquadSpeedReadoutButton" version="3.2.0">
+    <Widget type="Widget" skin="NUE_ButtonSurfaceVar" position="0 0 80 35" name="Root">
+      <UserString key="LE_TargetWidgetType" value="Button"/>
     </Widget>
   </Resource>
 </MyGUI>

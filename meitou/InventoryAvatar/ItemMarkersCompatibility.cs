@@ -66,7 +66,7 @@ public sealed partial class AvatarMod
             if (BackgroundCell(control.Name) is not { } cell || !moved.Contains(cell)) continue;
 
             // NUE emits a fresh background for each visible copy, including the expanded weapon rack.
-            // Reuse the marker mod's sizing, nine-slice settings and badge placement for that copy.
+            // Use the equipment background, not the fitted or rotated icon, as the frame and badge anchor.
             if (i + 1 < controls.Count && controls[i + 1].Name == cell + Icon)
                 result.Add(controls[++i]);
             var markers = new List<UiControl>();

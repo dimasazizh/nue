@@ -71,7 +71,7 @@ public sealed class StatsMod : IMod
         if (target.IsPlayer) return;
         var id = target.Id;
         var player = MenuPlayer.GetValue(__instance)!;
-        string caption = "Examine";
+        string caption = "Inspect";
 #if NUE_UNIFIED
         caption = Nue.SearchCompare.NueText.Get(caption);
 #endif

@@ -106,7 +106,7 @@
 		</Codes>
 	</Resource>
 	<Resource type="ResourceTrueTypeFont" name="Kenshi_BannerTextFont">
-		<Property key="Source" value="Nova.ttf"/>
+		<Property key="Source" value="Retro Floral.ttf"/>
 		<Property key="Size" value="150"/>
 		<Property key="Hinting" value="use_native"/>
 		<Property key="Resolution" value="50"/>
@@ -166,7 +166,7 @@
 		</Codes>
 	</Resource>
 	<Resource type="ResourceTrueTypeFont" name="Kenshi_UI_Messages">
-		<Property key="Source" value="Nova.ttf"/>
+		<Property key="Source" value="Retro Floral.ttf"/>
 		<Property key="Size" value="110"/>
 		<Property key="Hinting" value="use_native"/>
 		<Property key="Resolution" value="50"/>

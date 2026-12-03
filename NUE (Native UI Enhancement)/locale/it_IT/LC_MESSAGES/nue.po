@@ -218,8 +218,8 @@ msgstr "Funzioni principali"
 msgid "Mod Compatibility"
 msgstr "Compatibilità con le mod"
 
-msgid "Takes effect after restarting MeitouClient."
-msgstr "Si applica dopo aver riavviato MeitouClient."
+msgid "(requires restart)"
+msgstr "(richiede il riavvio)"
 
 msgid "Tooltips follow the cursor"
 msgstr "Le descrizioni seguono il cursore"
@@ -248,7 +248,7 @@ msgstr "↳ Tasto aggiuntivo per evidenziare i contenitori"
 msgid "Leave blank to use the game's highlight key (Alt by default). Enter a key or chord, such as H or Ctrl+H."
 msgstr "Lascia vuoto per usare il tasto del gioco (Alt per impostazione predefinita). Inserisci un tasto o una combinazione, come H o Ctrl+H."
 
-msgid "Examine"
+msgid "Inspect"
 msgstr "Esamina"
 
 msgid "Racial XP"
@@ -272,14 +272,14 @@ msgstr "Ritratto nella finestra delle abilità"
 msgid "Item Markers compatibility"
 msgstr "Compatibilità con Item Markers"
 
-msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. Takes effect after restarting MeitouClient."
-msgstr "Adatta Item Markers agli slot dell’equipaggiamento di NUE. Richiede Item Markers. Si applica dopo aver riavviato MeitouClient."
+msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. (requires restart)"
+msgstr "Adatta Item Markers agli slot dell’equipaggiamento di NUE. Richiede Item Markers. (richiede il riavvio)"
 
 msgid "Timelight world map"
 msgstr "Mappa del mondo di Timelight"
 
-msgid "Show Timelight's live view in the interactive map when its embedding API is available. Takes effect after restarting MeitouClient."
-msgstr "Mostra la vista in tempo reale di Timelight nella mappa interattiva quando la sua API di integrazione è disponibile. Si applica dopo aver riavviato MeitouClient."
+msgid "Show Timelight's live view in the interactive map when its embedding API is available. (requires restart)"
+msgstr "Mostra la vista in tempo reale di Timelight nella mappa interattiva quando la sua API di integrazione è disponibile. (richiede il riavvio)"
 
 msgid "Item Background Colour Picker"
 msgstr "Colore di sfondo degli oggetti"
@@ -287,8 +287,8 @@ msgstr "Colore di sfondo degli oggetti"
 msgid "Transparency"
 msgstr "Trasparenza"
 
-msgid "0% is solid and 100% is invisible."
-msgstr "0% è opaco e 100% è invisibile."
+msgid "At 0% the background is solid, and at 100% it is invisible."
+msgstr "A 0% lo sfondo è opaco e a 100% è invisibile."
 
 msgid "Item Background Red"
 msgstr "Sfondo degli oggetti – rosso"
@@ -358,3 +358,57 @@ msgstr "Nessun edificio corrispondente"
 
 msgid "CHARACTER STATS"
 msgstr "STATISTICHE DEL PERSONAGGIO"
+
+msgid "Tooltip delay"
+msgstr "Ritardo delle descrizioni"
+
+msgid "Tooltip delay (ms)"
+msgstr "Ritardo delle descrizioni (ms)"
+
+msgid "Game default"
+msgstr "Predefinito del gioco"
+
+msgid "Instant"
+msgstr "Istantaneo"
+
+msgid "Custom"
+msgstr "Personalizzato"
+
+msgid "Inventory search"
+msgstr "Ricerca nell’inventario"
+
+msgid "Crafting search"
+msgstr "Ricerca di fabbricazione"
+
+msgid "Research search"
+msgstr "Ricerca di progetti di ricerca"
+
+msgid "Off"
+msgstr "Disattivato"
+
+msgid "Always on"
+msgstr "Sempre attivo"
+
+msgid "Hold Alt to compare"
+msgstr "Tieni premuto Alt per confrontare"
+
+msgid "Extra inventory slots"
+msgstr "Slot aggiuntivi nell’inventario"
+
+msgid "Show a character's stats in the HUD when you hover over them in the world. (requires restart)"
+msgstr "Mostra le statistiche di un personaggio nell’interfaccia quando ci passi sopra con il cursore nel mondo. (richiede il riavvio)"
+
+msgid "Add Inspect to the NPC context menu so you can open their Skills window. (requires restart)"
+msgstr "Aggiunge Ispeziona al menu contestuale dei PNG per aprire la loro finestra delle abilità. (richiede il riavvio)"
+
+msgid "Enable accessory slots and quick equip. Equipped accessories stay accessible when disabled. (requires restart)"
+msgstr "Attiva gli slot per accessori e l’equipaggiamento rapido. Gli accessori già indossati restano accessibili dopo la disattivazione. (richiede il riavvio)"
+
+msgid "Appearance"
+msgstr "Aspetto"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Choose the HUD and window graphics. (requires restart)"
+msgstr "Scegli la grafica dell’interfaccia e delle finestre. (richiede il riavvio)"

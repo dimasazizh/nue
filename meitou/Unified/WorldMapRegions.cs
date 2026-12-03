@@ -18,7 +18,7 @@ internal static class WorldMapRegions
 {
     private const int Cells = 64;
     private const string Prefix = "nue-map-layer:";
-    private static FieldInfo player = null!, routerPlayer = null!, session = null!, mouse = null!, uiBaseKey = null!;
+    private static FieldInfo player = null!, routerPlayer = null!, session = null!, mouse = null!, uiBaseKey = null!, mapViewport = null!;
     private static MethodInfo population = null!;
     private static float extent;
     private static string layer = "elevation";
@@ -47,6 +47,7 @@ internal static class WorldMapRegions
         var game = typeof(IMod).Assembly;
         var map = game.GetType("Meitou.Game.Ui.WorldMap", true)!;
         player = AccessTools.Field(map, "<player>P");
+        mapViewport = AccessTools.Field(map, "_mapViewport");
         var playerType = player.FieldType;
         var router = game.GetType("Meitou.Game.Ui.ScreenRouter", true)!;
         routerPlayer = AccessTools.Field(router, "<player>P");
@@ -80,6 +81,7 @@ internal static class WorldMapRegions
     {
         if (id != "overview" || controls.Find(c => c.Name == "NueMapLayerBar") is not {} toolbar ||
             controls.Find(c => c.Name == "MapImage") is not {} map) return;
+        FillMapMargins(__instance, controls, map);
         var bar = toolbar.Bounds;
         float width = bar.Width / 5;
         Button(controls, "elevation", "ELEVATION", new(bar.X, bar.Y, width - 3, bar.Height));
@@ -122,6 +124,42 @@ internal static class WorldMapRegions
         if (names) DrawNames(controls, state, map.Bounds, clip);
         if (controls.Find(c => c.Name == "NueMapLegend") is {} legend)
             DrawLegend(controls, state.Legend, legend.Bounds);
+    }
+
+    private static void FillMapMargins(object worldMap, List<UiControl> controls, UiControl map)
+    {
+        if (mapViewport.GetValue(worldMap) is not UiRect viewport ||
+            viewport.Width <= 0 || viewport.Height <= 0) return;
+
+        int index = controls.IndexOf(map);
+        var visible = viewport.Intersect(map.Bounds);
+        if (visible == viewport) return;
+
+        // Sample the open sea near the map texture's lower-left corner. Every margin reuses the same GPU image.
+        var water = new Dictionary<string, string>(map.Properties)
+        {
+            ["ImageUv"] = "0.009 0.989 0.002 0.002"
+        };
+        var sea = new Vector4(109 / 255f, 123 / 255f, 120 / 255f, 1);
+        if (visible.Width <= 0 || visible.Height <= 0)
+        {
+            Add("viewport", viewport);
+            return;
+        }
+
+        Add("left", new(viewport.X, viewport.Y, visible.X - viewport.X, viewport.Height));
+        float right = visible.X + visible.Width;
+        Add("right", new(right, viewport.Y, viewport.X + viewport.Width - right, viewport.Height));
+        Add("top", new(visible.X, viewport.Y, visible.Width, visible.Y - viewport.Y));
+        float bottom = visible.Y + visible.Height;
+        Add("bottom", new(visible.X, bottom, visible.Width, viewport.Y + viewport.Height - bottom));
+
+        void Add(string side, UiRect bounds)
+        {
+            if (bounds.Width <= 0 || bounds.Height <= 0) return;
+            controls.Insert(index++, new("NueMapSea:" + side, "ImageBox", bounds, "", "", "", true,
+                water, sea, Pickable: false, Clip: viewport));
+        }
     }
 
     private static void DrawOverlay(object __instance, List<UiControl> controls)
@@ -205,8 +243,9 @@ internal static class WorldMapRegions
 
     private static void Button(List<UiControl> controls, string action, string label, UiRect bounds) =>
         controls.Add(new(Prefix + action, "Button", bounds, NueText.Get(label), Prefix + action, "Kenshi_Button1Skin",
-            true, new Dictionary<string, string> { ["TextAlign"] = "Center VCenter" }, default,
-            TextColour: action == layer ? new(1, .83f, .55f, 1) : default, Pickable: true, Clip: bounds));
+            true, new Dictionary<string, string> { ["TextAlign"] = "Center VCenter",
+                ["Checked"] = (action == layer || action == "names" && names || action == "fill" && showFill) ? "true" : "false" }, default,
+            Pickable: true, Clip: bounds));
 
     private static void Caption(List<UiControl> controls, string name, string text, UiRect bounds, UiRect clip,
         Vector4 background, string align) =>

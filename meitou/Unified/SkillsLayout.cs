@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
@@ -39,7 +40,7 @@ internal static class SkillsLayout
         .SelectMany(panel => panel.Cast<object>()).Distinct().Select(stat => (Convert.ToInt32(stat), stat)).ToArray();
     private sealed record ModifierTarget(CharacterId Id);
     private static volatile ModifierTarget? modifierTarget;
-    private static bool showModifiers;
+    private static bool showModifiers = true;
     private static readonly ConditionalWeakTable<HudView, Dictionary<int, float>> EffectiveByHud = new();
     private static readonly string[] HeadingNames =
     [
@@ -51,7 +52,8 @@ internal static class SkillsLayout
 
     internal static void Install(ModContext context)
     {
-        var atlas = Path.Combine(context.Folder, "gui", "gfx", "nue_skill_xp.png");
+        const string name = "nue_skill_xp.png";
+        var atlas = UiThemes.Asset(name, Path.Combine(context.Folder, "gui", "gfx", name));
         if (File.Exists(atlas)) pieTexture = UiPainter.IconTexture(atlas);
         context.Harmony.Patch(AccessTools.Method(Stats, "BindStatsGeometry"),
             postfix: new HarmonyMethod(typeof(SkillsLayout), nameof(BindDescription)));
@@ -151,7 +153,7 @@ internal static class SkillsLayout
         if (lead?.Hud is {} hud)
             EffectiveByHud.TryGetValue(hud, out effective);
         AddStatTooltips(controls, lead, effective);
-        AddModifierToggle(controls);
+        AddModifierToggle(controls, frame.Bounds, scale);
         if (showModifiers) ShiftAttributeValues(controls, effective, scale);
         var indices = new Dictionary<string, int>(StringComparer.Ordinal);
         var columns = new List<int>[] { [], [], [], [] };
@@ -235,12 +237,15 @@ internal static class SkillsLayout
                     float labelWidth = Math.Max(0, valueRight - valueWidth - gap - x);
                     controls[index] = Move(label, new(x, y, labelWidth, row), clip, row * .77f);
                     var value = controls[number];
-                    controls[number] = Move(value, new(valueRight - valueWidth, y, valueWidth, row), clip, row * .77f);
                     float modifierWidth = Math.Min(34 * scale, area.Width * .048f);
-                    if (showModifiers)
-                        AddModifiedValue(controls, value, label, effective,
-                            new(valueRight + gap, y, modifierWidth, row), clip, row * .77f);
-                    float pieX = valueRight + gap + (showModifiers ? modifierWidth + gap : 0);
+                    float baseRight = valueRight + (showModifiers ? modifierWidth + gap : 0);
+                    var baseBounds = new UiRect(baseRight - valueWidth, y, valueWidth, row);
+                    controls[number] = Move(value, baseBounds, clip, row * .77f);
+                    if (showModifiers && AddModifiedValue(controls, value, label, effective,
+                        new(valueRight - modifierWidth, y, modifierWidth, row), clip, row * .77f))
+                        AddBaseStrike(controls, controls[number], clip, row * .77f);
+                    float pieX = baseRight + gap;
+
                     if (isBrutality)
                         AddProgressPie(controls, value, BrutalityProgress.Read(player, lead), pieX, y, row, clip);
                     else
@@ -332,10 +337,12 @@ internal static class SkillsLayout
         return control with { Properties = properties, Pickable = true };
     }
 
-    private static void AddModifierToggle(List<UiControl> controls)
+    private static void AddModifierToggle(List<UiControl> controls, UiRect skillsFrame, float scale)
     {
         if (controls.Find(c => c.Name == "NueSkillModifiersArea") is not {} anchor) return;
-        var bounds = anchor.Bounds;
+        var area = anchor.Bounds;
+        float right = skillsFrame.X + skillsFrame.Width - 4 * scale;
+        var bounds = new UiRect(right - area.Width, area.Y, area.Width, area.Height);
         controls.Add(new("NueSkillModifiersToggle", "Button", bounds,
             NueText.Get(showModifiers ? "HIDE MODIFIERS" : "SHOW MODIFIERS"), ToggleAction, "Kenshi_Button1Skin",
             true, new Dictionary<string, string> { ["TextAlign"] = "Center VCenter",
@@ -354,38 +361,51 @@ internal static class SkillsLayout
             if (!value.Name.StartsWith("AttributesPanel-value-", StringComparison.Ordinal)) continue;
             var label = controls.Find(c => c.Name == value.Name.Replace("-value-", "-label-", StringComparison.Ordinal));
             float right = Math.Min(value.Bounds.X + value.Bounds.Width, clip.X + clip.Width);
-            AddModifiedValue(controls, value, label, effective,
-                new(right - width, value.Bounds.Y, width, value.Bounds.Height), clip, value.Bounds.Height * .77f);
-            float baseRight = right - width - gap;
-            float baseWidth = Math.Min(value.Bounds.Width, Math.Max(0, baseRight - clip.X) * .35f);
-            float baseLeft = baseRight - baseWidth;
+            float baseWidth = Math.Min(value.Bounds.Width, Math.Max(0, right - width - gap - clip.X) * .35f);
+            float baseLeft = right - baseWidth;
+            float modifierLeft = baseLeft - gap - width;
             controls[i] = value with { Bounds = value.Bounds with { X = baseLeft, Width = baseWidth } };
-            if (label is not null && label.Bounds.X + label.Bounds.Width > baseLeft)
+            float fontSize = value.Bounds.Height * .77f;
+            if (AddModifiedValue(controls, value, label, effective,
+                new(modifierLeft, value.Bounds.Y, width, value.Bounds.Height), clip, fontSize))
+                AddBaseStrike(controls, controls[i], clip, fontSize);
+            if (label is not null && label.Bounds.X + label.Bounds.Width > modifierLeft)
             {
                 int index = controls.IndexOf(label);
-                controls[index] = label with { Bounds = label.Bounds with { Width = Math.Max(0, baseLeft - label.Bounds.X - gap) } };
+                controls[index] = label with { Bounds = label.Bounds with { Width = Math.Max(0, modifierLeft - label.Bounds.X - gap) } };
             }
         }
     }
 
-    private static void AddModifiedValue(List<UiControl> controls, UiControl value, UiControl? label,
+    private static bool AddModifiedValue(List<UiControl> controls, UiControl value, UiControl? label,
         Dictionary<int, float>? effective, UiRect bounds, UiRect clip, float fontSize)
     {
         string action = value.Action.StartsWith("stat:", StringComparison.Ordinal) ? value.Action : label?.Action ?? "";
         if (effective is null || !action.StartsWith("stat:", StringComparison.Ordinal) ||
             !int.TryParse(action.AsSpan(5), NumberStyles.None, CultureInfo.InvariantCulture, out int stat) ||
             !effective.TryGetValue(stat, out float modified) ||
-            !float.TryParse(value.Caption, NumberStyles.Float, CultureInfo.InvariantCulture, out float baseline)) return;
+            !float.TryParse(value.Caption, NumberStyles.Float, CultureInfo.InvariantCulture, out float baseline)) return false;
         modified = MathF.Floor(modified);
-        if (modified == baseline) return;
+        if (modified == baseline) return false;
         string tint = modified < baseline ? "0.90 0.30 0.24" : "0.42 0.76 0.32";
         var style = new Dictionary<string, string> { ["TextAlign"] = "Right VCenter", ["TextColour"] = tint,
             ["FontName"] = "Kenshi_StandardFont_Small" };
         foreach (var (key, property) in value.Properties)
             if (key.StartsWith("tooltip_", StringComparison.Ordinal)) style[key] = property;
-        var text = new UiControl(value.Name + "-modified", "TextBox", bounds, $"({modified:0})", action, "", true,
+        var text = new UiControl(value.Name + "-modified", "TextBox", bounds, $"{modified:0}", action, "", true,
             style, default, Pickable: true, Clip: clip);
         controls.Add(Move(text, bounds, clip, fontSize));
+        return true;
+    }
+
+    private static void AddBaseStrike(List<UiControl> controls, UiControl value, UiRect clip, float fontSize)
+    {
+        var bounds = value.Bounds;
+        float width = Math.Min(bounds.Width, value.Caption.Length * fontSize * .6f);
+        var strike = new UiRect(bounds.X + bounds.Width - width,
+            bounds.Y + bounds.Height * .53f, width, Math.Max(1, fontSize / 12));
+        controls.Add(new(value.Name + "-strike", "Widget", strike, "", "", "", true,
+            new Dictionary<string, string>(), new Vector4(.95f, .91f, .83f, .9f), Pickable: false, Clip: clip));
     }
 
     private static UiControl Move(UiControl control, UiRect bounds, UiRect clip, float fontSize)

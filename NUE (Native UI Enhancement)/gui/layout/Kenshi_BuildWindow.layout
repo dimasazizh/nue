@@ -41,15 +41,19 @@
             </Widget>
         </Widget>
         <Widget type="Widget" skin="Kenshi_FloatingPanelSkin" position_real="0.851563 0.687037 0.148438 0.0694444" align="Right Bottom" name="ButtonPanel">
-            <Widget type="Button" skin="Kenshi_Button1" position_real="0.0350877 0.173333 0.368421 0.666667" align="Left Bottom" name="ConfirmButton">
+            <Widget type="Button" skin="Kenshi_Button1" position_real="0.035 0.17 0.3 0.66" align="Left Bottom" name="ConfirmButton">
                 <Property key="Caption" value="CONFIRM"/>
                 <Property key="FontName" value="Kenshi_PaintedTextFont_Medium"/>
             </Widget>
-            <Widget type="Button" skin="Kenshi_Button1" position_real="0.438596 0.266667 0.245614 0.48" align="Left Bottom" name="UndoButton">
+            <Widget type="Button" skin="Kenshi_Button1" position_real="0.35 0.17 0.3 0.66" align="Left Bottom" name="UndoButton">
                 <Property key="Caption" value="UNDO"/>
                 <Property key="FontName" value="Kenshi_PaintedTextFont_Medium"/>
             </Widget>
-            <Widget type="Button" skin="Kenshi_BuildButtonSkin" position_real="0.729825 0.146667 0.25614 0.72" align="Left Bottom" name="BuildButton"/>
+            <Widget type="Button" skin="Kenshi_Button1" position_real="0.665 0.17 0.3 0.66" align="Left Bottom" name="BuildButton">
+                <Widget type="Widget" skin="NUE_Icon_build_exit" position_real="0.32 0.17 0.36 0.66" name="NUE_BuildExitIcon">
+                    <Property key="NeedMouse" value="false"/>
+                </Widget>
+            </Widget>
         </Widget>
         <Widget type="Widget" skin="Kenshi_FloatingPanelSkin" position_real="0.852083 0.760185 0.147917 0.240741" align="Right Bottom" name="CommandsPanel">
             <Widget type="EditBox" skin="Kenshi_GenericTextBox" position_real="0.0176056 0.115385 0.96831 0.865385" align="Stretch" name="CommandsTextBox">

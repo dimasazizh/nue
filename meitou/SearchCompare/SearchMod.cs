@@ -28,8 +28,6 @@ public sealed partial class SearchMod : IMod
     static readonly FieldInfo RouterPlayer = AccessTools.Field(Router,"<player>P") ??
         throw new MissingFieldException(Router.FullName, "<player>P");
     private static readonly FieldInfo CraftStation = AccessTools.Field(Production, "_craftStation"),
-        CraftScroll = AccessTools.Field(Production, "_craftScroll"),
-        ResearchScroll = AccessTools.Field(Production, "_researchScroll"),
         ProductionPlayer = AccessTools.Field(Production, "<player>P"),
         PlayerScreens = AccessTools.Field(RouterPlayer.FieldType, "FaithfulScreens"),
         PlayerSession = AccessTools.Field(RouterPlayer.FieldType, "Session"),
@@ -47,31 +45,35 @@ public sealed partial class SearchMod : IMod
     static readonly MethodInfo SectionOf = AccessTools.Method(typeof(ItemFactory),"SectionOf");
 
     internal static bool Installed { get; private set; }
-    static bool GearComparison;
+    internal enum ComparisonMode { Off, Always, HoldAlt }
+    static ComparisonMode GearComparison;
 
     public void Initialize(ModContext context)
     {
         NueText.Register(context);
-        Install(context, search: true, gearComparison: true);
+        Install(context, inventorySearch: true, craftingSearch: true, researchSearch: true, comparison: ComparisonMode.Always);
     }
 
-    internal void Install(ModContext context, bool search, bool gearComparison)
+    internal void Install(ModContext context, bool inventorySearch, bool craftingSearch, bool researchSearch, ComparisonMode comparison)
     {
-        Installed = search;
-        GearComparison = gearComparison;
+        Installed = inventorySearch;
+        GearComparison = comparison;
         HarmonyMethod Hook(string name) => new(typeof(SearchMod),name);
-        if (search)
+        if (craftingSearch)
         {
             context.Harmony.Patch(AccessTools.Method(Production, "AddCraftContent"), prefix: Hook(nameof(CraftBar)),
                 transpiler: Hook(nameof(SearchAllCrafts)), finalizer: Hook(nameof(RestoreCraftStation)));
+            context.Harmony.Patch(AccessTools.Method(Production, "CraftAction"), prefix: Hook(nameof(RouteCraftResult)));
+        }
+        if (researchSearch)
             context.Harmony.Patch(AccessTools.Method(Production, "AddResearchContent"), prefix: Hook(nameof(ResearchBar)),
                 transpiler: Hook(nameof(SearchAllResearch)));
-            context.Harmony.Patch(AccessTools.Method(Production, "CraftAction"), prefix: Hook(nameof(RouteCraftResult)));
+        if (inventorySearch || craftingSearch || researchSearch)
             context.Harmony.Patch(AccessTools.Method(Router,"FaithfulAction"), prefix:Hook(nameof(Input)));
-        }
         context.Harmony.Patch(AccessTools.Method(Tips, "AddHoverLabel"), postfix: Hook(nameof(CraftIconTooltip)));
-        context.Harmony.Patch(AccessTools.Method(Router,"AddFaithfulContent"), postfix:Hook(nameof(Inventory)));
-        if (gearComparison)
+        if (inventorySearch || comparison != ComparisonMode.Off)
+            context.Harmony.Patch(AccessTools.Method(Router,"AddFaithfulContent"), postfix:Hook(nameof(Inventory)));
+        if (comparison != ComparisonMode.Off)
         {
             context.Harmony.Patch(ItemLines, postfix:Hook(nameof(RememberComparison)));
             context.Harmony.Patch(PlaceTooltip, prefix:Hook(nameof(CompareTooltipValues)),
@@ -167,14 +169,13 @@ public sealed partial class SearchMod : IMod
             style["SelectionStart"] = edit.SelectionStart.ToString(CultureInfo.InvariantCulture);
             style["SelectionLength"] = edit.SelectionLength.ToString(CultureInfo.InvariantCulture);
         }
-        // Runtime controls use the actual skin from the character inventory's EditBox template.
-        controls.Add(new(name,"EditBox",field,query,"","Kenshi_GenericInputBoxSkin",true,style,default,Pickable:true,Clip:window));
+        controls.Add(new(name,"EditBox",field,query,"","Kenshi_GenericTextBoxBorderlessSkin",true,style,default,Pickable:true,Clip:window));
         if (!focused && query.Length == 0)
             controls.Add(new("NueSearchHint","TextBox",field,NueText.Get(hint),"","",true,style,default,Pickable:false,Clip:field.Intersect(window)));
-        var clear = new UiRect(clearX, field.Y, clearWidth, field.Height);
-        controls.Add(new(key is null ? "NueClear" : "NueClear." + key,"Button",clear,"×",ClearAction,"Kenshi_Button1Skin",true,
-            new Dictionary<string,string> { ["TextAlign"] = "Center", ["FontName"] = "Kenshi_PaintedTextFont_Medium" },
-            default,Pickable:true,Clip:window));
+        float side = Math.Min(clearWidth, field.Height);
+        var clear = new UiRect(clearX + (clearWidth - side) / 2, field.Y + (field.Height - side) / 2, side, side);
+        controls.Add(new(key is null ? "NueClear" : "NueClear." + key,"Button",clear,"",ClearAction,"Kenshi_CloseButtonSkin",true,
+            new Dictionary<string,string>(),default,Pickable:true,Clip:window));
     }
 
     static void Inventory(object __instance,string id,List<UiControl> controls)
@@ -191,7 +192,7 @@ public sealed partial class SearchMod : IMod
         string q = Installed ? AddInventorySearch(player, id, kind, controls, r) : "";
         CharacterSnapshot? owner = null;
         CharacterSnapshot? squadMate = null;
-        if (GearComparison)
+        if (GearComparison != ComparisonMode.Off)
         {
             var windows = Property(player,"InventoryWindows");
             var windowCharacter = AccessTools.Method(windows.GetType(),"WindowCharacter");
@@ -251,9 +252,34 @@ public sealed partial class SearchMod : IMod
         bool shared=(id is "inventory" or "bag" or "loot" or "loot-bag") && screens.IsOpen(source) && screens.Layout(source).Find("NuePreviewArea")!=null;
         if(kind=="trader") VendorSearch(controls,screens,id,r);
         else if(!shared) Bar(controls,id,new(r.X+6,r.Y+4,Math.Min(160,r.Width*.35f),24));
-        if(shared && id==source && screens.Focus?.Widget!=Prefix+source && Query(source).Length==0 &&
-            controls.Find(c=>c.Name==Prefix+source) is {} field)
-            controls.Add(new("NueSearchHint","TextBox",field.Bounds,NueText.Get("Search items"),"","",true,field.Properties,default,Pickable:false));
+        if (shared && id == source)
+            ArrangeInventorySearch(controls, source, screens.Focus?.Widget == Prefix + source);
         return Query(shared ? source : id);
+    }
+
+    static void ArrangeInventorySearch(List<UiControl> controls, string source, bool focused)
+    {
+        int fieldIndex = controls.FindIndex(c => c.Name == Prefix + source);
+        int clearIndex = controls.FindIndex(c => c.Name == "NueClear");
+        if (fieldIndex < 0 || clearIndex < 0) return;
+        var field = controls[fieldIndex];
+        var button = controls[clearIndex];
+        const float buttonWidth = 31, buttonHeight = 32, inset = 2;
+        var area = field.Bounds;
+        float right = button.Bounds.X + button.Bounds.Width;
+        float height = Math.Max(area.Height, buttonHeight + 2 * inset);
+        var background = new UiRect(area.X, area.Y, right - area.X, height);
+        var clear = new UiRect(right - inset - buttonWidth, area.Y + (height - buttonHeight) / 2,
+            buttonWidth, buttonHeight);
+        var text = new UiRect(area.X, area.Y, clear.X - inset - area.X, height);
+        if (text.Width <= 0) return;
+
+        controls[fieldIndex] = field with { Bounds = text, Skin = "", Clip = text.Intersect(field.Clip ?? background) };
+        controls[clearIndex] = button with { Bounds = clear, Clip = background };
+        controls.Insert(fieldIndex, new("NueSearchFrame", "Widget", background, "", "", field.Skin,
+            true, new Dictionary<string, string>(), field.Background, Pickable: false, Clip: background));
+        if (!focused && Query(source).Length == 0)
+            controls.Add(new("NueSearchHint", "TextBox", text, NueText.Get("Search items"), "", "", true,
+                field.Properties, default, Pickable: false, Clip: text));
     }
 }

@@ -218,8 +218,8 @@ msgstr "Kernfunktionen"
 msgid "Mod Compatibility"
 msgstr "Mod-Kompatibilität"
 
-msgid "Takes effect after restarting MeitouClient."
-msgstr "Wirksam nach einem Neustart von MeitouClient."
+msgid "(requires restart)"
+msgstr "(Neustart erforderlich)"
 
 msgid "Tooltips follow the cursor"
 msgstr "Tooltips folgen dem Mauszeiger"
@@ -248,7 +248,7 @@ msgstr "↳ Zusatztaste für Behälterumrisse"
 msgid "Leave blank to use the game's highlight key (Alt by default). Enter a key or chord, such as H or Ctrl+H."
 msgstr "Leer lassen, um die Spieltaste zu verwenden (standardmäßig Alt). Beispiel: H oder Ctrl+H."
 
-msgid "Examine"
+msgid "Inspect"
 msgstr "Untersuchen"
 
 msgid "Racial XP"
@@ -272,14 +272,14 @@ msgstr "Porträt im Fertigkeitsfenster"
 msgid "Item Markers compatibility"
 msgstr "Kompatibilität mit Item Markers"
 
-msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. Takes effect after restarting MeitouClient."
-msgstr "Passt Item Markers an NUE-Ausrüstungsplätze an. Benötigt Item Markers und einen Neustart von MeitouClient."
+msgid "Fit Item Markers to NUE equipment slots. Requires Item Markers. (requires restart)"
+msgstr "Passt Item Markers an NUE-Ausrüstungsplätze an. Benötigt Item Markers. (Neustart erforderlich)"
 
 msgid "Timelight world map"
 msgstr "Timelight-Weltkarte"
 
-msgid "Show Timelight's live view in the interactive map when its embedding API is available. Takes effect after restarting MeitouClient."
-msgstr "Zeigt Timelights Live-Ansicht auf der interaktiven Karte, wenn die API verfügbar ist. Wirksam nach Neustart."
+msgid "Show Timelight's live view in the interactive map when its embedding API is available. (requires restart)"
+msgstr "Zeigt Timelights Live-Ansicht auf der interaktiven Karte, wenn die API verfügbar ist. (Neustart erforderlich)"
 
 msgid "Item Background Colour Picker"
 msgstr "Farbauswahl für Gegenstandshintergründe"
@@ -287,8 +287,8 @@ msgstr "Farbauswahl für Gegenstandshintergründe"
 msgid "Transparency"
 msgstr "Transparenz"
 
-msgid "0% is solid and 100% is invisible."
-msgstr "0 % ist deckend, 100 % ist unsichtbar."
+msgid "At 0% the background is solid, and at 100% it is invisible."
+msgstr "Bei 0 % ist der Hintergrund deckend, bei 100 % unsichtbar."
 
 msgid "Item Background Red"
 msgstr "Hintergrund – Rot"
@@ -358,3 +358,57 @@ msgstr "Keine passenden Gebäude"
 
 msgid "CHARACTER STATS"
 msgstr "CHARAKTERWERTE"
+
+msgid "Tooltip delay"
+msgstr "Tooltip-Verzögerung"
+
+msgid "Tooltip delay (ms)"
+msgstr "Tooltip-Verzögerung (ms)"
+
+msgid "Game default"
+msgstr "Spielstandard"
+
+msgid "Instant"
+msgstr "Sofort"
+
+msgid "Custom"
+msgstr "Benutzerdefiniert"
+
+msgid "Inventory search"
+msgstr "Inventarsuche"
+
+msgid "Crafting search"
+msgstr "Herstellungssuche"
+
+msgid "Research search"
+msgstr "Forschungssuche"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Always on"
+msgstr "Immer an"
+
+msgid "Hold Alt to compare"
+msgstr "Alt für Vergleich halten"
+
+msgid "Extra inventory slots"
+msgstr "Zusätzliche Inventarplätze"
+
+msgid "Show a character's stats in the HUD when you hover over them in the world. (requires restart)"
+msgstr "Zeigt die Werte einer Figur im HUD an, wenn der Mauszeiger in der Spielwelt über ihr steht. (Neustart erforderlich)"
+
+msgid "Add Inspect to the NPC context menu so you can open their Skills window. (requires restart)"
+msgstr "Fügt dem NPC-Kontextmenü die Aktion „Untersuchen“ hinzu, um das Fertigkeitsfenster zu öffnen. (Neustart erforderlich)"
+
+msgid "Enable accessory slots and quick equip. Equipped accessories stay accessible when disabled. (requires restart)"
+msgstr "Aktiviert Zubehörplätze und schnelles Ausrüsten. Angelegtes Zubehör bleibt nach dem Deaktivieren zugänglich. (Neustart erforderlich)"
+
+msgid "Appearance"
+msgstr "Erscheinungsbild"
+
+msgid "Theme"
+msgstr "Design"
+
+msgid "Choose the HUD and window graphics. (requires restart)"
+msgstr "Wählt die Grafiken für HUD und Fenster. (Neustart erforderlich)"

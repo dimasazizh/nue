@@ -33,7 +33,8 @@ internal static partial class CharacterInspector
     internal static void Enable(ModContext context)
     {
         data = context.Data;
-        silhouette = UiPainter.IconTexture(Path.Combine(context.Folder, "gui", "gfx", "nue_body.png"));
+        const string name = "nue_body.png";
+        silhouette = UiPainter.IconTexture(UiThemes.Asset(name, Path.Combine(context.Folder, "gui", "gfx", name)));
     }
 
     internal sealed class View
@@ -79,13 +80,13 @@ internal static partial class CharacterInspector
 
     private static readonly Dictionary<string, UiRect> BodyAreas = new()
     {
-        ["head"] = new(37, 0, 22, 26),
-        ["chest"] = new(34, 26, 28, 24),
-        ["stomach"] = new(34, 50, 28, 19),
-        ["right arm"] = new(15, 26, 19, 55),
-        ["left arm"] = new(62, 26, 19, 55),
-        ["right leg"] = new(28, 69, 20, 59),
-        ["left leg"] = new(48, 69, 20, 59)
+        ["head"] = new(36, 0, 24, 28),
+        ["chest"] = new(28, 28, 40, 35),
+        ["stomach"] = new(31, 63, 34, 29),
+        ["right arm"] = new(0, 34, 28, 79),
+        ["left arm"] = new(68, 34, 28, 79),
+        ["right leg"] = new(29, 92, 19, 54),
+        ["left leg"] = new(48, 92, 19, 54)
     };
 
     private sealed record Part(string Id, string Name, string Shape);
@@ -127,9 +128,9 @@ internal static partial class CharacterInspector
             DrawRadar(controls, parts, estimates, visual, view.RadarColours);
         else
         {
-            float unit = Math.Min(visual.Height / 128, width / 96);
-            var figure = new UiRect(x + (width - 96 * unit) / 2, visual.Y + (visual.Height - 128 * unit) / 2,
-                96 * unit, 128 * unit);
+            float unit = Math.Min(visual.Height / 146, width / 96);
+            var figure = new UiRect(x + (width - 96 * unit) / 2, visual.Y + (visual.Height - 146 * unit) / 2,
+                96 * unit, 146 * unit);
             DrawFigure(controls, character, parts, estimates, selected, hoveredAction, figure, visual, unit);
         }
 

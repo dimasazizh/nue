@@ -26,6 +26,12 @@ NUE includes **Item Markers compatibility** under **Settings → Mods → NUE �
 
 The **Character Inspector** uses the backpack area while the bag is closed. Use **SHOW CHAR INSPECTOR** or **HIDE CHAR INSPECTOR** below that area to switch views. Select a body part on the figure or list to see its protection and covering gear. The estimates below the figure account for overlapping armour layers. **Character inspector** has its own toggle under **Core Features**.
 
+## Themes
+
+In **Settings → Mods → NUE → Appearance**, choose a theme and restart MeitouClient. **Skimsands** supplies the default graphics.
+
+To add a theme, create a folder alongside `Skimsands` directly under `gui/gfx`. The folder name appears in the dropdown after restarting MeitouClient. Put replacement PNGs in that folder using the same filenames, dimensions, and sprite positions as the Skimsands images. Any omitted images use Skimsands.
+
 ## Language
 
 Select a language in the Meitou launcher, then relaunch the game. NUE follows the game language and includes translations for Brazilian Portuguese, French, German, Italian, Japanese, Korean, Russian, Simplified Chinese, and Spanish. Other selections use the game's translations where available and English for remaining NUE text.
@@ -65,7 +71,7 @@ Type in the crafting or research list to filter recipes or topics in the current
 
 Point at a character in the world to preview their information in the HUD. Move the pointer away to return to the selected building or the selected or inspected character. In the Skills window, hover a built-in skill or attribute to see its racial XP multiplier beside the description heading.
 
-Hold right-click on an NPC and release over **Examine** to open their Skills window. Use **Settings → Mods → Show character hover outline** to hide or allow the normal hover outline. Showing it also requires the game’s **Hover outline** setting.
+Hold right-click on an NPC and release over **Inspect** to open their Skills window. Use **Settings → Mods → Show character hover outline** to hide or allow the normal hover outline. Showing it also requires the game’s **Hover outline** setting.
 
 ## Search Bars for Research and Item Crafting
 

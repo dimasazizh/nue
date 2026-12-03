@@ -15,7 +15,7 @@
         <Property key="TextColour" value="0.909804 0.741176 0.447059" />
         <Property key="FontName" value="Kenshi_StandardFont_Small" />
       </Widget>
-      <Widget type="Widget" skin="PanelEmpty" position_real="0.358 0.09 0.09747 0.127" name="NueTile-back">
+      <Widget type="Widget" skin="PanelEmpty" position_real="0.358 0.09 0.19952 0.051" name="NueTile-back">
         <Widget type="Widget" skin="NUE_Equipment_back" position_real="0 0 1 1" name="back" />
       </Widget>
       <Widget type="Widget" skin="PanelEmpty" position_real="0.46005 0.252 0.09747 0.127" name="NueTile-shirt">
@@ -34,8 +34,8 @@
         <Widget type="Widget" skin="NUE_Equipment_armour" position_real="0 0 1 1" name="armour" />
       </Widget>
       <Widget type="Widget" skin="Kenshi_InventorySlotSkin" position_real="0.358 0.602 0.29928 0.333" name="main" />
-      <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.674 0.012 0.315 0.178">
-        <Widget type="Widget" skin="Kenshi_TextBoxEmptySkin" position_real=".025 .032 .95 .94" name="datapanel" />
+      <Widget type="Widget" skin="NUE_InventoryInfoBox" position_real="0.674 0.012 0.315 0.178">
+        <Widget type="Widget" skin="Kenshi_TextBoxEmptySkin" position_real=".025 .075 .95 .897" name="datapanel" />
       </Widget>
       <Widget type="Button" skin="Kenshi_Button1" position_real="0.396 0.949 0.116 0.038" name="ArrangeButton">
         <Property key="Caption" value="ARRANGE" />
@@ -45,7 +45,7 @@
         <Property key="TextColour" value="0.909804 0.741176 0.447059" />
         <Property key="TextAlign" value="Left VCenter" />
       </Widget>
-      <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.358 0.061 0.09747 0.027" name="lbWeapon1">
+      <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.358 0.061 0.19952 0.027" name="lbWeapon1">
         <Property key="Caption" value="PRIMARY" />
         <Property key="TextAlign" value="Left VCenter" />
         <Property key="TextColour" value="0.909804 0.741176 0.447059" />
@@ -80,10 +80,10 @@
         <Property key="TextAlign" value="Center" />
         <Property key="FontName" value="Kenshi_StandardFont_Small" />
       </Widget>
-      <Widget type="Widget" skin="PanelEmpty" position_real="0.46005 0.09 0.09747 0.127" name="NueTile-hip">
+      <Widget type="Widget" skin="PanelEmpty" position_real="0.358 0.167 0.19952 0.05" name="NueTile-hip">
         <Widget type="Widget" skin="NUE_Equipment_hip" position_real="0 0 1 1" name="hip" />
       </Widget>
-      <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.46005 0.061 0.09747 0.027" name="lbWeapon2">
+      <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.358 0.142 0.19952 0.024" name="lbWeapon2">
         <Property key="Caption" value="SECONDARY" />
         <Property key="TextAlign" value="Left VCenter" />
         <Property key="TextColour" value="0.909804 0.741176 0.447059" />
@@ -121,16 +121,14 @@
         <Property key="Caption" value="LEGS" />
         <Property key="TextAlign" value="Center" />
       </Widget>
-      <Widget type="Widget" skin="Kenshi_InventorySlotSkin" position_real="0.56211 0.602 0.04931 0.14" name="left_arm_replace" />
-      <Widget type="Widget" skin="Kenshi_InventorySlotSkin" position_real="0.61371 0.602 0.04931 0.14" name="right_arm_replace" />
-      <Widget type="Widget" skin="Kenshi_InventorySlotSkin" position_real="0.56211 0.784 0.04931 0.185" name="left_leg_replace" />
-      <Widget type="Widget" skin="Kenshi_InventorySlotSkin" position_real="0.61371 0.784 0.04931 0.185" name="right_leg_replace" />
-      <Widget type="EditBox" skin="Kenshi_EditBox" position_real="0.358 0.013 0.258 0.045" name="NueSearch.inventory">
+      <Widget type="Widget" skin="NUE_Equipment_limb" position_real="0.56211 0.602 0.04931 0.14" name="left_arm_replace" />
+      <Widget type="Widget" skin="NUE_Equipment_limb" position_real="0.61371 0.602 0.04931 0.14" name="right_arm_replace" />
+      <Widget type="Widget" skin="NUE_Equipment_limb" position_real="0.56211 0.784 0.04931 0.185" name="left_leg_replace" />
+      <Widget type="Widget" skin="NUE_Equipment_limb" position_real="0.61371 0.784 0.04931 0.185" name="right_leg_replace" />
+      <Widget type="EditBox" skin="NUE_SearchEditBox" position_real="0.358 0.013 0.258 0.045" name="NueSearch.inventory">
         <Property key="TextPadding" value="8 2" />
       </Widget>
-      <Widget type="Button" skin="Kenshi_Button1" position_real="0.61829 0.013 0.04357 0.045" name="NueClear">
-        <Property key="Caption" value="×" />
-      </Widget>
+      <Widget type="Button" skin="Kenshi_CloseButtonSkin" position_real="0.622 0.013 0.0365 0.045" name="NueClear" />
     </Widget>
     <UserString key="PocketColumns" value="8" />
     <UserString key="PocketRows" value="10" />
