@@ -20,8 +20,8 @@
       <Widget type="Widget" skin="NUE_Equipment_boots" position_real="0.4450195 0.883549 0.202335 0.0831793" name="boots"/>
       <Widget type="Widget" skin="NUE_Equipment_armour" position_real="0.721284 0.709797 0.202335 0.256932" name="armour"/>
       <Widget type="Widget" skin="Kenshi_InventorySlotSkin" position_real="0.0194553 0.463956 0.392996 0.430684" name="main"/>
-      <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.0272373 0.0166359 0.392996 0.301294">
-        <Widget type="Widget" skin="Kenshi_TextBoxEmptySkin" position_real="0.019802 0.0490798 0.891089 0.883436" name="datapanel"/>
+      <Widget type="Widget" skin="NUE_InventoryInfoBox" position_real="0.0272373 0.0166359 0.392996 0.301294">
+        <Widget type="Widget" skin="Kenshi_TextBoxEmptySkin" position_real="0.019802 0.085 0.891089 0.8475158" name="datapanel"/>
       </Widget>
       <Widget type="Button" skin="Kenshi_Button1" position_real="0.1284053 0.920518 0.22179 0.0499076" name="ArrangeButton">
         <Property key="Caption" value="ARRANGE"/>

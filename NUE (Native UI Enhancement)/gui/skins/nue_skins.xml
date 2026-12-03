@@ -454,9 +454,41 @@
       <State name="normal" offset="0 0 174 68"/>
     </BasisSkin>
   </Resource>
-  <Resource type="ResourceSkin" name="NUE_Body" size="96 113" texture="nue_body.png">
-    <BasisSkin type="SubSkin" offset="0 0 96 113" align="Stretch">
-      <State name="normal" offset="0 0 192 226"/>
+  <Resource type="ResourceSkin" name="NUE_InventoryInfoBox" size="186 102" texture="nue_inventory_info_box.png">
+    <BasisSkin type="SubSkin" offset="0 0 33 33" align="Left Top">
+      <State name="normal" offset="0 0 33 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="33 0 122 33" align="HStretch Top">
+      <State name="normal" offset="33 0 122 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="155 0 31 33" align="Right Top">
+      <State name="normal" offset="155 0 31 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="155 33 31 42" align="Right VStretch">
+      <State name="normal" offset="155 33 31 42"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="155 75 31 27" align="Right Bottom">
+      <State name="normal" offset="155 75 31 27"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="33 75 122 27" align="HStretch Bottom">
+      <State name="normal" offset="33 75 122 27"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 75 33 27" align="Left Bottom">
+      <State name="normal" offset="0 75 33 27"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 33 33 42" align="Left VStretch">
+      <State name="normal" offset="0 33 33 42"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="33 33 122 42" align="Stretch">
+      <State name="normal" offset="33 33 122 42"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="5 97 176 1" align="HStretch Bottom">
+      <State name="normal" offset="5 97 176 2"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_Body" size="96 146" texture="nue_body.png">
+    <BasisSkin type="SubSkin" offset="0 0 96 146" align="Stretch">
+      <State name="normal" offset="0 0 192 292"/>
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="NUE_Icon_medic" size="64 64" texture="nue_icon_medic.png">

@@ -85,8 +85,8 @@ internal static partial class CharacterInspector
         ["stomach"] = new(31, 63, 34, 29),
         ["right arm"] = new(0, 34, 28, 79),
         ["left arm"] = new(68, 34, 28, 79),
-        ["right leg"] = new(29, 92, 19, 21),
-        ["left leg"] = new(48, 92, 19, 21)
+        ["right leg"] = new(29, 92, 19, 54),
+        ["left leg"] = new(48, 92, 19, 54)
     };
 
     private sealed record Part(string Id, string Name, string Shape);
@@ -128,9 +128,9 @@ internal static partial class CharacterInspector
             DrawRadar(controls, parts, estimates, visual, view.RadarColours);
         else
         {
-            float unit = Math.Min(visual.Height / 113, width / 96);
-            var figure = new UiRect(x + (width - 96 * unit) / 2, visual.Y + (visual.Height - 113 * unit) / 2,
-                96 * unit, 113 * unit);
+            float unit = Math.Min(visual.Height / 146, width / 96);
+            var figure = new UiRect(x + (width - 96 * unit) / 2, visual.Y + (visual.Height - 146 * unit) / 2,
+                96 * unit, 146 * unit);
             DrawFigure(controls, character, parts, estimates, selected, hoveredAction, figure, visual, unit);
         }
 

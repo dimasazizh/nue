@@ -34,8 +34,8 @@
         <Widget type="Widget" skin="NUE_Equipment_armour" position_real="0 0 1 1" name="armour" />
       </Widget>
       <Widget type="Widget" skin="Kenshi_InventorySlotSkin" position_real="0.358 0.602 0.29928 0.333" name="main" />
-      <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.674 0.012 0.315 0.178">
-        <Widget type="Widget" skin="Kenshi_TextBoxEmptySkin" position_real=".025 .032 .95 .94" name="datapanel" />
+      <Widget type="Widget" skin="NUE_InventoryInfoBox" position_real="0.674 0.012 0.315 0.178">
+        <Widget type="Widget" skin="Kenshi_TextBoxEmptySkin" position_real=".025 .075 .95 .897" name="datapanel" />
       </Widget>
       <Widget type="Button" skin="Kenshi_Button1" position_real="0.396 0.949 0.116 0.038" name="ArrangeButton">
         <Property key="Caption" value="ARRANGE" />
