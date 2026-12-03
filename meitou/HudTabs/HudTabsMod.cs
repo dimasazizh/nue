@@ -349,15 +349,15 @@ public sealed class HudTabsMod : IMod, IUiExtension
         float gap = 2 * unit, width = 30 * unit;
         int statsCells = statsLabel.Length + 1, healthCells = healthLabel.Length + 1;
         float cell = (dock.Height - gap) / (statsCells + healthCells);
-        var stats = new UiRect(dock.X + dock.Width + gap, dock.Y, width, cell * statsCells);
+        var stats = new UiRect(dock.X + dock.Width, dock.Y, width, cell * statsCells);
         var health = stats with { Y = stats.Y + stats.Height + gap, Height = cell * healthCells };
-        var details = new UiRect(stats.X, stats.Y - width - gap, width, width);
+        var details = new UiRect(stats.X + gap, stats.Y - width - gap, width, width);
         __result.Add(new("NueHudDetailsToggle", "Button", details, "", "nue.hud-tabs:details", "NUE_ButtonSurface",
             true, Empty, default, Pickable: true));
         AddIcon(__result, "NueHudDetailsIcon", Inset(details, width * .23f), showDetails ? "down" : "up");
         ArrangeStatus(__instance, __result);
-        AddTab(__result, stats, StatsTab, statsLabel, "stats", cell, showStats);
-        AddTab(__result, health, HealthTab, healthLabel, "health", cell, !showStats);
+        AddTab(__result, stats, StatsTab, statsLabel, "stats", cell, 5 * b.TemplateScale, showStats);
+        AddTab(__result, health, HealthTab, healthLabel, "health", cell, 5 * b.TemplateScale, !showStats);
     }
 
     static void ArrangeStatus(object player, List<UiControl> controls)
@@ -426,12 +426,14 @@ public sealed class HudTabsMod : IMod, IUiExtension
     }
 
     static void AddTab(List<UiControl> controls, UiRect rect, string name, string label, string action,
-        float cell, bool selected)
+        float cell, float panelBorder, bool selected)
     {
         var face = new Dictionary<string, string> { ["TextAlign"] = "Center", ["FontName"] = "Kenshi_PaintedTextFont_Medium",
             ["FontPixels"] = Math.Max(1, (int)(Math.Min(cell, rect.Width) * .85f)).ToString(CultureInfo.InvariantCulture) };
         var skin = selected ? new Dictionary<string, string> { ["Checked"] = "true" } : Empty;
-        controls.Add(new(name, "Button", rect, "", "nue.hud-tabs:" + action, "NUE_ButtonSurfaceVar",
+        // Cover the shared panel border under the selected tab.
+        var tab = selected ? rect with { X = rect.X - panelBorder, Width = rect.Width + panelBorder } : rect;
+        controls.Add(new(name, "Button", tab, "", "nue.hud-tabs:" + action, "NUE_HudTab",
             true, skin, default, Pickable: true));
         float y = rect.Y + cell / 2;
         for (int i = 0; i < label.Length; i++)
