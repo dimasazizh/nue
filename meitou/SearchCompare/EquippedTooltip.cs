@@ -104,8 +104,7 @@ public sealed partial class SearchMod
             return true;
 
         // The search editor can consume the key event before it reaches the gameplay bindings.
-        var focus = ScreensOf(player).Focus;
-        if (!OperatingSystem.IsWindows() || focus is null ||
+        if (!OperatingSystem.IsWindows() || ScreensOf(player).Focus is not { } focus ||
             focus.Screen is not ("inventory" or "bag" or "loot" or "loot-bag" or "trader") ||
             !focus.Widget.StartsWith(Prefix, StringComparison.Ordinal)) return false;
         const int virtualKeyAlt = 0x12;
