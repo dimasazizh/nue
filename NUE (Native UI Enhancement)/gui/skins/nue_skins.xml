@@ -196,12 +196,12 @@
     <BasisSkin type="SimpleText" offset="3 3 112 39" align="Stretch">
       <State name="disabled" colour="0.662745 0.607843 0.537255" shift="0"/>
       <State name="normal" colour="0.956863 0.913725 0.835294" shift="0"/>
-      <State name="highlighted" colour="1.000000 0.839216 0.600000" shift="0"/>
-      <State name="pushed" colour="0.909804 0.741176 0.447059" shift="0"/>
+      <State name="highlighted" colour="0.188235 0.156863 0.141176" shift="0"/>
+      <State name="pushed" colour="0.188235 0.156863 0.141176" shift="0"/>
       <State name="disabled_checked" colour="0.662745 0.607843 0.537255" shift="0"/>
-      <State name="normal_checked" colour="0.909804 0.741176 0.447059" shift="0"/>
-      <State name="highlighted_checked" colour="1.000000 0.839216 0.600000" shift="0"/>
-      <State name="pushed_checked" colour="0.909804 0.741176 0.447059" shift="0"/>
+      <State name="normal_checked" colour="0.188235 0.156863 0.141176" shift="0"/>
+      <State name="highlighted_checked" colour="0.188235 0.156863 0.141176" shift="0"/>
+      <State name="pushed_checked" colour="0.188235 0.156863 0.141176" shift="0"/>
     </BasisSkin>
   </Resource>
   <!-- Image-only version of the NUE button: no clipped runtime TECH caption. -->
@@ -609,66 +609,221 @@
       <State name="normal" offset="0 0 64 64"/>
     </BasisSkin>
   </Resource>
-  <Resource type="ResourceSkin" name="NUE_HudTab" size="24 32" texture="nue_hud_tabs.png">
-    <BasisSkin type="SubSkin" offset="0 0 20 4" align="HStretch Top">
-      <State name="normal" offset="0 0 20 4"/>
-      <State name="highlighted" offset="24 0 20 4"/>
-      <State name="pushed" offset="48 0 20 4"/>
-      <State name="disabled" offset="72 0 20 4"/>
-      <State name="normal_checked" offset="0 32 20 4"/>
-      <State name="highlighted_checked" offset="24 32 20 4"/>
-      <State name="pushed_checked" offset="48 32 20 4"/>
-      <State name="disabled_checked" offset="72 32 20 4"/>
+  <Resource type="ResourceSkin" name="NUE_HudTab" size="30 32" texture="nue_hud_tabs.png">
+    <BasisSkin type="SubSkin" offset="0 0 7 4" align="Left Top">
+      <State name="normal" offset="0 0 7 4"/>
+      <State name="highlighted" offset="30 0 7 4"/>
+      <State name="pushed" offset="60 0 7 4"/>
+      <State name="disabled" offset="90 0 7 4"/>
+      <State name="normal_checked" offset="0 32 7 4"/>
+      <State name="highlighted_checked" offset="30 32 7 4"/>
+      <State name="pushed_checked" offset="60 32 7 4"/>
+      <State name="disabled_checked" offset="90 32 7 4"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="20 0 4 4" align="Right Top">
-      <State name="normal" offset="20 0 4 4"/>
-      <State name="highlighted" offset="44 0 4 4"/>
-      <State name="pushed" offset="68 0 4 4"/>
-      <State name="disabled" offset="92 0 4 4"/>
-      <State name="normal_checked" offset="20 32 4 4"/>
-      <State name="highlighted_checked" offset="44 32 4 4"/>
-      <State name="pushed_checked" offset="68 32 4 4"/>
-      <State name="disabled_checked" offset="92 32 4 4"/>
+    <BasisSkin type="SubSkin" offset="7 0 19 4" align="HStretch Top">
+      <State name="normal" offset="7 0 19 4"/>
+      <State name="highlighted" offset="37 0 19 4"/>
+      <State name="pushed" offset="67 0 19 4"/>
+      <State name="disabled" offset="97 0 19 4"/>
+      <State name="normal_checked" offset="7 32 19 4"/>
+      <State name="highlighted_checked" offset="37 32 19 4"/>
+      <State name="pushed_checked" offset="67 32 19 4"/>
+      <State name="disabled_checked" offset="97 32 19 4"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="0 4 20 24" align="Stretch">
-      <State name="normal" offset="0 4 20 24"/>
-      <State name="highlighted" offset="24 4 20 24"/>
-      <State name="pushed" offset="48 4 20 24"/>
-      <State name="disabled" offset="72 4 20 24"/>
-      <State name="normal_checked" offset="0 36 20 24"/>
-      <State name="highlighted_checked" offset="24 36 20 24"/>
-      <State name="pushed_checked" offset="48 36 20 24"/>
-      <State name="disabled_checked" offset="72 36 20 24"/>
+    <BasisSkin type="SubSkin" offset="26 0 4 4" align="Right Top">
+      <State name="normal" offset="26 0 4 4"/>
+      <State name="highlighted" offset="56 0 4 4"/>
+      <State name="pushed" offset="86 0 4 4"/>
+      <State name="disabled" offset="116 0 4 4"/>
+      <State name="normal_checked" offset="26 32 4 4"/>
+      <State name="highlighted_checked" offset="56 32 4 4"/>
+      <State name="pushed_checked" offset="86 32 4 4"/>
+      <State name="disabled_checked" offset="116 32 4 4"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="20 4 4 24" align="Right VStretch">
-      <State name="normal" offset="20 4 4 24"/>
-      <State name="highlighted" offset="44 4 4 24"/>
-      <State name="pushed" offset="68 4 4 24"/>
-      <State name="disabled" offset="92 4 4 24"/>
-      <State name="normal_checked" offset="20 36 4 24"/>
-      <State name="highlighted_checked" offset="44 36 4 24"/>
-      <State name="pushed_checked" offset="68 36 4 24"/>
-      <State name="disabled_checked" offset="92 36 4 24"/>
+    <BasisSkin type="SubSkin" offset="0 4 7 24" align="Left VStretch">
+      <State name="normal" offset="0 4 7 24"/>
+      <State name="highlighted" offset="30 4 7 24"/>
+      <State name="pushed" offset="60 4 7 24"/>
+      <State name="disabled" offset="90 4 7 24"/>
+      <State name="normal_checked" offset="0 36 7 24"/>
+      <State name="highlighted_checked" offset="30 36 7 24"/>
+      <State name="pushed_checked" offset="60 36 7 24"/>
+      <State name="disabled_checked" offset="90 36 7 24"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="0 28 20 4" align="HStretch Bottom">
-      <State name="normal" offset="0 28 20 4"/>
-      <State name="highlighted" offset="24 28 20 4"/>
-      <State name="pushed" offset="48 28 20 4"/>
-      <State name="disabled" offset="72 28 20 4"/>
-      <State name="normal_checked" offset="0 60 20 4"/>
-      <State name="highlighted_checked" offset="24 60 20 4"/>
-      <State name="pushed_checked" offset="48 60 20 4"/>
-      <State name="disabled_checked" offset="72 60 20 4"/>
+    <BasisSkin type="SubSkin" offset="7 4 19 24" align="Stretch">
+      <State name="normal" offset="7 4 19 24"/>
+      <State name="highlighted" offset="37 4 19 24"/>
+      <State name="pushed" offset="67 4 19 24"/>
+      <State name="disabled" offset="97 4 19 24"/>
+      <State name="normal_checked" offset="7 36 19 24"/>
+      <State name="highlighted_checked" offset="37 36 19 24"/>
+      <State name="pushed_checked" offset="67 36 19 24"/>
+      <State name="disabled_checked" offset="97 36 19 24"/>
     </BasisSkin>
-    <BasisSkin type="SubSkin" offset="20 28 4 4" align="Right Bottom">
-      <State name="normal" offset="20 28 4 4"/>
-      <State name="highlighted" offset="44 28 4 4"/>
-      <State name="pushed" offset="68 28 4 4"/>
-      <State name="disabled" offset="92 28 4 4"/>
-      <State name="normal_checked" offset="20 60 4 4"/>
-      <State name="highlighted_checked" offset="44 60 4 4"/>
-      <State name="pushed_checked" offset="68 60 4 4"/>
-      <State name="disabled_checked" offset="92 60 4 4"/>
+    <BasisSkin type="SubSkin" offset="26 4 4 24" align="Right VStretch">
+      <State name="normal" offset="26 4 4 24"/>
+      <State name="highlighted" offset="56 4 4 24"/>
+      <State name="pushed" offset="86 4 4 24"/>
+      <State name="disabled" offset="116 4 4 24"/>
+      <State name="normal_checked" offset="26 36 4 24"/>
+      <State name="highlighted_checked" offset="56 36 4 24"/>
+      <State name="pushed_checked" offset="86 36 4 24"/>
+      <State name="disabled_checked" offset="116 36 4 24"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 28 7 4" align="Left Bottom">
+      <State name="normal" offset="0 28 7 4"/>
+      <State name="highlighted" offset="30 28 7 4"/>
+      <State name="pushed" offset="60 28 7 4"/>
+      <State name="disabled" offset="90 28 7 4"/>
+      <State name="normal_checked" offset="0 60 7 4"/>
+      <State name="highlighted_checked" offset="30 60 7 4"/>
+      <State name="pushed_checked" offset="60 60 7 4"/>
+      <State name="disabled_checked" offset="90 60 7 4"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="7 28 19 4" align="HStretch Bottom">
+      <State name="normal" offset="7 28 19 4"/>
+      <State name="highlighted" offset="37 28 19 4"/>
+      <State name="pushed" offset="67 28 19 4"/>
+      <State name="disabled" offset="97 28 19 4"/>
+      <State name="normal_checked" offset="7 60 19 4"/>
+      <State name="highlighted_checked" offset="37 60 19 4"/>
+      <State name="pushed_checked" offset="67 60 19 4"/>
+      <State name="disabled_checked" offset="97 60 19 4"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="26 28 4 4" align="Right Bottom">
+      <State name="normal" offset="26 28 4 4"/>
+      <State name="highlighted" offset="56 28 4 4"/>
+      <State name="pushed" offset="86 28 4 4"/>
+      <State name="disabled" offset="116 28 4 4"/>
+      <State name="normal_checked" offset="26 60 4 4"/>
+      <State name="highlighted_checked" offset="56 60 4 4"/>
+      <State name="pushed_checked" offset="86 60 4 4"/>
+      <State name="disabled_checked" offset="116 60 4 4"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_BuildPreviewBackground" size="4 4" texture="nue_build_preview_background.png">
+    <BasisSkin type="SubSkin" offset="0 0 4 4" align="Stretch">
+      <State name="normal" offset="0 0 4 4"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_OrderButton_block" size="82 82" texture="nue_order_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 82 82" align="Stretch">
+      <State name="normal" offset="0 0 82 82"/>
+      <State name="highlighted" offset="82 0 82 82"/>
+      <State name="pushed" offset="164 0 82 82"/>
+      <State name="disabled" offset="246 0 82 82"/>
+      <State name="normal_checked" offset="0 82 82 82"/>
+      <State name="highlighted_checked" offset="82 82 82 82"/>
+      <State name="pushed_checked" offset="164 82 82 82"/>
+      <State name="disabled_checked" offset="246 82 82 82"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_OrderButton_hold" size="82 82" texture="nue_order_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 82 82" align="Stretch">
+      <State name="normal" offset="0 164 82 82"/>
+      <State name="highlighted" offset="82 164 82 82"/>
+      <State name="pushed" offset="164 164 82 82"/>
+      <State name="disabled" offset="246 164 82 82"/>
+      <State name="normal_checked" offset="0 246 82 82"/>
+      <State name="highlighted_checked" offset="82 246 82 82"/>
+      <State name="pushed_checked" offset="164 246 82 82"/>
+      <State name="disabled_checked" offset="246 246 82 82"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_OrderButton_jobs" size="82 82" texture="nue_order_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 82 82" align="Stretch">
+      <State name="normal" offset="0 328 82 82"/>
+      <State name="highlighted" offset="82 328 82 82"/>
+      <State name="pushed" offset="164 328 82 82"/>
+      <State name="disabled" offset="246 328 82 82"/>
+      <State name="normal_checked" offset="0 410 82 82"/>
+      <State name="highlighted_checked" offset="82 410 82 82"/>
+      <State name="pushed_checked" offset="164 410 82 82"/>
+      <State name="disabled_checked" offset="246 410 82 82"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_OrderButton_ranged" size="82 82" texture="nue_order_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 82 82" align="Stretch">
+      <State name="normal" offset="0 492 82 82"/>
+      <State name="highlighted" offset="82 492 82 82"/>
+      <State name="pushed" offset="164 492 82 82"/>
+      <State name="disabled" offset="246 492 82 82"/>
+      <State name="normal_checked" offset="0 574 82 82"/>
+      <State name="highlighted_checked" offset="82 574 82 82"/>
+      <State name="pushed_checked" offset="164 574 82 82"/>
+      <State name="disabled_checked" offset="246 574 82 82"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_OrderButton_taunt" size="82 82" texture="nue_order_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 82 82" align="Stretch">
+      <State name="normal" offset="0 656 82 82"/>
+      <State name="highlighted" offset="82 656 82 82"/>
+      <State name="pushed" offset="164 656 82 82"/>
+      <State name="disabled" offset="246 656 82 82"/>
+      <State name="normal_checked" offset="0 738 82 82"/>
+      <State name="highlighted_checked" offset="82 738 82 82"/>
+      <State name="pushed_checked" offset="164 738 82 82"/>
+      <State name="disabled_checked" offset="246 738 82 82"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_OrderButton_sneak" size="82 82" texture="nue_order_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 82 82" align="Stretch">
+      <State name="normal" offset="0 820 82 82"/>
+      <State name="highlighted" offset="82 820 82 82"/>
+      <State name="pushed" offset="164 820 82 82"/>
+      <State name="disabled" offset="246 820 82 82"/>
+      <State name="normal_checked" offset="0 902 82 82"/>
+      <State name="highlighted_checked" offset="82 902 82 82"/>
+      <State name="pushed_checked" offset="164 902 82 82"/>
+      <State name="disabled_checked" offset="246 902 82 82"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_OrderButton_medic" size="82 82" texture="nue_order_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 82 82" align="Stretch">
+      <State name="normal" offset="0 984 82 82"/>
+      <State name="highlighted" offset="82 984 82 82"/>
+      <State name="pushed" offset="164 984 82 82"/>
+      <State name="disabled" offset="246 984 82 82"/>
+      <State name="normal_checked" offset="0 1066 82 82"/>
+      <State name="highlighted_checked" offset="82 1066 82 82"/>
+      <State name="pushed_checked" offset="164 1066 82 82"/>
+      <State name="disabled_checked" offset="246 1066 82 82"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_OrderButton_rescue" size="82 82" texture="nue_order_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 82 82" align="Stretch">
+      <State name="normal" offset="0 1148 82 82"/>
+      <State name="highlighted" offset="82 1148 82 82"/>
+      <State name="pushed" offset="164 1148 82 82"/>
+      <State name="disabled" offset="246 1148 82 82"/>
+      <State name="normal_checked" offset="0 1230 82 82"/>
+      <State name="highlighted_checked" offset="82 1230 82 82"/>
+      <State name="pushed_checked" offset="164 1230 82 82"/>
+      <State name="disabled_checked" offset="246 1230 82 82"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_OrderButton_prospect" size="82 82" texture="nue_order_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 82 82" align="Stretch">
+      <State name="normal" offset="0 1312 82 82"/>
+      <State name="highlighted" offset="82 1312 82 82"/>
+      <State name="pushed" offset="164 1312 82 82"/>
+      <State name="disabled" offset="246 1312 82 82"/>
+      <State name="normal_checked" offset="0 1394 82 82"/>
+      <State name="highlighted_checked" offset="82 1394 82 82"/>
+      <State name="pushed_checked" offset="164 1394 82 82"/>
+      <State name="disabled_checked" offset="246 1394 82 82"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_OrderButton_passive" size="82 82" texture="nue_order_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 82 82" align="Stretch">
+      <State name="normal" offset="0 1476 82 82"/>
+      <State name="highlighted" offset="82 1476 82 82"/>
+      <State name="pushed" offset="164 1476 82 82"/>
+      <State name="disabled" offset="246 1476 82 82"/>
+      <State name="normal_checked" offset="0 1558 82 82"/>
+      <State name="highlighted_checked" offset="82 1558 82 82"/>
+      <State name="pushed_checked" offset="164 1558 82 82"/>
+      <State name="disabled_checked" offset="246 1558 82 82"/>
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="NUE_PanelBackground" size="128 96" texture="nue_panel_background.png">

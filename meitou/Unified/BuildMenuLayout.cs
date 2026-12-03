@@ -630,6 +630,9 @@ internal static class BuildMenuLayout
         float y = Math.Clamp(hovered.Bounds.Y + hovered.Bounds.Height - height, pad, Math.Max(pad, screenH - height - pad));
         var bounds = new UiRect(x, y, width, height);
         Panel(controls, "tooltip", bounds, pickable: false);
+        var previewBackdrop = new UiRect(x + pad, y + pad, textWidth, preview).Intersect(bounds);
+        controls.Add(new(Prefix + "preview-background", "Widget", previewBackdrop, "", "",
+            "NUE_BuildPreviewBackground", true, Plain, default, Pickable: false));
         var imageBox = new UiRect(x + (width - preview) / 2, y + pad, preview, preview);
         string texture = UiPainter.RenderedBuildingIconTexture(building.Id);
         if (ui.RenderedIconReady(texture))

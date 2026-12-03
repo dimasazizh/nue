@@ -124,14 +124,13 @@ public sealed class HudTabsMod : IMod, IUiExtension
         for (int i = 0; i < __result.Count; i++)
         {
             var icon = __result[i];
-            bool orderIcon = icon.Name.StartsWith(prefix + "Orders", StringComparison.Ordinal);
             bool railIcon = icon.Name.StartsWith(prefix + "Shortcut", StringComparison.Ordinal) ||
                 icon.Name == prefix + "BuildButton";
             bool timeIcon = icon.Name.StartsWith(prefix + "TimeSpeedButton", StringComparison.Ordinal);
-            if (!(orderIcon || railIcon || timeIcon) ||
+            if (!(railIcon || timeIcon) ||
                 __result.Find(c => c.Name == icon.Name[prefix.Length..]) is not { } button) continue;
             var bounds = button.Bounds;
-            float side = Math.Min(bounds.Width, bounds.Height) * (orderIcon ? .78f : .72f);
+            float side = Math.Min(bounds.Width, bounds.Height) * .72f;
             __result[i] = icon with { Bounds = new UiRect(bounds.X + (bounds.Width - side) / 2,
                 bounds.Y + (bounds.Height - side) / 2, side, side) };
         }
@@ -356,8 +355,8 @@ public sealed class HudTabsMod : IMod, IUiExtension
             true, Empty, default, Pickable: true));
         AddIcon(__result, "NueHudDetailsIcon", Inset(details, width * .23f), showDetails ? "down" : "up");
         ArrangeStatus(__instance, __result);
-        AddTab(__result, stats, StatsTab, statsLabel, "stats", cell, 5 * b.TemplateScale, showStats);
-        AddTab(__result, health, HealthTab, healthLabel, "health", cell, 5 * b.TemplateScale, !showStats);
+        AddTab(__result, stats, StatsTab, statsLabel, "stats", cell, 7 * b.TemplateScale, showStats);
+        AddTab(__result, health, HealthTab, healthLabel, "health", cell, 7 * b.TemplateScale, !showStats);
     }
 
     static void ArrangeStatus(object player, List<UiControl> controls)
@@ -426,13 +425,13 @@ public sealed class HudTabsMod : IMod, IUiExtension
     }
 
     static void AddTab(List<UiControl> controls, UiRect rect, string name, string label, string action,
-        float cell, float panelBorder, bool selected)
+        float cell, float overlap, bool selected)
     {
         var face = new Dictionary<string, string> { ["TextAlign"] = "Center", ["FontName"] = "Kenshi_PaintedTextFont_Medium",
             ["FontPixels"] = Math.Max(1, (int)(Math.Min(cell, rect.Width) * .85f)).ToString(CultureInfo.InvariantCulture) };
         var skin = selected ? new Dictionary<string, string> { ["Checked"] = "true" } : Empty;
-        // Cover the shared panel border under the selected tab.
-        var tab = selected ? rect with { X = rect.X - panelBorder, Width = rect.Width + panelBorder } : rect;
+        // Leave room for the skin to cover the panel rim in its active and pressed states.
+        var tab = rect with { X = rect.X - overlap, Width = rect.Width + overlap };
         controls.Add(new(name, "Button", tab, "", "nue.hud-tabs:" + action, "NUE_HudTab",
             true, skin, default, Pickable: true));
         float y = rect.Y + cell / 2;
@@ -440,7 +439,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
         {
             var line = rect with { Y = y + i * cell, Height = cell };
             controls.Add(new(name + i, "TextBox", line, label[i].ToString(), "", "", true, face, default,
-                TextColour: selected ? new(1, .83f, .55f, 1) : new(.89f, .85f, .76f, 1), Pickable: false));
+                TextColour: selected ? new(.96f, .91f, .84f, 1) : new(.76f, .69f, .60f, 1), Pickable: false));
         }
     }
 
