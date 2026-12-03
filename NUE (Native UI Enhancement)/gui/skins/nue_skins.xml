@@ -94,12 +94,12 @@
     <BasisSkin type="SimpleText" offset="3 3 112 39" align="Stretch">
       <State name="disabled" colour="0.662745 0.607843 0.537255" shift="0"/>
       <State name="normal" colour="0.956863 0.913725 0.835294" shift="0"/>
-      <State name="highlighted" colour="1.000000 0.839216 0.600000" shift="0"/>
-      <State name="pushed" colour="0.909804 0.741176 0.447059" shift="0"/>
+      <State name="highlighted" colour="1.000000 0.956863 0.878431" shift="0"/>
+      <State name="pushed" colour="0.956863 0.913725 0.835294" shift="0"/>
       <State name="disabled_checked" colour="0.662745 0.607843 0.537255" shift="0"/>
-      <State name="normal_checked" colour="0.909804 0.741176 0.447059" shift="0"/>
-      <State name="highlighted_checked" colour="1.000000 0.839216 0.600000" shift="0"/>
-      <State name="pushed_checked" colour="0.909804 0.741176 0.447059" shift="0"/>
+      <State name="normal_checked" colour="0.188235 0.156863 0.141176" shift="0"/>
+      <State name="highlighted_checked" colour="0.188235 0.156863 0.141176" shift="0"/>
+      <State name="pushed_checked" colour="0.188235 0.156863 0.141176" shift="0"/>
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="NUE_ButtonSurfaceVar" size="118 45" texture="nue_button_states_var.png">
@@ -295,6 +295,1332 @@
       <State name="normal_checked" offset="10 74 106 33"/>
       <State name="highlighted_checked" offset="138 74 106 33"/>
       <State name="pushed_checked" offset="266 74 106 33"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_AtlasButton_inventory" size="118 45" texture="nue_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 6 6" align="Left Top">
+      <State name="disabled" offset="388 4 6 6"/>
+      <State name="normal" offset="4 4 6 6"/>
+      <State name="highlighted" offset="132 4 6 6"/>
+      <State name="pushed" offset="260 4 6 6"/>
+      <State name="disabled_checked" offset="388 68 6 6"/>
+      <State name="normal_checked" offset="4 68 6 6"/>
+      <State name="highlighted_checked" offset="132 68 6 6"/>
+      <State name="pushed_checked" offset="260 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 0 106 6" align="HStretch Top">
+      <State name="disabled" offset="394 4 106 6"/>
+      <State name="normal" offset="10 4 106 6"/>
+      <State name="highlighted" offset="138 4 106 6"/>
+      <State name="pushed" offset="266 4 106 6"/>
+      <State name="disabled_checked" offset="394 68 106 6"/>
+      <State name="normal_checked" offset="10 68 106 6"/>
+      <State name="highlighted_checked" offset="138 68 106 6"/>
+      <State name="pushed_checked" offset="266 68 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 0 6 6" align="Right Top">
+      <State name="disabled" offset="500 4 6 6"/>
+      <State name="normal" offset="116 4 6 6"/>
+      <State name="highlighted" offset="244 4 6 6"/>
+      <State name="pushed" offset="372 4 6 6"/>
+      <State name="disabled_checked" offset="500 68 6 6"/>
+      <State name="normal_checked" offset="116 68 6 6"/>
+      <State name="highlighted_checked" offset="244 68 6 6"/>
+      <State name="pushed_checked" offset="372 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 6 6 33" align="Right VStretch">
+      <State name="disabled" offset="500 10 6 33"/>
+      <State name="normal" offset="116 10 6 33"/>
+      <State name="highlighted" offset="244 10 6 33"/>
+      <State name="pushed" offset="372 10 6 33"/>
+      <State name="disabled_checked" offset="500 74 6 33"/>
+      <State name="normal_checked" offset="116 74 6 33"/>
+      <State name="highlighted_checked" offset="244 74 6 33"/>
+      <State name="pushed_checked" offset="372 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 39 6 6" align="Right Bottom">
+      <State name="disabled" offset="500 43 6 6"/>
+      <State name="normal" offset="116 43 6 6"/>
+      <State name="highlighted" offset="244 43 6 6"/>
+      <State name="pushed" offset="372 43 6 6"/>
+      <State name="disabled_checked" offset="500 107 6 6"/>
+      <State name="normal_checked" offset="116 107 6 6"/>
+      <State name="highlighted_checked" offset="244 107 6 6"/>
+      <State name="pushed_checked" offset="372 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 39 106 6" align="HStretch Bottom">
+      <State name="disabled" offset="394 43 106 6"/>
+      <State name="normal" offset="10 43 106 6"/>
+      <State name="highlighted" offset="138 43 106 6"/>
+      <State name="pushed" offset="266 43 106 6"/>
+      <State name="disabled_checked" offset="394 107 106 6"/>
+      <State name="normal_checked" offset="10 107 106 6"/>
+      <State name="highlighted_checked" offset="138 107 106 6"/>
+      <State name="pushed_checked" offset="266 107 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 39 6 6" align="Left Bottom">
+      <State name="disabled" offset="388 43 6 6"/>
+      <State name="normal" offset="4 43 6 6"/>
+      <State name="highlighted" offset="132 43 6 6"/>
+      <State name="pushed" offset="260 43 6 6"/>
+      <State name="disabled_checked" offset="388 107 6 6"/>
+      <State name="normal_checked" offset="4 107 6 6"/>
+      <State name="highlighted_checked" offset="132 107 6 6"/>
+      <State name="pushed_checked" offset="260 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 6 6 33" align="Left VStretch">
+      <State name="disabled" offset="388 10 6 33"/>
+      <State name="normal" offset="4 10 6 33"/>
+      <State name="highlighted" offset="132 10 6 33"/>
+      <State name="pushed" offset="260 10 6 33"/>
+      <State name="disabled_checked" offset="388 74 6 33"/>
+      <State name="normal_checked" offset="4 74 6 33"/>
+      <State name="highlighted_checked" offset="132 74 6 33"/>
+      <State name="pushed_checked" offset="260 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 6 106 33" align="Stretch">
+      <State name="disabled" offset="394 10 106 33"/>
+      <State name="normal" offset="10 10 106 33"/>
+      <State name="highlighted" offset="138 10 106 33"/>
+      <State name="pushed" offset="266 10 106 33"/>
+      <State name="disabled_checked" offset="394 74 106 33"/>
+      <State name="normal_checked" offset="10 74 106 33"/>
+      <State name="highlighted_checked" offset="138 74 106 33"/>
+      <State name="pushed_checked" offset="266 74 106 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="46 9 26 26" align="Center">
+      <State name="normal" offset="0 128 64 64"/>
+      <State name="highlighted" offset="64 128 64 64"/>
+      <State name="pushed" offset="128 128 64 64"/>
+      <State name="disabled" offset="192 128 64 64"/>
+      <State name="normal_checked" offset="256 128 64 64"/>
+      <State name="highlighted_checked" offset="320 128 64 64"/>
+      <State name="pushed_checked" offset="384 128 64 64"/>
+      <State name="disabled_checked" offset="448 128 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_AtlasButton_stats" size="118 45" texture="nue_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 6 6" align="Left Top">
+      <State name="disabled" offset="388 4 6 6"/>
+      <State name="normal" offset="4 4 6 6"/>
+      <State name="highlighted" offset="132 4 6 6"/>
+      <State name="pushed" offset="260 4 6 6"/>
+      <State name="disabled_checked" offset="388 68 6 6"/>
+      <State name="normal_checked" offset="4 68 6 6"/>
+      <State name="highlighted_checked" offset="132 68 6 6"/>
+      <State name="pushed_checked" offset="260 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 0 106 6" align="HStretch Top">
+      <State name="disabled" offset="394 4 106 6"/>
+      <State name="normal" offset="10 4 106 6"/>
+      <State name="highlighted" offset="138 4 106 6"/>
+      <State name="pushed" offset="266 4 106 6"/>
+      <State name="disabled_checked" offset="394 68 106 6"/>
+      <State name="normal_checked" offset="10 68 106 6"/>
+      <State name="highlighted_checked" offset="138 68 106 6"/>
+      <State name="pushed_checked" offset="266 68 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 0 6 6" align="Right Top">
+      <State name="disabled" offset="500 4 6 6"/>
+      <State name="normal" offset="116 4 6 6"/>
+      <State name="highlighted" offset="244 4 6 6"/>
+      <State name="pushed" offset="372 4 6 6"/>
+      <State name="disabled_checked" offset="500 68 6 6"/>
+      <State name="normal_checked" offset="116 68 6 6"/>
+      <State name="highlighted_checked" offset="244 68 6 6"/>
+      <State name="pushed_checked" offset="372 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 6 6 33" align="Right VStretch">
+      <State name="disabled" offset="500 10 6 33"/>
+      <State name="normal" offset="116 10 6 33"/>
+      <State name="highlighted" offset="244 10 6 33"/>
+      <State name="pushed" offset="372 10 6 33"/>
+      <State name="disabled_checked" offset="500 74 6 33"/>
+      <State name="normal_checked" offset="116 74 6 33"/>
+      <State name="highlighted_checked" offset="244 74 6 33"/>
+      <State name="pushed_checked" offset="372 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 39 6 6" align="Right Bottom">
+      <State name="disabled" offset="500 43 6 6"/>
+      <State name="normal" offset="116 43 6 6"/>
+      <State name="highlighted" offset="244 43 6 6"/>
+      <State name="pushed" offset="372 43 6 6"/>
+      <State name="disabled_checked" offset="500 107 6 6"/>
+      <State name="normal_checked" offset="116 107 6 6"/>
+      <State name="highlighted_checked" offset="244 107 6 6"/>
+      <State name="pushed_checked" offset="372 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 39 106 6" align="HStretch Bottom">
+      <State name="disabled" offset="394 43 106 6"/>
+      <State name="normal" offset="10 43 106 6"/>
+      <State name="highlighted" offset="138 43 106 6"/>
+      <State name="pushed" offset="266 43 106 6"/>
+      <State name="disabled_checked" offset="394 107 106 6"/>
+      <State name="normal_checked" offset="10 107 106 6"/>
+      <State name="highlighted_checked" offset="138 107 106 6"/>
+      <State name="pushed_checked" offset="266 107 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 39 6 6" align="Left Bottom">
+      <State name="disabled" offset="388 43 6 6"/>
+      <State name="normal" offset="4 43 6 6"/>
+      <State name="highlighted" offset="132 43 6 6"/>
+      <State name="pushed" offset="260 43 6 6"/>
+      <State name="disabled_checked" offset="388 107 6 6"/>
+      <State name="normal_checked" offset="4 107 6 6"/>
+      <State name="highlighted_checked" offset="132 107 6 6"/>
+      <State name="pushed_checked" offset="260 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 6 6 33" align="Left VStretch">
+      <State name="disabled" offset="388 10 6 33"/>
+      <State name="normal" offset="4 10 6 33"/>
+      <State name="highlighted" offset="132 10 6 33"/>
+      <State name="pushed" offset="260 10 6 33"/>
+      <State name="disabled_checked" offset="388 74 6 33"/>
+      <State name="normal_checked" offset="4 74 6 33"/>
+      <State name="highlighted_checked" offset="132 74 6 33"/>
+      <State name="pushed_checked" offset="260 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 6 106 33" align="Stretch">
+      <State name="disabled" offset="394 10 106 33"/>
+      <State name="normal" offset="10 10 106 33"/>
+      <State name="highlighted" offset="138 10 106 33"/>
+      <State name="pushed" offset="266 10 106 33"/>
+      <State name="disabled_checked" offset="394 74 106 33"/>
+      <State name="normal_checked" offset="10 74 106 33"/>
+      <State name="highlighted_checked" offset="138 74 106 33"/>
+      <State name="pushed_checked" offset="266 74 106 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="46 9 26 26" align="Center">
+      <State name="normal" offset="0 192 64 64"/>
+      <State name="highlighted" offset="64 192 64 64"/>
+      <State name="pushed" offset="128 192 64 64"/>
+      <State name="disabled" offset="192 192 64 64"/>
+      <State name="normal_checked" offset="256 192 64 64"/>
+      <State name="highlighted_checked" offset="320 192 64 64"/>
+      <State name="pushed_checked" offset="384 192 64 64"/>
+      <State name="disabled_checked" offset="448 192 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_AtlasButton_map" size="118 45" texture="nue_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 6 6" align="Left Top">
+      <State name="disabled" offset="388 4 6 6"/>
+      <State name="normal" offset="4 4 6 6"/>
+      <State name="highlighted" offset="132 4 6 6"/>
+      <State name="pushed" offset="260 4 6 6"/>
+      <State name="disabled_checked" offset="388 68 6 6"/>
+      <State name="normal_checked" offset="4 68 6 6"/>
+      <State name="highlighted_checked" offset="132 68 6 6"/>
+      <State name="pushed_checked" offset="260 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 0 106 6" align="HStretch Top">
+      <State name="disabled" offset="394 4 106 6"/>
+      <State name="normal" offset="10 4 106 6"/>
+      <State name="highlighted" offset="138 4 106 6"/>
+      <State name="pushed" offset="266 4 106 6"/>
+      <State name="disabled_checked" offset="394 68 106 6"/>
+      <State name="normal_checked" offset="10 68 106 6"/>
+      <State name="highlighted_checked" offset="138 68 106 6"/>
+      <State name="pushed_checked" offset="266 68 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 0 6 6" align="Right Top">
+      <State name="disabled" offset="500 4 6 6"/>
+      <State name="normal" offset="116 4 6 6"/>
+      <State name="highlighted" offset="244 4 6 6"/>
+      <State name="pushed" offset="372 4 6 6"/>
+      <State name="disabled_checked" offset="500 68 6 6"/>
+      <State name="normal_checked" offset="116 68 6 6"/>
+      <State name="highlighted_checked" offset="244 68 6 6"/>
+      <State name="pushed_checked" offset="372 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 6 6 33" align="Right VStretch">
+      <State name="disabled" offset="500 10 6 33"/>
+      <State name="normal" offset="116 10 6 33"/>
+      <State name="highlighted" offset="244 10 6 33"/>
+      <State name="pushed" offset="372 10 6 33"/>
+      <State name="disabled_checked" offset="500 74 6 33"/>
+      <State name="normal_checked" offset="116 74 6 33"/>
+      <State name="highlighted_checked" offset="244 74 6 33"/>
+      <State name="pushed_checked" offset="372 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 39 6 6" align="Right Bottom">
+      <State name="disabled" offset="500 43 6 6"/>
+      <State name="normal" offset="116 43 6 6"/>
+      <State name="highlighted" offset="244 43 6 6"/>
+      <State name="pushed" offset="372 43 6 6"/>
+      <State name="disabled_checked" offset="500 107 6 6"/>
+      <State name="normal_checked" offset="116 107 6 6"/>
+      <State name="highlighted_checked" offset="244 107 6 6"/>
+      <State name="pushed_checked" offset="372 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 39 106 6" align="HStretch Bottom">
+      <State name="disabled" offset="394 43 106 6"/>
+      <State name="normal" offset="10 43 106 6"/>
+      <State name="highlighted" offset="138 43 106 6"/>
+      <State name="pushed" offset="266 43 106 6"/>
+      <State name="disabled_checked" offset="394 107 106 6"/>
+      <State name="normal_checked" offset="10 107 106 6"/>
+      <State name="highlighted_checked" offset="138 107 106 6"/>
+      <State name="pushed_checked" offset="266 107 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 39 6 6" align="Left Bottom">
+      <State name="disabled" offset="388 43 6 6"/>
+      <State name="normal" offset="4 43 6 6"/>
+      <State name="highlighted" offset="132 43 6 6"/>
+      <State name="pushed" offset="260 43 6 6"/>
+      <State name="disabled_checked" offset="388 107 6 6"/>
+      <State name="normal_checked" offset="4 107 6 6"/>
+      <State name="highlighted_checked" offset="132 107 6 6"/>
+      <State name="pushed_checked" offset="260 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 6 6 33" align="Left VStretch">
+      <State name="disabled" offset="388 10 6 33"/>
+      <State name="normal" offset="4 10 6 33"/>
+      <State name="highlighted" offset="132 10 6 33"/>
+      <State name="pushed" offset="260 10 6 33"/>
+      <State name="disabled_checked" offset="388 74 6 33"/>
+      <State name="normal_checked" offset="4 74 6 33"/>
+      <State name="highlighted_checked" offset="132 74 6 33"/>
+      <State name="pushed_checked" offset="260 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 6 106 33" align="Stretch">
+      <State name="disabled" offset="394 10 106 33"/>
+      <State name="normal" offset="10 10 106 33"/>
+      <State name="highlighted" offset="138 10 106 33"/>
+      <State name="pushed" offset="266 10 106 33"/>
+      <State name="disabled_checked" offset="394 74 106 33"/>
+      <State name="normal_checked" offset="10 74 106 33"/>
+      <State name="highlighted_checked" offset="138 74 106 33"/>
+      <State name="pushed_checked" offset="266 74 106 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="46 9 26 26" align="Center">
+      <State name="normal" offset="0 256 64 64"/>
+      <State name="highlighted" offset="64 256 64 64"/>
+      <State name="pushed" offset="128 256 64 64"/>
+      <State name="disabled" offset="192 256 64 64"/>
+      <State name="normal_checked" offset="256 256 64 64"/>
+      <State name="highlighted_checked" offset="320 256 64 64"/>
+      <State name="pushed_checked" offset="384 256 64 64"/>
+      <State name="disabled_checked" offset="448 256 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_AtlasButton_research" size="118 45" texture="nue_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 6 6" align="Left Top">
+      <State name="disabled" offset="388 4 6 6"/>
+      <State name="normal" offset="4 4 6 6"/>
+      <State name="highlighted" offset="132 4 6 6"/>
+      <State name="pushed" offset="260 4 6 6"/>
+      <State name="disabled_checked" offset="388 68 6 6"/>
+      <State name="normal_checked" offset="4 68 6 6"/>
+      <State name="highlighted_checked" offset="132 68 6 6"/>
+      <State name="pushed_checked" offset="260 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 0 106 6" align="HStretch Top">
+      <State name="disabled" offset="394 4 106 6"/>
+      <State name="normal" offset="10 4 106 6"/>
+      <State name="highlighted" offset="138 4 106 6"/>
+      <State name="pushed" offset="266 4 106 6"/>
+      <State name="disabled_checked" offset="394 68 106 6"/>
+      <State name="normal_checked" offset="10 68 106 6"/>
+      <State name="highlighted_checked" offset="138 68 106 6"/>
+      <State name="pushed_checked" offset="266 68 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 0 6 6" align="Right Top">
+      <State name="disabled" offset="500 4 6 6"/>
+      <State name="normal" offset="116 4 6 6"/>
+      <State name="highlighted" offset="244 4 6 6"/>
+      <State name="pushed" offset="372 4 6 6"/>
+      <State name="disabled_checked" offset="500 68 6 6"/>
+      <State name="normal_checked" offset="116 68 6 6"/>
+      <State name="highlighted_checked" offset="244 68 6 6"/>
+      <State name="pushed_checked" offset="372 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 6 6 33" align="Right VStretch">
+      <State name="disabled" offset="500 10 6 33"/>
+      <State name="normal" offset="116 10 6 33"/>
+      <State name="highlighted" offset="244 10 6 33"/>
+      <State name="pushed" offset="372 10 6 33"/>
+      <State name="disabled_checked" offset="500 74 6 33"/>
+      <State name="normal_checked" offset="116 74 6 33"/>
+      <State name="highlighted_checked" offset="244 74 6 33"/>
+      <State name="pushed_checked" offset="372 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 39 6 6" align="Right Bottom">
+      <State name="disabled" offset="500 43 6 6"/>
+      <State name="normal" offset="116 43 6 6"/>
+      <State name="highlighted" offset="244 43 6 6"/>
+      <State name="pushed" offset="372 43 6 6"/>
+      <State name="disabled_checked" offset="500 107 6 6"/>
+      <State name="normal_checked" offset="116 107 6 6"/>
+      <State name="highlighted_checked" offset="244 107 6 6"/>
+      <State name="pushed_checked" offset="372 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 39 106 6" align="HStretch Bottom">
+      <State name="disabled" offset="394 43 106 6"/>
+      <State name="normal" offset="10 43 106 6"/>
+      <State name="highlighted" offset="138 43 106 6"/>
+      <State name="pushed" offset="266 43 106 6"/>
+      <State name="disabled_checked" offset="394 107 106 6"/>
+      <State name="normal_checked" offset="10 107 106 6"/>
+      <State name="highlighted_checked" offset="138 107 106 6"/>
+      <State name="pushed_checked" offset="266 107 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 39 6 6" align="Left Bottom">
+      <State name="disabled" offset="388 43 6 6"/>
+      <State name="normal" offset="4 43 6 6"/>
+      <State name="highlighted" offset="132 43 6 6"/>
+      <State name="pushed" offset="260 43 6 6"/>
+      <State name="disabled_checked" offset="388 107 6 6"/>
+      <State name="normal_checked" offset="4 107 6 6"/>
+      <State name="highlighted_checked" offset="132 107 6 6"/>
+      <State name="pushed_checked" offset="260 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 6 6 33" align="Left VStretch">
+      <State name="disabled" offset="388 10 6 33"/>
+      <State name="normal" offset="4 10 6 33"/>
+      <State name="highlighted" offset="132 10 6 33"/>
+      <State name="pushed" offset="260 10 6 33"/>
+      <State name="disabled_checked" offset="388 74 6 33"/>
+      <State name="normal_checked" offset="4 74 6 33"/>
+      <State name="highlighted_checked" offset="132 74 6 33"/>
+      <State name="pushed_checked" offset="260 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 6 106 33" align="Stretch">
+      <State name="disabled" offset="394 10 106 33"/>
+      <State name="normal" offset="10 10 106 33"/>
+      <State name="highlighted" offset="138 10 106 33"/>
+      <State name="pushed" offset="266 10 106 33"/>
+      <State name="disabled_checked" offset="394 74 106 33"/>
+      <State name="normal_checked" offset="10 74 106 33"/>
+      <State name="highlighted_checked" offset="138 74 106 33"/>
+      <State name="pushed_checked" offset="266 74 106 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="46 9 26 26" align="Center">
+      <State name="normal" offset="0 320 64 64"/>
+      <State name="highlighted" offset="64 320 64 64"/>
+      <State name="pushed" offset="128 320 64 64"/>
+      <State name="disabled" offset="192 320 64 64"/>
+      <State name="normal_checked" offset="256 320 64 64"/>
+      <State name="highlighted_checked" offset="320 320 64 64"/>
+      <State name="pushed_checked" offset="384 320 64 64"/>
+      <State name="disabled_checked" offset="448 320 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_AtlasButton_squad" size="118 45" texture="nue_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 6 6" align="Left Top">
+      <State name="disabled" offset="388 4 6 6"/>
+      <State name="normal" offset="4 4 6 6"/>
+      <State name="highlighted" offset="132 4 6 6"/>
+      <State name="pushed" offset="260 4 6 6"/>
+      <State name="disabled_checked" offset="388 68 6 6"/>
+      <State name="normal_checked" offset="4 68 6 6"/>
+      <State name="highlighted_checked" offset="132 68 6 6"/>
+      <State name="pushed_checked" offset="260 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 0 106 6" align="HStretch Top">
+      <State name="disabled" offset="394 4 106 6"/>
+      <State name="normal" offset="10 4 106 6"/>
+      <State name="highlighted" offset="138 4 106 6"/>
+      <State name="pushed" offset="266 4 106 6"/>
+      <State name="disabled_checked" offset="394 68 106 6"/>
+      <State name="normal_checked" offset="10 68 106 6"/>
+      <State name="highlighted_checked" offset="138 68 106 6"/>
+      <State name="pushed_checked" offset="266 68 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 0 6 6" align="Right Top">
+      <State name="disabled" offset="500 4 6 6"/>
+      <State name="normal" offset="116 4 6 6"/>
+      <State name="highlighted" offset="244 4 6 6"/>
+      <State name="pushed" offset="372 4 6 6"/>
+      <State name="disabled_checked" offset="500 68 6 6"/>
+      <State name="normal_checked" offset="116 68 6 6"/>
+      <State name="highlighted_checked" offset="244 68 6 6"/>
+      <State name="pushed_checked" offset="372 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 6 6 33" align="Right VStretch">
+      <State name="disabled" offset="500 10 6 33"/>
+      <State name="normal" offset="116 10 6 33"/>
+      <State name="highlighted" offset="244 10 6 33"/>
+      <State name="pushed" offset="372 10 6 33"/>
+      <State name="disabled_checked" offset="500 74 6 33"/>
+      <State name="normal_checked" offset="116 74 6 33"/>
+      <State name="highlighted_checked" offset="244 74 6 33"/>
+      <State name="pushed_checked" offset="372 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 39 6 6" align="Right Bottom">
+      <State name="disabled" offset="500 43 6 6"/>
+      <State name="normal" offset="116 43 6 6"/>
+      <State name="highlighted" offset="244 43 6 6"/>
+      <State name="pushed" offset="372 43 6 6"/>
+      <State name="disabled_checked" offset="500 107 6 6"/>
+      <State name="normal_checked" offset="116 107 6 6"/>
+      <State name="highlighted_checked" offset="244 107 6 6"/>
+      <State name="pushed_checked" offset="372 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 39 106 6" align="HStretch Bottom">
+      <State name="disabled" offset="394 43 106 6"/>
+      <State name="normal" offset="10 43 106 6"/>
+      <State name="highlighted" offset="138 43 106 6"/>
+      <State name="pushed" offset="266 43 106 6"/>
+      <State name="disabled_checked" offset="394 107 106 6"/>
+      <State name="normal_checked" offset="10 107 106 6"/>
+      <State name="highlighted_checked" offset="138 107 106 6"/>
+      <State name="pushed_checked" offset="266 107 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 39 6 6" align="Left Bottom">
+      <State name="disabled" offset="388 43 6 6"/>
+      <State name="normal" offset="4 43 6 6"/>
+      <State name="highlighted" offset="132 43 6 6"/>
+      <State name="pushed" offset="260 43 6 6"/>
+      <State name="disabled_checked" offset="388 107 6 6"/>
+      <State name="normal_checked" offset="4 107 6 6"/>
+      <State name="highlighted_checked" offset="132 107 6 6"/>
+      <State name="pushed_checked" offset="260 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 6 6 33" align="Left VStretch">
+      <State name="disabled" offset="388 10 6 33"/>
+      <State name="normal" offset="4 10 6 33"/>
+      <State name="highlighted" offset="132 10 6 33"/>
+      <State name="pushed" offset="260 10 6 33"/>
+      <State name="disabled_checked" offset="388 74 6 33"/>
+      <State name="normal_checked" offset="4 74 6 33"/>
+      <State name="highlighted_checked" offset="132 74 6 33"/>
+      <State name="pushed_checked" offset="260 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 6 106 33" align="Stretch">
+      <State name="disabled" offset="394 10 106 33"/>
+      <State name="normal" offset="10 10 106 33"/>
+      <State name="highlighted" offset="138 10 106 33"/>
+      <State name="pushed" offset="266 10 106 33"/>
+      <State name="disabled_checked" offset="394 74 106 33"/>
+      <State name="normal_checked" offset="10 74 106 33"/>
+      <State name="highlighted_checked" offset="138 74 106 33"/>
+      <State name="pushed_checked" offset="266 74 106 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="46 9 26 26" align="Center">
+      <State name="normal" offset="0 384 64 64"/>
+      <State name="highlighted" offset="64 384 64 64"/>
+      <State name="pushed" offset="128 384 64 64"/>
+      <State name="disabled" offset="192 384 64 64"/>
+      <State name="normal_checked" offset="256 384 64 64"/>
+      <State name="highlighted_checked" offset="320 384 64 64"/>
+      <State name="pushed_checked" offset="384 384 64 64"/>
+      <State name="disabled_checked" offset="448 384 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_AtlasButton_help" size="118 45" texture="nue_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 6 6" align="Left Top">
+      <State name="disabled" offset="388 4 6 6"/>
+      <State name="normal" offset="4 4 6 6"/>
+      <State name="highlighted" offset="132 4 6 6"/>
+      <State name="pushed" offset="260 4 6 6"/>
+      <State name="disabled_checked" offset="388 68 6 6"/>
+      <State name="normal_checked" offset="4 68 6 6"/>
+      <State name="highlighted_checked" offset="132 68 6 6"/>
+      <State name="pushed_checked" offset="260 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 0 106 6" align="HStretch Top">
+      <State name="disabled" offset="394 4 106 6"/>
+      <State name="normal" offset="10 4 106 6"/>
+      <State name="highlighted" offset="138 4 106 6"/>
+      <State name="pushed" offset="266 4 106 6"/>
+      <State name="disabled_checked" offset="394 68 106 6"/>
+      <State name="normal_checked" offset="10 68 106 6"/>
+      <State name="highlighted_checked" offset="138 68 106 6"/>
+      <State name="pushed_checked" offset="266 68 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 0 6 6" align="Right Top">
+      <State name="disabled" offset="500 4 6 6"/>
+      <State name="normal" offset="116 4 6 6"/>
+      <State name="highlighted" offset="244 4 6 6"/>
+      <State name="pushed" offset="372 4 6 6"/>
+      <State name="disabled_checked" offset="500 68 6 6"/>
+      <State name="normal_checked" offset="116 68 6 6"/>
+      <State name="highlighted_checked" offset="244 68 6 6"/>
+      <State name="pushed_checked" offset="372 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 6 6 33" align="Right VStretch">
+      <State name="disabled" offset="500 10 6 33"/>
+      <State name="normal" offset="116 10 6 33"/>
+      <State name="highlighted" offset="244 10 6 33"/>
+      <State name="pushed" offset="372 10 6 33"/>
+      <State name="disabled_checked" offset="500 74 6 33"/>
+      <State name="normal_checked" offset="116 74 6 33"/>
+      <State name="highlighted_checked" offset="244 74 6 33"/>
+      <State name="pushed_checked" offset="372 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 39 6 6" align="Right Bottom">
+      <State name="disabled" offset="500 43 6 6"/>
+      <State name="normal" offset="116 43 6 6"/>
+      <State name="highlighted" offset="244 43 6 6"/>
+      <State name="pushed" offset="372 43 6 6"/>
+      <State name="disabled_checked" offset="500 107 6 6"/>
+      <State name="normal_checked" offset="116 107 6 6"/>
+      <State name="highlighted_checked" offset="244 107 6 6"/>
+      <State name="pushed_checked" offset="372 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 39 106 6" align="HStretch Bottom">
+      <State name="disabled" offset="394 43 106 6"/>
+      <State name="normal" offset="10 43 106 6"/>
+      <State name="highlighted" offset="138 43 106 6"/>
+      <State name="pushed" offset="266 43 106 6"/>
+      <State name="disabled_checked" offset="394 107 106 6"/>
+      <State name="normal_checked" offset="10 107 106 6"/>
+      <State name="highlighted_checked" offset="138 107 106 6"/>
+      <State name="pushed_checked" offset="266 107 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 39 6 6" align="Left Bottom">
+      <State name="disabled" offset="388 43 6 6"/>
+      <State name="normal" offset="4 43 6 6"/>
+      <State name="highlighted" offset="132 43 6 6"/>
+      <State name="pushed" offset="260 43 6 6"/>
+      <State name="disabled_checked" offset="388 107 6 6"/>
+      <State name="normal_checked" offset="4 107 6 6"/>
+      <State name="highlighted_checked" offset="132 107 6 6"/>
+      <State name="pushed_checked" offset="260 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 6 6 33" align="Left VStretch">
+      <State name="disabled" offset="388 10 6 33"/>
+      <State name="normal" offset="4 10 6 33"/>
+      <State name="highlighted" offset="132 10 6 33"/>
+      <State name="pushed" offset="260 10 6 33"/>
+      <State name="disabled_checked" offset="388 74 6 33"/>
+      <State name="normal_checked" offset="4 74 6 33"/>
+      <State name="highlighted_checked" offset="132 74 6 33"/>
+      <State name="pushed_checked" offset="260 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 6 106 33" align="Stretch">
+      <State name="disabled" offset="394 10 106 33"/>
+      <State name="normal" offset="10 10 106 33"/>
+      <State name="highlighted" offset="138 10 106 33"/>
+      <State name="pushed" offset="266 10 106 33"/>
+      <State name="disabled_checked" offset="394 74 106 33"/>
+      <State name="normal_checked" offset="10 74 106 33"/>
+      <State name="highlighted_checked" offset="138 74 106 33"/>
+      <State name="pushed_checked" offset="266 74 106 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="46 9 26 26" align="Center">
+      <State name="normal" offset="0 448 64 64"/>
+      <State name="highlighted" offset="64 448 64 64"/>
+      <State name="pushed" offset="128 448 64 64"/>
+      <State name="disabled" offset="192 448 64 64"/>
+      <State name="normal_checked" offset="256 448 64 64"/>
+      <State name="highlighted_checked" offset="320 448 64 64"/>
+      <State name="pushed_checked" offset="384 448 64 64"/>
+      <State name="disabled_checked" offset="448 448 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_AtlasButton_build" size="118 45" texture="nue_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 6 6" align="Left Top">
+      <State name="disabled" offset="388 4 6 6"/>
+      <State name="normal" offset="4 4 6 6"/>
+      <State name="highlighted" offset="132 4 6 6"/>
+      <State name="pushed" offset="260 4 6 6"/>
+      <State name="disabled_checked" offset="388 68 6 6"/>
+      <State name="normal_checked" offset="4 68 6 6"/>
+      <State name="highlighted_checked" offset="132 68 6 6"/>
+      <State name="pushed_checked" offset="260 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 0 106 6" align="HStretch Top">
+      <State name="disabled" offset="394 4 106 6"/>
+      <State name="normal" offset="10 4 106 6"/>
+      <State name="highlighted" offset="138 4 106 6"/>
+      <State name="pushed" offset="266 4 106 6"/>
+      <State name="disabled_checked" offset="394 68 106 6"/>
+      <State name="normal_checked" offset="10 68 106 6"/>
+      <State name="highlighted_checked" offset="138 68 106 6"/>
+      <State name="pushed_checked" offset="266 68 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 0 6 6" align="Right Top">
+      <State name="disabled" offset="500 4 6 6"/>
+      <State name="normal" offset="116 4 6 6"/>
+      <State name="highlighted" offset="244 4 6 6"/>
+      <State name="pushed" offset="372 4 6 6"/>
+      <State name="disabled_checked" offset="500 68 6 6"/>
+      <State name="normal_checked" offset="116 68 6 6"/>
+      <State name="highlighted_checked" offset="244 68 6 6"/>
+      <State name="pushed_checked" offset="372 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 6 6 33" align="Right VStretch">
+      <State name="disabled" offset="500 10 6 33"/>
+      <State name="normal" offset="116 10 6 33"/>
+      <State name="highlighted" offset="244 10 6 33"/>
+      <State name="pushed" offset="372 10 6 33"/>
+      <State name="disabled_checked" offset="500 74 6 33"/>
+      <State name="normal_checked" offset="116 74 6 33"/>
+      <State name="highlighted_checked" offset="244 74 6 33"/>
+      <State name="pushed_checked" offset="372 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 39 6 6" align="Right Bottom">
+      <State name="disabled" offset="500 43 6 6"/>
+      <State name="normal" offset="116 43 6 6"/>
+      <State name="highlighted" offset="244 43 6 6"/>
+      <State name="pushed" offset="372 43 6 6"/>
+      <State name="disabled_checked" offset="500 107 6 6"/>
+      <State name="normal_checked" offset="116 107 6 6"/>
+      <State name="highlighted_checked" offset="244 107 6 6"/>
+      <State name="pushed_checked" offset="372 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 39 106 6" align="HStretch Bottom">
+      <State name="disabled" offset="394 43 106 6"/>
+      <State name="normal" offset="10 43 106 6"/>
+      <State name="highlighted" offset="138 43 106 6"/>
+      <State name="pushed" offset="266 43 106 6"/>
+      <State name="disabled_checked" offset="394 107 106 6"/>
+      <State name="normal_checked" offset="10 107 106 6"/>
+      <State name="highlighted_checked" offset="138 107 106 6"/>
+      <State name="pushed_checked" offset="266 107 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 39 6 6" align="Left Bottom">
+      <State name="disabled" offset="388 43 6 6"/>
+      <State name="normal" offset="4 43 6 6"/>
+      <State name="highlighted" offset="132 43 6 6"/>
+      <State name="pushed" offset="260 43 6 6"/>
+      <State name="disabled_checked" offset="388 107 6 6"/>
+      <State name="normal_checked" offset="4 107 6 6"/>
+      <State name="highlighted_checked" offset="132 107 6 6"/>
+      <State name="pushed_checked" offset="260 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 6 6 33" align="Left VStretch">
+      <State name="disabled" offset="388 10 6 33"/>
+      <State name="normal" offset="4 10 6 33"/>
+      <State name="highlighted" offset="132 10 6 33"/>
+      <State name="pushed" offset="260 10 6 33"/>
+      <State name="disabled_checked" offset="388 74 6 33"/>
+      <State name="normal_checked" offset="4 74 6 33"/>
+      <State name="highlighted_checked" offset="132 74 6 33"/>
+      <State name="pushed_checked" offset="260 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 6 106 33" align="Stretch">
+      <State name="disabled" offset="394 10 106 33"/>
+      <State name="normal" offset="10 10 106 33"/>
+      <State name="highlighted" offset="138 10 106 33"/>
+      <State name="pushed" offset="266 10 106 33"/>
+      <State name="disabled_checked" offset="394 74 106 33"/>
+      <State name="normal_checked" offset="10 74 106 33"/>
+      <State name="highlighted_checked" offset="138 74 106 33"/>
+      <State name="pushed_checked" offset="266 74 106 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="46 9 26 26" align="Center">
+      <State name="normal" offset="0 512 64 64"/>
+      <State name="highlighted" offset="64 512 64 64"/>
+      <State name="pushed" offset="128 512 64 64"/>
+      <State name="disabled" offset="192 512 64 64"/>
+      <State name="normal_checked" offset="256 512 64 64"/>
+      <State name="highlighted_checked" offset="320 512 64 64"/>
+      <State name="pushed_checked" offset="384 512 64 64"/>
+      <State name="disabled_checked" offset="448 512 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_AtlasButton_pause" size="118 45" texture="nue_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 6 6" align="Left Top">
+      <State name="disabled" offset="388 4 6 6"/>
+      <State name="normal" offset="4 4 6 6"/>
+      <State name="highlighted" offset="132 4 6 6"/>
+      <State name="pushed" offset="260 4 6 6"/>
+      <State name="disabled_checked" offset="388 68 6 6"/>
+      <State name="normal_checked" offset="4 68 6 6"/>
+      <State name="highlighted_checked" offset="132 68 6 6"/>
+      <State name="pushed_checked" offset="260 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 0 106 6" align="HStretch Top">
+      <State name="disabled" offset="394 4 106 6"/>
+      <State name="normal" offset="10 4 106 6"/>
+      <State name="highlighted" offset="138 4 106 6"/>
+      <State name="pushed" offset="266 4 106 6"/>
+      <State name="disabled_checked" offset="394 68 106 6"/>
+      <State name="normal_checked" offset="10 68 106 6"/>
+      <State name="highlighted_checked" offset="138 68 106 6"/>
+      <State name="pushed_checked" offset="266 68 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 0 6 6" align="Right Top">
+      <State name="disabled" offset="500 4 6 6"/>
+      <State name="normal" offset="116 4 6 6"/>
+      <State name="highlighted" offset="244 4 6 6"/>
+      <State name="pushed" offset="372 4 6 6"/>
+      <State name="disabled_checked" offset="500 68 6 6"/>
+      <State name="normal_checked" offset="116 68 6 6"/>
+      <State name="highlighted_checked" offset="244 68 6 6"/>
+      <State name="pushed_checked" offset="372 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 6 6 33" align="Right VStretch">
+      <State name="disabled" offset="500 10 6 33"/>
+      <State name="normal" offset="116 10 6 33"/>
+      <State name="highlighted" offset="244 10 6 33"/>
+      <State name="pushed" offset="372 10 6 33"/>
+      <State name="disabled_checked" offset="500 74 6 33"/>
+      <State name="normal_checked" offset="116 74 6 33"/>
+      <State name="highlighted_checked" offset="244 74 6 33"/>
+      <State name="pushed_checked" offset="372 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 39 6 6" align="Right Bottom">
+      <State name="disabled" offset="500 43 6 6"/>
+      <State name="normal" offset="116 43 6 6"/>
+      <State name="highlighted" offset="244 43 6 6"/>
+      <State name="pushed" offset="372 43 6 6"/>
+      <State name="disabled_checked" offset="500 107 6 6"/>
+      <State name="normal_checked" offset="116 107 6 6"/>
+      <State name="highlighted_checked" offset="244 107 6 6"/>
+      <State name="pushed_checked" offset="372 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 39 106 6" align="HStretch Bottom">
+      <State name="disabled" offset="394 43 106 6"/>
+      <State name="normal" offset="10 43 106 6"/>
+      <State name="highlighted" offset="138 43 106 6"/>
+      <State name="pushed" offset="266 43 106 6"/>
+      <State name="disabled_checked" offset="394 107 106 6"/>
+      <State name="normal_checked" offset="10 107 106 6"/>
+      <State name="highlighted_checked" offset="138 107 106 6"/>
+      <State name="pushed_checked" offset="266 107 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 39 6 6" align="Left Bottom">
+      <State name="disabled" offset="388 43 6 6"/>
+      <State name="normal" offset="4 43 6 6"/>
+      <State name="highlighted" offset="132 43 6 6"/>
+      <State name="pushed" offset="260 43 6 6"/>
+      <State name="disabled_checked" offset="388 107 6 6"/>
+      <State name="normal_checked" offset="4 107 6 6"/>
+      <State name="highlighted_checked" offset="132 107 6 6"/>
+      <State name="pushed_checked" offset="260 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 6 6 33" align="Left VStretch">
+      <State name="disabled" offset="388 10 6 33"/>
+      <State name="normal" offset="4 10 6 33"/>
+      <State name="highlighted" offset="132 10 6 33"/>
+      <State name="pushed" offset="260 10 6 33"/>
+      <State name="disabled_checked" offset="388 74 6 33"/>
+      <State name="normal_checked" offset="4 74 6 33"/>
+      <State name="highlighted_checked" offset="132 74 6 33"/>
+      <State name="pushed_checked" offset="260 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 6 106 33" align="Stretch">
+      <State name="disabled" offset="394 10 106 33"/>
+      <State name="normal" offset="10 10 106 33"/>
+      <State name="highlighted" offset="138 10 106 33"/>
+      <State name="pushed" offset="266 10 106 33"/>
+      <State name="disabled_checked" offset="394 74 106 33"/>
+      <State name="normal_checked" offset="10 74 106 33"/>
+      <State name="highlighted_checked" offset="138 74 106 33"/>
+      <State name="pushed_checked" offset="266 74 106 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="46 9 26 26" align="Center">
+      <State name="normal" offset="0 576 64 64"/>
+      <State name="highlighted" offset="64 576 64 64"/>
+      <State name="pushed" offset="128 576 64 64"/>
+      <State name="disabled" offset="192 576 64 64"/>
+      <State name="normal_checked" offset="256 576 64 64"/>
+      <State name="highlighted_checked" offset="320 576 64 64"/>
+      <State name="pushed_checked" offset="384 576 64 64"/>
+      <State name="disabled_checked" offset="448 576 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_AtlasButton_play" size="118 45" texture="nue_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 6 6" align="Left Top">
+      <State name="disabled" offset="388 4 6 6"/>
+      <State name="normal" offset="4 4 6 6"/>
+      <State name="highlighted" offset="132 4 6 6"/>
+      <State name="pushed" offset="260 4 6 6"/>
+      <State name="disabled_checked" offset="388 68 6 6"/>
+      <State name="normal_checked" offset="4 68 6 6"/>
+      <State name="highlighted_checked" offset="132 68 6 6"/>
+      <State name="pushed_checked" offset="260 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 0 106 6" align="HStretch Top">
+      <State name="disabled" offset="394 4 106 6"/>
+      <State name="normal" offset="10 4 106 6"/>
+      <State name="highlighted" offset="138 4 106 6"/>
+      <State name="pushed" offset="266 4 106 6"/>
+      <State name="disabled_checked" offset="394 68 106 6"/>
+      <State name="normal_checked" offset="10 68 106 6"/>
+      <State name="highlighted_checked" offset="138 68 106 6"/>
+      <State name="pushed_checked" offset="266 68 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 0 6 6" align="Right Top">
+      <State name="disabled" offset="500 4 6 6"/>
+      <State name="normal" offset="116 4 6 6"/>
+      <State name="highlighted" offset="244 4 6 6"/>
+      <State name="pushed" offset="372 4 6 6"/>
+      <State name="disabled_checked" offset="500 68 6 6"/>
+      <State name="normal_checked" offset="116 68 6 6"/>
+      <State name="highlighted_checked" offset="244 68 6 6"/>
+      <State name="pushed_checked" offset="372 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 6 6 33" align="Right VStretch">
+      <State name="disabled" offset="500 10 6 33"/>
+      <State name="normal" offset="116 10 6 33"/>
+      <State name="highlighted" offset="244 10 6 33"/>
+      <State name="pushed" offset="372 10 6 33"/>
+      <State name="disabled_checked" offset="500 74 6 33"/>
+      <State name="normal_checked" offset="116 74 6 33"/>
+      <State name="highlighted_checked" offset="244 74 6 33"/>
+      <State name="pushed_checked" offset="372 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 39 6 6" align="Right Bottom">
+      <State name="disabled" offset="500 43 6 6"/>
+      <State name="normal" offset="116 43 6 6"/>
+      <State name="highlighted" offset="244 43 6 6"/>
+      <State name="pushed" offset="372 43 6 6"/>
+      <State name="disabled_checked" offset="500 107 6 6"/>
+      <State name="normal_checked" offset="116 107 6 6"/>
+      <State name="highlighted_checked" offset="244 107 6 6"/>
+      <State name="pushed_checked" offset="372 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 39 106 6" align="HStretch Bottom">
+      <State name="disabled" offset="394 43 106 6"/>
+      <State name="normal" offset="10 43 106 6"/>
+      <State name="highlighted" offset="138 43 106 6"/>
+      <State name="pushed" offset="266 43 106 6"/>
+      <State name="disabled_checked" offset="394 107 106 6"/>
+      <State name="normal_checked" offset="10 107 106 6"/>
+      <State name="highlighted_checked" offset="138 107 106 6"/>
+      <State name="pushed_checked" offset="266 107 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 39 6 6" align="Left Bottom">
+      <State name="disabled" offset="388 43 6 6"/>
+      <State name="normal" offset="4 43 6 6"/>
+      <State name="highlighted" offset="132 43 6 6"/>
+      <State name="pushed" offset="260 43 6 6"/>
+      <State name="disabled_checked" offset="388 107 6 6"/>
+      <State name="normal_checked" offset="4 107 6 6"/>
+      <State name="highlighted_checked" offset="132 107 6 6"/>
+      <State name="pushed_checked" offset="260 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 6 6 33" align="Left VStretch">
+      <State name="disabled" offset="388 10 6 33"/>
+      <State name="normal" offset="4 10 6 33"/>
+      <State name="highlighted" offset="132 10 6 33"/>
+      <State name="pushed" offset="260 10 6 33"/>
+      <State name="disabled_checked" offset="388 74 6 33"/>
+      <State name="normal_checked" offset="4 74 6 33"/>
+      <State name="highlighted_checked" offset="132 74 6 33"/>
+      <State name="pushed_checked" offset="260 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 6 106 33" align="Stretch">
+      <State name="disabled" offset="394 10 106 33"/>
+      <State name="normal" offset="10 10 106 33"/>
+      <State name="highlighted" offset="138 10 106 33"/>
+      <State name="pushed" offset="266 10 106 33"/>
+      <State name="disabled_checked" offset="394 74 106 33"/>
+      <State name="normal_checked" offset="10 74 106 33"/>
+      <State name="highlighted_checked" offset="138 74 106 33"/>
+      <State name="pushed_checked" offset="266 74 106 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="46 9 26 26" align="Center">
+      <State name="normal" offset="0 640 64 64"/>
+      <State name="highlighted" offset="64 640 64 64"/>
+      <State name="pushed" offset="128 640 64 64"/>
+      <State name="disabled" offset="192 640 64 64"/>
+      <State name="normal_checked" offset="256 640 64 64"/>
+      <State name="highlighted_checked" offset="320 640 64 64"/>
+      <State name="pushed_checked" offset="384 640 64 64"/>
+      <State name="disabled_checked" offset="448 640 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_AtlasButton_fast" size="118 45" texture="nue_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 6 6" align="Left Top">
+      <State name="disabled" offset="388 4 6 6"/>
+      <State name="normal" offset="4 4 6 6"/>
+      <State name="highlighted" offset="132 4 6 6"/>
+      <State name="pushed" offset="260 4 6 6"/>
+      <State name="disabled_checked" offset="388 68 6 6"/>
+      <State name="normal_checked" offset="4 68 6 6"/>
+      <State name="highlighted_checked" offset="132 68 6 6"/>
+      <State name="pushed_checked" offset="260 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 0 106 6" align="HStretch Top">
+      <State name="disabled" offset="394 4 106 6"/>
+      <State name="normal" offset="10 4 106 6"/>
+      <State name="highlighted" offset="138 4 106 6"/>
+      <State name="pushed" offset="266 4 106 6"/>
+      <State name="disabled_checked" offset="394 68 106 6"/>
+      <State name="normal_checked" offset="10 68 106 6"/>
+      <State name="highlighted_checked" offset="138 68 106 6"/>
+      <State name="pushed_checked" offset="266 68 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 0 6 6" align="Right Top">
+      <State name="disabled" offset="500 4 6 6"/>
+      <State name="normal" offset="116 4 6 6"/>
+      <State name="highlighted" offset="244 4 6 6"/>
+      <State name="pushed" offset="372 4 6 6"/>
+      <State name="disabled_checked" offset="500 68 6 6"/>
+      <State name="normal_checked" offset="116 68 6 6"/>
+      <State name="highlighted_checked" offset="244 68 6 6"/>
+      <State name="pushed_checked" offset="372 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 6 6 33" align="Right VStretch">
+      <State name="disabled" offset="500 10 6 33"/>
+      <State name="normal" offset="116 10 6 33"/>
+      <State name="highlighted" offset="244 10 6 33"/>
+      <State name="pushed" offset="372 10 6 33"/>
+      <State name="disabled_checked" offset="500 74 6 33"/>
+      <State name="normal_checked" offset="116 74 6 33"/>
+      <State name="highlighted_checked" offset="244 74 6 33"/>
+      <State name="pushed_checked" offset="372 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 39 6 6" align="Right Bottom">
+      <State name="disabled" offset="500 43 6 6"/>
+      <State name="normal" offset="116 43 6 6"/>
+      <State name="highlighted" offset="244 43 6 6"/>
+      <State name="pushed" offset="372 43 6 6"/>
+      <State name="disabled_checked" offset="500 107 6 6"/>
+      <State name="normal_checked" offset="116 107 6 6"/>
+      <State name="highlighted_checked" offset="244 107 6 6"/>
+      <State name="pushed_checked" offset="372 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 39 106 6" align="HStretch Bottom">
+      <State name="disabled" offset="394 43 106 6"/>
+      <State name="normal" offset="10 43 106 6"/>
+      <State name="highlighted" offset="138 43 106 6"/>
+      <State name="pushed" offset="266 43 106 6"/>
+      <State name="disabled_checked" offset="394 107 106 6"/>
+      <State name="normal_checked" offset="10 107 106 6"/>
+      <State name="highlighted_checked" offset="138 107 106 6"/>
+      <State name="pushed_checked" offset="266 107 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 39 6 6" align="Left Bottom">
+      <State name="disabled" offset="388 43 6 6"/>
+      <State name="normal" offset="4 43 6 6"/>
+      <State name="highlighted" offset="132 43 6 6"/>
+      <State name="pushed" offset="260 43 6 6"/>
+      <State name="disabled_checked" offset="388 107 6 6"/>
+      <State name="normal_checked" offset="4 107 6 6"/>
+      <State name="highlighted_checked" offset="132 107 6 6"/>
+      <State name="pushed_checked" offset="260 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 6 6 33" align="Left VStretch">
+      <State name="disabled" offset="388 10 6 33"/>
+      <State name="normal" offset="4 10 6 33"/>
+      <State name="highlighted" offset="132 10 6 33"/>
+      <State name="pushed" offset="260 10 6 33"/>
+      <State name="disabled_checked" offset="388 74 6 33"/>
+      <State name="normal_checked" offset="4 74 6 33"/>
+      <State name="highlighted_checked" offset="132 74 6 33"/>
+      <State name="pushed_checked" offset="260 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 6 106 33" align="Stretch">
+      <State name="disabled" offset="394 10 106 33"/>
+      <State name="normal" offset="10 10 106 33"/>
+      <State name="highlighted" offset="138 10 106 33"/>
+      <State name="pushed" offset="266 10 106 33"/>
+      <State name="disabled_checked" offset="394 74 106 33"/>
+      <State name="normal_checked" offset="10 74 106 33"/>
+      <State name="highlighted_checked" offset="138 74 106 33"/>
+      <State name="pushed_checked" offset="266 74 106 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="46 9 26 26" align="Center">
+      <State name="normal" offset="0 704 64 64"/>
+      <State name="highlighted" offset="64 704 64 64"/>
+      <State name="pushed" offset="128 704 64 64"/>
+      <State name="disabled" offset="192 704 64 64"/>
+      <State name="normal_checked" offset="256 704 64 64"/>
+      <State name="highlighted_checked" offset="320 704 64 64"/>
+      <State name="pushed_checked" offset="384 704 64 64"/>
+      <State name="disabled_checked" offset="448 704 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_AtlasButton_fastest" size="118 45" texture="nue_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 6 6" align="Left Top">
+      <State name="disabled" offset="388 4 6 6"/>
+      <State name="normal" offset="4 4 6 6"/>
+      <State name="highlighted" offset="132 4 6 6"/>
+      <State name="pushed" offset="260 4 6 6"/>
+      <State name="disabled_checked" offset="388 68 6 6"/>
+      <State name="normal_checked" offset="4 68 6 6"/>
+      <State name="highlighted_checked" offset="132 68 6 6"/>
+      <State name="pushed_checked" offset="260 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 0 106 6" align="HStretch Top">
+      <State name="disabled" offset="394 4 106 6"/>
+      <State name="normal" offset="10 4 106 6"/>
+      <State name="highlighted" offset="138 4 106 6"/>
+      <State name="pushed" offset="266 4 106 6"/>
+      <State name="disabled_checked" offset="394 68 106 6"/>
+      <State name="normal_checked" offset="10 68 106 6"/>
+      <State name="highlighted_checked" offset="138 68 106 6"/>
+      <State name="pushed_checked" offset="266 68 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 0 6 6" align="Right Top">
+      <State name="disabled" offset="500 4 6 6"/>
+      <State name="normal" offset="116 4 6 6"/>
+      <State name="highlighted" offset="244 4 6 6"/>
+      <State name="pushed" offset="372 4 6 6"/>
+      <State name="disabled_checked" offset="500 68 6 6"/>
+      <State name="normal_checked" offset="116 68 6 6"/>
+      <State name="highlighted_checked" offset="244 68 6 6"/>
+      <State name="pushed_checked" offset="372 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 6 6 33" align="Right VStretch">
+      <State name="disabled" offset="500 10 6 33"/>
+      <State name="normal" offset="116 10 6 33"/>
+      <State name="highlighted" offset="244 10 6 33"/>
+      <State name="pushed" offset="372 10 6 33"/>
+      <State name="disabled_checked" offset="500 74 6 33"/>
+      <State name="normal_checked" offset="116 74 6 33"/>
+      <State name="highlighted_checked" offset="244 74 6 33"/>
+      <State name="pushed_checked" offset="372 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 39 6 6" align="Right Bottom">
+      <State name="disabled" offset="500 43 6 6"/>
+      <State name="normal" offset="116 43 6 6"/>
+      <State name="highlighted" offset="244 43 6 6"/>
+      <State name="pushed" offset="372 43 6 6"/>
+      <State name="disabled_checked" offset="500 107 6 6"/>
+      <State name="normal_checked" offset="116 107 6 6"/>
+      <State name="highlighted_checked" offset="244 107 6 6"/>
+      <State name="pushed_checked" offset="372 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 39 106 6" align="HStretch Bottom">
+      <State name="disabled" offset="394 43 106 6"/>
+      <State name="normal" offset="10 43 106 6"/>
+      <State name="highlighted" offset="138 43 106 6"/>
+      <State name="pushed" offset="266 43 106 6"/>
+      <State name="disabled_checked" offset="394 107 106 6"/>
+      <State name="normal_checked" offset="10 107 106 6"/>
+      <State name="highlighted_checked" offset="138 107 106 6"/>
+      <State name="pushed_checked" offset="266 107 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 39 6 6" align="Left Bottom">
+      <State name="disabled" offset="388 43 6 6"/>
+      <State name="normal" offset="4 43 6 6"/>
+      <State name="highlighted" offset="132 43 6 6"/>
+      <State name="pushed" offset="260 43 6 6"/>
+      <State name="disabled_checked" offset="388 107 6 6"/>
+      <State name="normal_checked" offset="4 107 6 6"/>
+      <State name="highlighted_checked" offset="132 107 6 6"/>
+      <State name="pushed_checked" offset="260 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 6 6 33" align="Left VStretch">
+      <State name="disabled" offset="388 10 6 33"/>
+      <State name="normal" offset="4 10 6 33"/>
+      <State name="highlighted" offset="132 10 6 33"/>
+      <State name="pushed" offset="260 10 6 33"/>
+      <State name="disabled_checked" offset="388 74 6 33"/>
+      <State name="normal_checked" offset="4 74 6 33"/>
+      <State name="highlighted_checked" offset="132 74 6 33"/>
+      <State name="pushed_checked" offset="260 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 6 106 33" align="Stretch">
+      <State name="disabled" offset="394 10 106 33"/>
+      <State name="normal" offset="10 10 106 33"/>
+      <State name="highlighted" offset="138 10 106 33"/>
+      <State name="pushed" offset="266 10 106 33"/>
+      <State name="disabled_checked" offset="394 74 106 33"/>
+      <State name="normal_checked" offset="10 74 106 33"/>
+      <State name="highlighted_checked" offset="138 74 106 33"/>
+      <State name="pushed_checked" offset="266 74 106 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="46 9 26 26" align="Center">
+      <State name="normal" offset="0 768 64 64"/>
+      <State name="highlighted" offset="64 768 64 64"/>
+      <State name="pushed" offset="128 768 64 64"/>
+      <State name="disabled" offset="192 768 64 64"/>
+      <State name="normal_checked" offset="256 768 64 64"/>
+      <State name="highlighted_checked" offset="320 768 64 64"/>
+      <State name="pushed_checked" offset="384 768 64 64"/>
+      <State name="disabled_checked" offset="448 768 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_AtlasButton_up" size="118 45" texture="nue_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 6 6" align="Left Top">
+      <State name="disabled" offset="388 4 6 6"/>
+      <State name="normal" offset="4 4 6 6"/>
+      <State name="highlighted" offset="132 4 6 6"/>
+      <State name="pushed" offset="260 4 6 6"/>
+      <State name="disabled_checked" offset="388 68 6 6"/>
+      <State name="normal_checked" offset="4 68 6 6"/>
+      <State name="highlighted_checked" offset="132 68 6 6"/>
+      <State name="pushed_checked" offset="260 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 0 106 6" align="HStretch Top">
+      <State name="disabled" offset="394 4 106 6"/>
+      <State name="normal" offset="10 4 106 6"/>
+      <State name="highlighted" offset="138 4 106 6"/>
+      <State name="pushed" offset="266 4 106 6"/>
+      <State name="disabled_checked" offset="394 68 106 6"/>
+      <State name="normal_checked" offset="10 68 106 6"/>
+      <State name="highlighted_checked" offset="138 68 106 6"/>
+      <State name="pushed_checked" offset="266 68 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 0 6 6" align="Right Top">
+      <State name="disabled" offset="500 4 6 6"/>
+      <State name="normal" offset="116 4 6 6"/>
+      <State name="highlighted" offset="244 4 6 6"/>
+      <State name="pushed" offset="372 4 6 6"/>
+      <State name="disabled_checked" offset="500 68 6 6"/>
+      <State name="normal_checked" offset="116 68 6 6"/>
+      <State name="highlighted_checked" offset="244 68 6 6"/>
+      <State name="pushed_checked" offset="372 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 6 6 33" align="Right VStretch">
+      <State name="disabled" offset="500 10 6 33"/>
+      <State name="normal" offset="116 10 6 33"/>
+      <State name="highlighted" offset="244 10 6 33"/>
+      <State name="pushed" offset="372 10 6 33"/>
+      <State name="disabled_checked" offset="500 74 6 33"/>
+      <State name="normal_checked" offset="116 74 6 33"/>
+      <State name="highlighted_checked" offset="244 74 6 33"/>
+      <State name="pushed_checked" offset="372 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 39 6 6" align="Right Bottom">
+      <State name="disabled" offset="500 43 6 6"/>
+      <State name="normal" offset="116 43 6 6"/>
+      <State name="highlighted" offset="244 43 6 6"/>
+      <State name="pushed" offset="372 43 6 6"/>
+      <State name="disabled_checked" offset="500 107 6 6"/>
+      <State name="normal_checked" offset="116 107 6 6"/>
+      <State name="highlighted_checked" offset="244 107 6 6"/>
+      <State name="pushed_checked" offset="372 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 39 106 6" align="HStretch Bottom">
+      <State name="disabled" offset="394 43 106 6"/>
+      <State name="normal" offset="10 43 106 6"/>
+      <State name="highlighted" offset="138 43 106 6"/>
+      <State name="pushed" offset="266 43 106 6"/>
+      <State name="disabled_checked" offset="394 107 106 6"/>
+      <State name="normal_checked" offset="10 107 106 6"/>
+      <State name="highlighted_checked" offset="138 107 106 6"/>
+      <State name="pushed_checked" offset="266 107 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 39 6 6" align="Left Bottom">
+      <State name="disabled" offset="388 43 6 6"/>
+      <State name="normal" offset="4 43 6 6"/>
+      <State name="highlighted" offset="132 43 6 6"/>
+      <State name="pushed" offset="260 43 6 6"/>
+      <State name="disabled_checked" offset="388 107 6 6"/>
+      <State name="normal_checked" offset="4 107 6 6"/>
+      <State name="highlighted_checked" offset="132 107 6 6"/>
+      <State name="pushed_checked" offset="260 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 6 6 33" align="Left VStretch">
+      <State name="disabled" offset="388 10 6 33"/>
+      <State name="normal" offset="4 10 6 33"/>
+      <State name="highlighted" offset="132 10 6 33"/>
+      <State name="pushed" offset="260 10 6 33"/>
+      <State name="disabled_checked" offset="388 74 6 33"/>
+      <State name="normal_checked" offset="4 74 6 33"/>
+      <State name="highlighted_checked" offset="132 74 6 33"/>
+      <State name="pushed_checked" offset="260 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 6 106 33" align="Stretch">
+      <State name="disabled" offset="394 10 106 33"/>
+      <State name="normal" offset="10 10 106 33"/>
+      <State name="highlighted" offset="138 10 106 33"/>
+      <State name="pushed" offset="266 10 106 33"/>
+      <State name="disabled_checked" offset="394 74 106 33"/>
+      <State name="normal_checked" offset="10 74 106 33"/>
+      <State name="highlighted_checked" offset="138 74 106 33"/>
+      <State name="pushed_checked" offset="266 74 106 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="46 9 26 26" align="Center">
+      <State name="normal" offset="0 832 64 64"/>
+      <State name="highlighted" offset="64 832 64 64"/>
+      <State name="pushed" offset="128 832 64 64"/>
+      <State name="disabled" offset="192 832 64 64"/>
+      <State name="normal_checked" offset="256 832 64 64"/>
+      <State name="highlighted_checked" offset="320 832 64 64"/>
+      <State name="pushed_checked" offset="384 832 64 64"/>
+      <State name="disabled_checked" offset="448 832 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_AtlasButton_down" size="118 45" texture="nue_button_states.png">
+    <BasisSkin type="SubSkin" offset="0 0 6 6" align="Left Top">
+      <State name="disabled" offset="388 4 6 6"/>
+      <State name="normal" offset="4 4 6 6"/>
+      <State name="highlighted" offset="132 4 6 6"/>
+      <State name="pushed" offset="260 4 6 6"/>
+      <State name="disabled_checked" offset="388 68 6 6"/>
+      <State name="normal_checked" offset="4 68 6 6"/>
+      <State name="highlighted_checked" offset="132 68 6 6"/>
+      <State name="pushed_checked" offset="260 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 0 106 6" align="HStretch Top">
+      <State name="disabled" offset="394 4 106 6"/>
+      <State name="normal" offset="10 4 106 6"/>
+      <State name="highlighted" offset="138 4 106 6"/>
+      <State name="pushed" offset="266 4 106 6"/>
+      <State name="disabled_checked" offset="394 68 106 6"/>
+      <State name="normal_checked" offset="10 68 106 6"/>
+      <State name="highlighted_checked" offset="138 68 106 6"/>
+      <State name="pushed_checked" offset="266 68 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 0 6 6" align="Right Top">
+      <State name="disabled" offset="500 4 6 6"/>
+      <State name="normal" offset="116 4 6 6"/>
+      <State name="highlighted" offset="244 4 6 6"/>
+      <State name="pushed" offset="372 4 6 6"/>
+      <State name="disabled_checked" offset="500 68 6 6"/>
+      <State name="normal_checked" offset="116 68 6 6"/>
+      <State name="highlighted_checked" offset="244 68 6 6"/>
+      <State name="pushed_checked" offset="372 68 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 6 6 33" align="Right VStretch">
+      <State name="disabled" offset="500 10 6 33"/>
+      <State name="normal" offset="116 10 6 33"/>
+      <State name="highlighted" offset="244 10 6 33"/>
+      <State name="pushed" offset="372 10 6 33"/>
+      <State name="disabled_checked" offset="500 74 6 33"/>
+      <State name="normal_checked" offset="116 74 6 33"/>
+      <State name="highlighted_checked" offset="244 74 6 33"/>
+      <State name="pushed_checked" offset="372 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="112 39 6 6" align="Right Bottom">
+      <State name="disabled" offset="500 43 6 6"/>
+      <State name="normal" offset="116 43 6 6"/>
+      <State name="highlighted" offset="244 43 6 6"/>
+      <State name="pushed" offset="372 43 6 6"/>
+      <State name="disabled_checked" offset="500 107 6 6"/>
+      <State name="normal_checked" offset="116 107 6 6"/>
+      <State name="highlighted_checked" offset="244 107 6 6"/>
+      <State name="pushed_checked" offset="372 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 39 106 6" align="HStretch Bottom">
+      <State name="disabled" offset="394 43 106 6"/>
+      <State name="normal" offset="10 43 106 6"/>
+      <State name="highlighted" offset="138 43 106 6"/>
+      <State name="pushed" offset="266 43 106 6"/>
+      <State name="disabled_checked" offset="394 107 106 6"/>
+      <State name="normal_checked" offset="10 107 106 6"/>
+      <State name="highlighted_checked" offset="138 107 106 6"/>
+      <State name="pushed_checked" offset="266 107 106 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 39 6 6" align="Left Bottom">
+      <State name="disabled" offset="388 43 6 6"/>
+      <State name="normal" offset="4 43 6 6"/>
+      <State name="highlighted" offset="132 43 6 6"/>
+      <State name="pushed" offset="260 43 6 6"/>
+      <State name="disabled_checked" offset="388 107 6 6"/>
+      <State name="normal_checked" offset="4 107 6 6"/>
+      <State name="highlighted_checked" offset="132 107 6 6"/>
+      <State name="pushed_checked" offset="260 107 6 6"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="0 6 6 33" align="Left VStretch">
+      <State name="disabled" offset="388 10 6 33"/>
+      <State name="normal" offset="4 10 6 33"/>
+      <State name="highlighted" offset="132 10 6 33"/>
+      <State name="pushed" offset="260 10 6 33"/>
+      <State name="disabled_checked" offset="388 74 6 33"/>
+      <State name="normal_checked" offset="4 74 6 33"/>
+      <State name="highlighted_checked" offset="132 74 6 33"/>
+      <State name="pushed_checked" offset="260 74 6 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="6 6 106 33" align="Stretch">
+      <State name="disabled" offset="394 10 106 33"/>
+      <State name="normal" offset="10 10 106 33"/>
+      <State name="highlighted" offset="138 10 106 33"/>
+      <State name="pushed" offset="266 10 106 33"/>
+      <State name="disabled_checked" offset="394 74 106 33"/>
+      <State name="normal_checked" offset="10 74 106 33"/>
+      <State name="highlighted_checked" offset="138 74 106 33"/>
+      <State name="pushed_checked" offset="266 74 106 33"/>
+    </BasisSkin>
+    <BasisSkin type="SubSkin" offset="46 9 26 26" align="Center">
+      <State name="normal" offset="0 896 64 64"/>
+      <State name="highlighted" offset="64 896 64 64"/>
+      <State name="pushed" offset="128 896 64 64"/>
+      <State name="disabled" offset="192 896 64 64"/>
+      <State name="normal_checked" offset="256 896 64 64"/>
+      <State name="highlighted_checked" offset="320 896 64 64"/>
+      <State name="pushed_checked" offset="384 896 64 64"/>
+      <State name="disabled_checked" offset="448 896 64 64"/>
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="NUE_IconOnlyButtonSurfaceVar" size="118 45" texture="nue_button_states_var.png">
@@ -611,94 +1937,94 @@
   </Resource>
   <Resource type="ResourceSkin" name="NUE_HudTab" size="30 32" texture="nue_hud_tabs.png">
     <BasisSkin type="SubSkin" offset="0 0 7 4" align="Left Top">
-      <State name="normal" offset="0 0 7 4"/>
-      <State name="highlighted" offset="30 0 7 4"/>
-      <State name="pushed" offset="60 0 7 4"/>
-      <State name="disabled" offset="90 0 7 4"/>
-      <State name="normal_checked" offset="0 32 7 4"/>
-      <State name="highlighted_checked" offset="30 32 7 4"/>
-      <State name="pushed_checked" offset="60 32 7 4"/>
-      <State name="disabled_checked" offset="90 32 7 4"/>
+      <State name="normal" offset="0 0 7 8"/>
+      <State name="highlighted" offset="30 0 7 8"/>
+      <State name="pushed" offset="60 0 7 8"/>
+      <State name="disabled" offset="90 0 7 8"/>
+      <State name="normal_checked" offset="0 64 7 8"/>
+      <State name="highlighted_checked" offset="30 64 7 8"/>
+      <State name="pushed_checked" offset="60 64 7 8"/>
+      <State name="disabled_checked" offset="90 64 7 8"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="7 0 19 4" align="HStretch Top">
-      <State name="normal" offset="7 0 19 4"/>
-      <State name="highlighted" offset="37 0 19 4"/>
-      <State name="pushed" offset="67 0 19 4"/>
-      <State name="disabled" offset="97 0 19 4"/>
-      <State name="normal_checked" offset="7 32 19 4"/>
-      <State name="highlighted_checked" offset="37 32 19 4"/>
-      <State name="pushed_checked" offset="67 32 19 4"/>
-      <State name="disabled_checked" offset="97 32 19 4"/>
+      <State name="normal" offset="7 0 19 8"/>
+      <State name="highlighted" offset="37 0 19 8"/>
+      <State name="pushed" offset="67 0 19 8"/>
+      <State name="disabled" offset="97 0 19 8"/>
+      <State name="normal_checked" offset="7 64 19 8"/>
+      <State name="highlighted_checked" offset="37 64 19 8"/>
+      <State name="pushed_checked" offset="67 64 19 8"/>
+      <State name="disabled_checked" offset="97 64 19 8"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="26 0 4 4" align="Right Top">
-      <State name="normal" offset="26 0 4 4"/>
-      <State name="highlighted" offset="56 0 4 4"/>
-      <State name="pushed" offset="86 0 4 4"/>
-      <State name="disabled" offset="116 0 4 4"/>
-      <State name="normal_checked" offset="26 32 4 4"/>
-      <State name="highlighted_checked" offset="56 32 4 4"/>
-      <State name="pushed_checked" offset="86 32 4 4"/>
-      <State name="disabled_checked" offset="116 32 4 4"/>
+      <State name="normal" offset="26 0 4 8"/>
+      <State name="highlighted" offset="56 0 4 8"/>
+      <State name="pushed" offset="86 0 4 8"/>
+      <State name="disabled" offset="116 0 4 8"/>
+      <State name="normal_checked" offset="26 64 4 8"/>
+      <State name="highlighted_checked" offset="56 64 4 8"/>
+      <State name="pushed_checked" offset="86 64 4 8"/>
+      <State name="disabled_checked" offset="116 64 4 8"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="0 4 7 24" align="Left VStretch">
-      <State name="normal" offset="0 4 7 24"/>
-      <State name="highlighted" offset="30 4 7 24"/>
-      <State name="pushed" offset="60 4 7 24"/>
-      <State name="disabled" offset="90 4 7 24"/>
-      <State name="normal_checked" offset="0 36 7 24"/>
-      <State name="highlighted_checked" offset="30 36 7 24"/>
-      <State name="pushed_checked" offset="60 36 7 24"/>
-      <State name="disabled_checked" offset="90 36 7 24"/>
+      <State name="normal" offset="0 8 7 48"/>
+      <State name="highlighted" offset="30 8 7 48"/>
+      <State name="pushed" offset="60 8 7 48"/>
+      <State name="disabled" offset="90 8 7 48"/>
+      <State name="normal_checked" offset="0 72 7 48"/>
+      <State name="highlighted_checked" offset="30 72 7 48"/>
+      <State name="pushed_checked" offset="60 72 7 48"/>
+      <State name="disabled_checked" offset="90 72 7 48"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="7 4 19 24" align="Stretch">
-      <State name="normal" offset="7 4 19 24"/>
-      <State name="highlighted" offset="37 4 19 24"/>
-      <State name="pushed" offset="67 4 19 24"/>
-      <State name="disabled" offset="97 4 19 24"/>
-      <State name="normal_checked" offset="7 36 19 24"/>
-      <State name="highlighted_checked" offset="37 36 19 24"/>
-      <State name="pushed_checked" offset="67 36 19 24"/>
-      <State name="disabled_checked" offset="97 36 19 24"/>
+      <State name="normal" offset="7 8 19 48"/>
+      <State name="highlighted" offset="37 8 19 48"/>
+      <State name="pushed" offset="67 8 19 48"/>
+      <State name="disabled" offset="97 8 19 48"/>
+      <State name="normal_checked" offset="7 72 19 48"/>
+      <State name="highlighted_checked" offset="37 72 19 48"/>
+      <State name="pushed_checked" offset="67 72 19 48"/>
+      <State name="disabled_checked" offset="97 72 19 48"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="26 4 4 24" align="Right VStretch">
-      <State name="normal" offset="26 4 4 24"/>
-      <State name="highlighted" offset="56 4 4 24"/>
-      <State name="pushed" offset="86 4 4 24"/>
-      <State name="disabled" offset="116 4 4 24"/>
-      <State name="normal_checked" offset="26 36 4 24"/>
-      <State name="highlighted_checked" offset="56 36 4 24"/>
-      <State name="pushed_checked" offset="86 36 4 24"/>
-      <State name="disabled_checked" offset="116 36 4 24"/>
+      <State name="normal" offset="26 8 4 48"/>
+      <State name="highlighted" offset="56 8 4 48"/>
+      <State name="pushed" offset="86 8 4 48"/>
+      <State name="disabled" offset="116 8 4 48"/>
+      <State name="normal_checked" offset="26 72 4 48"/>
+      <State name="highlighted_checked" offset="56 72 4 48"/>
+      <State name="pushed_checked" offset="86 72 4 48"/>
+      <State name="disabled_checked" offset="116 72 4 48"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="0 28 7 4" align="Left Bottom">
-      <State name="normal" offset="0 28 7 4"/>
-      <State name="highlighted" offset="30 28 7 4"/>
-      <State name="pushed" offset="60 28 7 4"/>
-      <State name="disabled" offset="90 28 7 4"/>
-      <State name="normal_checked" offset="0 60 7 4"/>
-      <State name="highlighted_checked" offset="30 60 7 4"/>
-      <State name="pushed_checked" offset="60 60 7 4"/>
-      <State name="disabled_checked" offset="90 60 7 4"/>
+      <State name="normal" offset="0 56 7 8"/>
+      <State name="highlighted" offset="30 56 7 8"/>
+      <State name="pushed" offset="60 56 7 8"/>
+      <State name="disabled" offset="90 56 7 8"/>
+      <State name="normal_checked" offset="0 120 7 8"/>
+      <State name="highlighted_checked" offset="30 120 7 8"/>
+      <State name="pushed_checked" offset="60 120 7 8"/>
+      <State name="disabled_checked" offset="90 120 7 8"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="7 28 19 4" align="HStretch Bottom">
-      <State name="normal" offset="7 28 19 4"/>
-      <State name="highlighted" offset="37 28 19 4"/>
-      <State name="pushed" offset="67 28 19 4"/>
-      <State name="disabled" offset="97 28 19 4"/>
-      <State name="normal_checked" offset="7 60 19 4"/>
-      <State name="highlighted_checked" offset="37 60 19 4"/>
-      <State name="pushed_checked" offset="67 60 19 4"/>
-      <State name="disabled_checked" offset="97 60 19 4"/>
+      <State name="normal" offset="7 56 19 8"/>
+      <State name="highlighted" offset="37 56 19 8"/>
+      <State name="pushed" offset="67 56 19 8"/>
+      <State name="disabled" offset="97 56 19 8"/>
+      <State name="normal_checked" offset="7 120 19 8"/>
+      <State name="highlighted_checked" offset="37 120 19 8"/>
+      <State name="pushed_checked" offset="67 120 19 8"/>
+      <State name="disabled_checked" offset="97 120 19 8"/>
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="26 28 4 4" align="Right Bottom">
-      <State name="normal" offset="26 28 4 4"/>
-      <State name="highlighted" offset="56 28 4 4"/>
-      <State name="pushed" offset="86 28 4 4"/>
-      <State name="disabled" offset="116 28 4 4"/>
-      <State name="normal_checked" offset="26 60 4 4"/>
-      <State name="highlighted_checked" offset="56 60 4 4"/>
-      <State name="pushed_checked" offset="86 60 4 4"/>
-      <State name="disabled_checked" offset="116 60 4 4"/>
+      <State name="normal" offset="26 56 4 8"/>
+      <State name="highlighted" offset="56 56 4 8"/>
+      <State name="pushed" offset="86 56 4 8"/>
+      <State name="disabled" offset="116 56 4 8"/>
+      <State name="normal_checked" offset="26 120 4 8"/>
+      <State name="highlighted_checked" offset="56 120 4 8"/>
+      <State name="pushed_checked" offset="86 120 4 8"/>
+      <State name="disabled_checked" offset="116 120 4 8"/>
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="NUE_BuildPreviewBackground" size="4 4" texture="nue_build_preview_background.png">

@@ -109,30 +109,29 @@ public sealed class HudTabsMod : IMod, IUiExtension
     static void ArrangeReadouts(object __instance, List<UiControl> __result, UiBindings b)
     {
         int squadIndex = __result.FindIndex(c => c.Name == "NueSquadBackground");
-        if (squadIndex >= 0 && __result.Find(c => c.Name == "FloorArrowUp") is { } floor &&
+        if (__result.Find(c => c.Name == "FloorArrowUp") is { } floor &&
             __result.Find(c => c.Name == "OrdersRangedButton") is { } orders)
         {
-            var panel = __result[squadIndex];
-            // The textbox texture has five transparent pixels on each side.
-            float inset = MathF.Floor(5 * b.TemplateScale);
-            float left = floor.Bounds.X - inset;
-            float right = orders.Bounds.X + orders.Bounds.Width + inset;
-            if (right > left)
-                __result[squadIndex] = panel with { Bounds = panel.Bounds with { X = left, Width = right - left } };
-        }
-        const string prefix = "NUE_Art_";
-        for (int i = 0; i < __result.Count; i++)
-        {
-            var icon = __result[i];
-            bool railIcon = icon.Name.StartsWith(prefix + "Shortcut", StringComparison.Ordinal) ||
-                icon.Name == prefix + "BuildButton";
-            bool timeIcon = icon.Name.StartsWith(prefix + "TimeSpeedButton", StringComparison.Ordinal);
-            if (!(railIcon || timeIcon) ||
-                __result.Find(c => c.Name == icon.Name[prefix.Length..]) is not { } button) continue;
-            var bounds = button.Bounds;
-            float side = Math.Min(bounds.Width, bounds.Height) * .72f;
-            __result[i] = icon with { Bounds = new UiRect(bounds.X + (bounds.Width - side) / 2,
-                bounds.Y + (bounds.Height - side) / 2, side, side) };
+            int backdropIndex = __result.FindIndex(c => c.Name == "NUE_RightHudBackdrop");
+            if (backdropIndex >= 0)
+            {
+                var backdrop = __result[backdropIndex];
+                var bounds = backdrop.Bounds;
+                float leftMargin = Math.Max(0, floor.Bounds.X - bounds.X);
+                float top = Math.Min(floor.Bounds.Y, orders.Bounds.Y) - leftMargin;
+                var frame = bounds with { Y = top, Height = bounds.Y + bounds.Height - top };
+                __result[backdropIndex] = backdrop with { Bounds = frame, Clip = frame };
+            }
+            if (squadIndex >= 0)
+            {
+                var panel = __result[squadIndex];
+                // The textbox texture has five transparent pixels on each side.
+                float inset = MathF.Floor(5 * b.TemplateScale);
+                float left = floor.Bounds.X - inset;
+                float right = orders.Bounds.X + orders.Bounds.Width + inset;
+                if (right > left)
+                    __result[squadIndex] = panel with { Bounds = panel.Bounds with { X = left, Width = right - left } };
+            }
         }
         Clock(__instance, __result, b);
     }
@@ -351,9 +350,9 @@ public sealed class HudTabsMod : IMod, IUiExtension
         var stats = new UiRect(dock.X + dock.Width, dock.Y, width, cell * statsCells);
         var health = stats with { Y = stats.Y + stats.Height + gap, Height = cell * healthCells };
         var details = new UiRect(stats.X + gap, stats.Y - width - gap, width, width);
-        __result.Add(new("NueHudDetailsToggle", "Button", details, "", "nue.hud-tabs:details", "NUE_ButtonSurface",
+        __result.Add(new("NueHudDetailsToggle", "Button", details, "", "nue.hud-tabs:details",
+            showDetails ? "NUE_AtlasButton_down" : "NUE_AtlasButton_up",
             true, Empty, default, Pickable: true));
-        AddIcon(__result, "NueHudDetailsIcon", Inset(details, width * .23f), showDetails ? "down" : "up");
         ArrangeStatus(__instance, __result);
         AddTab(__result, stats, StatsTab, statsLabel, "stats", cell, 7 * b.TemplateScale, showStats);
         AddTab(__result, health, HealthTab, healthLabel, "health", cell, 7 * b.TemplateScale, !showStats);
