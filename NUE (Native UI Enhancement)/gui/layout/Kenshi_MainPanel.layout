@@ -59,17 +59,35 @@
       <Property key="Alpha" value="0.75"/>
       <Property key="InheritsAlpha" value="false"/>
       <Widget type="Widget" skin="PanelEmpty" position_real="0 0 1 1" name="ShortcutsPanel" align="Default">
-        <Widget type="Button" skin="NUE_AtlasButton_inventory" position_real="0.025 0 0.95 0.15" align="Default" name="ShortcutInventoryButton">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.025 0 0.95 0.15" align="Default" name="ShortcutInventoryButton">
+          <Widget type="Widget" skin="NUE_Icon_inventory" name="NUE_Art_ShortcutInventoryButton" position_real="0.22 0.11 0.56 0.78" align="Default">
+            <Property key="NeedMouse" value="false"/>
+          </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_AtlasButton_stats" position_real="0.025 0.165 0.95 0.15" align="Default" name="ShortcutStatsButton">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.025 0.165 0.95 0.15" align="Default" name="ShortcutStatsButton">
+          <Widget type="Widget" skin="NUE_Icon_stats" name="NUE_Art_ShortcutStatsButton" position_real="0.22 0.11 0.56 0.78" align="Default">
+            <Property key="NeedMouse" value="false"/>
+          </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_AtlasButton_map" position_real="0.025 0.33 0.95 0.15" align="Default" name="ShortcutMapButton">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.025 0.33 0.95 0.15" align="Default" name="ShortcutMapButton">
+          <Widget type="Widget" skin="NUE_Icon_map" name="NUE_Art_ShortcutMapButton" position_real="0.22 0.11 0.56 0.78" align="Default">
+            <Property key="NeedMouse" value="false"/>
+          </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_AtlasButton_research" position_real="0.025 0.495 0.95 0.15" align="Default" name="ShortcutTechButton">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.025 0.495 0.95 0.15" align="Default" name="ShortcutTechButton">
+          <Widget type="Widget" skin="NUE_Icon_research" name="NUE_Art_ShortcutTechButton" position_real="0.22 0.11 0.56 0.78" align="Default">
+            <Property key="NeedMouse" value="false"/>
+          </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_AtlasButton_squad" position_real="0.025 0.66 0.95 0.15" align="Default" name="ShortcutSquadButton">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.025 0.66 0.95 0.15" align="Default" name="ShortcutSquadButton">
+          <Widget type="Widget" skin="NUE_Icon_squad" name="NUE_Art_ShortcutSquadButton" position_real="0.22 0.11 0.56 0.78" align="Default">
+            <Property key="NeedMouse" value="false"/>
+          </Widget>
         </Widget>
-        <Widget type="Button" skin="NUE_AtlasButton_help" position_real="0.025 0.85 0.95 0.15" align="Default" name="ShortcutHelpButton">
+        <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.025 0.85 0.95 0.15" align="Default" name="ShortcutHelpButton">
+          <Widget type="Widget" skin="NUE_Icon_help" name="NUE_Art_ShortcutHelpButton" position_real="0.22 0.11 0.56 0.78" align="Default">
+            <Property key="NeedMouse" value="false"/>
+          </Widget>
         </Widget>
       </Widget>
       <Widget type="Widget" skin="PanelEmpty" style="Popup" position_real="0.959375 0.058 0.024375 0.06" align="Default" layer="Middle">
@@ -80,18 +98,33 @@
     </Widget>
     <Widget type="Widget" skin="PanelEmpty" position_real="0.971790638663 0.72 0.026860161337 0.078" name="BuildPanel" align="Right Bottom">
       <Property key="Alpha" value="0.75"/>
-      <Widget type="Button" skin="NUE_AtlasButton_build" position_real="0.025 0 0.95 1" align="Default" name="BuildButton">
+      <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.025 0 0.95 1" align="Default" name="BuildButton">
+        <Widget type="Widget" skin="NUE_Icon_build" name="NUE_Art_BuildButton" position_real="0.24 0.323956587789 0.52 0.352086824422" align="Default">
+          <Property key="NeedMouse" value="false"/>
+        </Widget>
       </Widget>
     </Widget>
     <Widget type="Widget" skin="PanelEmpty" position_real="0.861336118192 0.9568 0.106749670675 0.0407617" name="SpeedButtonsPanel" align="Right Bottom">
       <Property key="Alpha" value="0.85"/>
-      <Widget type="Button" skin="NUE_AtlasButton_pause" position_real="0 0.0588235 0.235 0.8823529" name="TimeSpeedButton1" align="Default">
+      <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0 0.0588235 0.235 0.8823529" name="TimeSpeedButton1" align="Default">
+        <Widget type="Widget" skin="NUE_Icon_pause" name="NUE_Art_TimeSpeedButton1" position_real="0.196103909091 0.11 0.607792181818 0.78" align="Default">
+          <Property key="NeedMouse" value="false"/>
+        </Widget>
       </Widget>
-      <Widget type="Button" skin="NUE_AtlasButton_play" position_real="0.255 0.0588235 0.235 0.8823529" name="TimeSpeedButton2" align="Default">
+      <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.255 0.0588235 0.235 0.8823529" name="TimeSpeedButton2" align="Default">
+        <Widget type="Widget" skin="NUE_Icon_play" name="NUE_Art_TimeSpeedButton2" position_real="0.196103909091 0.11 0.607792181818 0.78" align="Default">
+          <Property key="NeedMouse" value="false"/>
+        </Widget>
       </Widget>
-      <Widget type="Button" skin="NUE_AtlasButton_fast" position_real="0.51 0.0588235 0.235 0.8823529" name="TimeSpeedButton3" align="Default">
+      <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.51 0.0588235 0.235 0.8823529" name="TimeSpeedButton3" align="Default">
+        <Widget type="Widget" skin="NUE_Icon_fast" name="NUE_Art_TimeSpeedButton3" position_real="0.196103909091 0.11 0.607792181818 0.78" align="Default">
+          <Property key="NeedMouse" value="false"/>
+        </Widget>
       </Widget>
-      <Widget type="Button" skin="NUE_AtlasButton_fastest" position_real="0.765 0.0588235 0.235 0.8823529" name="TimeSpeedButton4" align="Default">
+      <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.765 0.0588235 0.235 0.8823529" name="TimeSpeedButton4" align="Default">
+        <Widget type="Widget" skin="NUE_Icon_fastest" name="NUE_Art_TimeSpeedButton4" position_real="0.196103909091 0.11 0.607792181818 0.78" align="Default">
+          <Property key="NeedMouse" value="false"/>
+        </Widget>
       </Widget>
     </Widget>
     <Widget type="Window" skin="NUE_HudReadoutWindow" position_real="0.807101264464 0.72 0.04634794932 0.078" name="FloorPanelDragAndMove" align="Right Bottom">
@@ -219,8 +252,11 @@
       <Widget type="Widget" skin="NUE_PanelBackground" position_real="0 0.701681 0.7479453 0.278" style="Overlapped" name="StatsPanel">
         <Widget type="Widget" skin="PanelEmpty" position_real="0.0329218 0.1888492086330935251798561151 0.917695 0.7911507913669064748201438849" name="StatsText"/>
       </Widget>
-      <Widget type="Button" skin="NUE_AtlasButton_up" position_real="0.31991865 0.680672 0.108108 0.053" style="Overlapped" name="ExtendedStatsButton">
+      <Widget type="Button" skin="NUE_IconOnlyButtonSurface" position_real="0.31991865 0.680672 0.108108 0.053" style="Overlapped" name="ExtendedStatsButton">
         <Property key="StateSelected" value="true"/>
+        <Widget type="Widget" skin="NUE_Icon_up_Checked" position_real="0.25 0.22 0.50 0.56" name="NUE_Art_ExtendedStatsButton">
+          <Property key="NeedMouse" value="false"/>
+        </Widget>
       </Widget>
     </Widget>
     <Widget type="Widget" skin="NUE_PanelBackground" position_real="0.000000000000 0.788000000000 0.129999998620 0.212000000000" name="NUE_HealthBackdrop" align="Left Bottom" style="Popup" layer="MiddleFront">

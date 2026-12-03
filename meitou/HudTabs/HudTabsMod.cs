@@ -133,6 +133,23 @@ public sealed class HudTabsMod : IMod, IUiExtension
                     __result[squadIndex] = panel with { Bounds = panel.Bounds with { X = left, Width = right - left } };
             }
         }
+        const string prefix = "NUE_Art_";
+        for (int i = 0; i < __result.Count; i++)
+        {
+            var icon = __result[i];
+            bool railIcon = icon.Name.StartsWith(prefix + "Shortcut", StringComparison.Ordinal) ||
+                icon.Name == prefix + "BuildButton";
+            bool timeIcon = icon.Name.StartsWith(prefix + "TimeSpeedButton", StringComparison.Ordinal);
+            if (!(railIcon || timeIcon) ||
+                __result.Find(c => c.Name == icon.Name[prefix.Length..]) is not { } button) continue;
+            var bounds = button.Bounds;
+            float side = Math.Min(bounds.Width, bounds.Height) * .72f;
+            bool selected = (button.Properties.TryGetValue("Checked", out var check) ||
+                button.Properties.TryGetValue("StateSelected", out check)) &&
+                string.Equals(check, "true", StringComparison.OrdinalIgnoreCase);
+            __result[i] = icon with { Skin = selected ? icon.Skin + "_Checked" : icon.Skin, Bounds = new UiRect(bounds.X + (bounds.Width - side) / 2,
+                bounds.Y + (bounds.Height - side) / 2, side, side) };
+        }
         Clock(__instance, __result, b);
     }
 
@@ -350,9 +367,9 @@ public sealed class HudTabsMod : IMod, IUiExtension
         var stats = new UiRect(dock.X + dock.Width, dock.Y, width, cell * statsCells);
         var health = stats with { Y = stats.Y + stats.Height + gap, Height = cell * healthCells };
         var details = new UiRect(stats.X + gap, stats.Y - width - gap, width, width);
-        __result.Add(new("NueHudDetailsToggle", "Button", details, "", "nue.hud-tabs:details",
-            showDetails ? "NUE_AtlasButton_down" : "NUE_AtlasButton_up",
+        __result.Add(new("NueHudDetailsToggle", "Button", details, "", "nue.hud-tabs:details", "NUE_IconOnlyButtonSurface",
             true, Empty, default, Pickable: true));
+        AddIcon(__result, "NueHudDetailsIcon", Inset(details, width * .23f), showDetails ? "down" : "up");
         ArrangeStatus(__instance, __result);
         AddTab(__result, stats, StatsTab, statsLabel, "stats", cell, 7 * b.TemplateScale, showStats);
         AddTab(__result, health, HealthTab, healthLabel, "health", cell, 7 * b.TemplateScale, !showStats);

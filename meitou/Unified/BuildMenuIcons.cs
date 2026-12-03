@@ -13,20 +13,24 @@ internal static class BuildMenuIcons
     private const int Cell = 64;
     private const int Columns = 5;
     private static string texture = "";
+    private static string selectedTexture = "";
 
     internal static void Load(string folder)
     {
-        const string file = "nue_build_menu_icons.png";
-        texture = UiPainter.IconTexture(UiThemes.Asset(file, Path.Combine(folder, "gui", "gfx", "Skimsands", file)));
+        texture = LoadTexture(folder, "nue_build_menu_icons.png");
+        selectedTexture = LoadTexture(folder, "nue_build_menu_icons_selected.png");
     }
 
-    internal static Dictionary<string, string> Properties(string category, string? building = null)
+    private static string LoadTexture(string folder, string file) =>
+        UiPainter.IconTexture(UiThemes.Asset(file, Path.Combine(folder, "gui", "gfx", "Skimsands", file)));
+
+    internal static Dictionary<string, string> Properties(string category, string? building = null, bool selected = false)
     {
         Symbol symbol = building is null ? Category(category) : Building(building, category);
         int index = (int)symbol;
         return new()
         {
-            ["ImageTexture"] = texture,
+            ["ImageTexture"] = selected ? selectedTexture : texture,
             ["ImageRect"] = FormattableString.Invariant($"{index % Columns * Cell} {index / Columns * Cell} {Cell} {Cell}")
         };
     }

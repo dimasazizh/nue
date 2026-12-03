@@ -22,6 +22,7 @@ internal static class BuildMenuLayout
     private const string PanelSkin = "Kenshi_FloatingPanelSkin";
     private const string Font = "Kenshi_StandardFont_Medium";
     private const int BuildingNameScope = 2;
+    private static readonly Vector4 SelectedForeground = new(48 / 255f, 40 / 255f, 36 / 255f, 1);
     private static readonly Vector4 Gold = new(.91f, .74f, .45f, 1);
     private static readonly Dictionary<string, string> Plain = [];
     private static readonly Dictionary<string, string> Left = new() { ["FontName"] = Font, ["TextAlign"] = "Left VCenter" };
@@ -296,7 +297,7 @@ internal static class BuildMenuLayout
             var row = state.Rows[rowIndex];
             nativeAction.Invoke(__instance, [e with { Widget = "BuildingsList", Action = "select", Value = row.Group }]);
             member.SetValue(__instance, row.Building);
-            state.Open = state.Expanded;
+            state.Open = false;
         }
         RefreshLayout(__instance);
         return false;
@@ -417,11 +418,11 @@ internal static class BuildMenuLayout
             Button(controls, "category:" + index, bounds, "", selected);
             Image(controls, "tab-icon:" + index,
                 new(bounds.X + (bounds.Width - 28 * scale) / 2, bounds.Y + scale, 28 * scale, 28 * scale),
-                BuildMenuIcons.Properties(category));
+                BuildMenuIcons.Properties(category, selected: selected));
             Text(controls, "tab-text:" + index, new(bounds.X + 2 * scale, bounds.Y + 29 * scale,
                 bounds.Width - 4 * scale, bounds.Height - 29 * scale),
                 (shownCategory.Invoke(__instance, [category]) as string ?? category).ToUpper(CultureInfo.CurrentCulture),
-                Center, selected ? Gold : null);
+                Center, selected ? SelectedForeground : null);
         }
         if (paged)
         {
@@ -484,9 +485,9 @@ internal static class BuildMenuLayout
                 Button(controls, "building:" + rowIndex, bounds, "", selected);
                 Image(controls, "row-icon:" + rowIndex,
                     new(bounds.X + pad, bounds.Y + scale, bounds.Height - 2 * scale, bounds.Height - 2 * scale),
-                    BuildMenuIcons.Properties(active, building.Name));
+                    BuildMenuIcons.Properties(active, building.Name, selected));
                 Text(controls, "row-text:" + rowIndex, new(bounds.X + rowHeight + pad, bounds.Y,
-                    Math.Max(1, bounds.Width - rowHeight - 2 * pad), bounds.Height), Name(building), Left, selected ? Gold : null);
+                    Math.Max(1, bounds.Width - rowHeight - 2 * pad), bounds.Height), Name(building), Left, selected ? SelectedForeground : null);
             }
             if (visible == 0)
                 Text(controls, "empty", new(list.X + pad, list.Y + pad, list.Width - 2 * pad, rowHeight),
