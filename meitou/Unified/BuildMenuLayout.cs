@@ -523,13 +523,13 @@ internal static class BuildMenuLayout
     {
         if (controls.Find(c => c.Name == "ButtonPanel") is not {} buttons) return default;
         float pad = 5 * scale;
-        float toggleWidth = 76 * scale;
         var source = buttons.Bounds;
+        float toggleWidth = source.Width * .3f;
         var target = new UiRect(width - pad - source.Width, bottom - source.Height, source.Width, source.Height);
         var command = controls.Find(c => c.Name == "CommandsPanel");
         var queue = controls.Find(c => c.Name == "QueueText");
         float dockLeft = target.X - toggleWidth - pad;
-        var toggle = new UiRect(target.X - toggleWidth - pad, target.Y, toggleWidth, target.Height);
+        var toggle = new UiRect(target.X - toggleWidth - pad, target.Y + target.Height * .17f, toggleWidth, target.Height * .66f);
         float dockTop = target.Y;
         float commandBottom = Math.Min(dockTop, target.Y - (queue is null ? 0 : 20));
         float commandWidth = Math.Min(width - 2 * pad, Math.Max(command?.Bounds.Width ?? 0, width - pad - dockLeft));
@@ -547,14 +547,14 @@ internal static class BuildMenuLayout
                     controls[i] = control.Name == "CommandsTextBox" || control.Name.StartsWith("CommandsTextBox.", StringComparison.Ordinal)
                         ? moved with { Caption = moved.Caption.Replace("#140806", "#E7DCC9", StringComparison.OrdinalIgnoreCase),
                             TextColour = new(.906f, .863f, .788f, 1) }
-                        : moved;
+                        : control.Name == "lbCommands" ? moved with { Caption = NueText.Get("HELP") } : moved;
                 }
                 else controls.RemoveAt(i);
             }
             else if (ReferenceEquals(control, queue) || Inside(control.Bounds, source))
                 controls[i] = Move(control, source, target);
         }
-        Button(controls, "commands", toggle, showCommands ? "HIDE HELP" : "COMMANDS", showCommands);
+        Button(controls, "commands", toggle, NueText.Get("HELP"), showCommands);
         return new(dockLeft, showCommands && command is not null ? commandsTarget.Y : dockTop,
             width - pad - dockLeft, source.Height);
     }

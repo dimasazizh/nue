@@ -332,9 +332,9 @@
       <State name="normal" offset="256 448 64 64"/>
     </BasisSkin>
   </Resource>
-  <Resource type="ResourceSkin" name="NUE_Icon_build_Checked" size="64 64" texture="nue_button_states.png">
+  <Resource type="ResourceSkin" name="NUE_Icon_build_Checked" size="64 64" texture="nue_icon_build.png">
     <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
-      <State name="normal" offset="256 512 64 64"/>
+      <State name="normal" offset="0 0 64 64"/>
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="NUE_Icon_pause_Checked" size="64 64" texture="nue_button_states.png">
@@ -555,6 +555,11 @@
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="NUE_Icon_fastest" size="64 64" texture="nue_icon_fastest.png">
+    <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
+      <State name="normal" offset="0 0 64 64"/>
+    </BasisSkin>
+  </Resource>
+  <Resource type="ResourceSkin" name="NUE_Icon_build_exit" size="64 64" texture="nue_icon_build_exit.png">
     <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
       <State name="normal" offset="0 0 64 64"/>
     </BasisSkin>
