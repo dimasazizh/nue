@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using HarmonyLib;
 using Meitou.Data.Ui;
@@ -43,10 +44,7 @@ public sealed partial class SearchMod
     {
         __state = null;
         if (prefix != "tooltip" || !EquippedByLines.TryGetValue(lines, out var equipped)) return;
-        if (GearComparison == ComparisonMode.HoldAlt &&
-            (TooltipPlayer.GetValue(__instance) is not { } player ||
-             PlayerSession.GetValue(player) is not WorldSession session ||
-             !(session.Input.IsHeld(Binding.Of(Key.LeftAlt)) || session.Input.IsHeld(Binding.Of(Key.RightAlt))))) return;
+        if (GearComparison == ComparisonMode.HoldAlt && !ComparisonAltHeld(__instance)) return;
         var tip = ToTip.Invoke(null, [equipped.Item, null, null]);
         var last = LastModTooltip.GetValue(__instance);
         IReadOnlyList<TooltipLine> equippedLines;
@@ -97,6 +95,25 @@ public sealed partial class SearchMod
         __state = new(controls.Count, equippedRows, equippedColours, hoveredDirections, equippedDirections,
             equipped.HoveredName, equipped.EquippedName, GradeOf(hoveredRows), GradeOf(equippedRows));
     }
+
+    static bool ComparisonAltHeld(object runtime)
+    {
+        if (TooltipPlayer.GetValue(runtime) is not { } player ||
+            PlayerSession.GetValue(player) is not WorldSession session) return false;
+        if (session.Input.IsHeld(Binding.Of(Key.LeftAlt)) || session.Input.IsHeld(Binding.Of(Key.RightAlt)))
+            return true;
+
+        // The search editor can consume the key event before it reaches the gameplay bindings.
+        var focus = ScreensOf(player).Focus;
+        if (!OperatingSystem.IsWindows() || focus is null ||
+            focus.Screen is not ("inventory" or "bag" or "loot" or "loot-bag" or "trader") ||
+            !focus.Widget.StartsWith(Prefix, StringComparison.Ordinal)) return false;
+        const int virtualKeyAlt = 0x12;
+        return GetKeyState(virtualKeyAlt) < 0;
+    }
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    static extern short GetKeyState(int virtualKey);
 
     static TooltipTone GradeOf(IEnumerable<TooltipLine> rows) =>
         rows.Select(row => row.KeyTone).FirstOrDefault(tone => GradeBorder(tone).HasValue);
