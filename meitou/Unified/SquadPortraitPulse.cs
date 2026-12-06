@@ -16,9 +16,9 @@ internal static class SquadPortraitPulse
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
     private static readonly Vector2[] Beat =
     [
-        new(0, .64f), new(.20f, .64f), new(.27f, .48f), new(.34f, .64f),
-        new(.41f, .64f), new(.46f, .79f), new(.53f, .12f), new(.60f, .86f),
-        new(.67f, .64f), new(.74f, .64f), new(.81f, .46f), new(.90f, .64f), new(1, .64f)
+        new(0, .5f), new(.20f, .5f), new(.27f, .39f), new(.34f, .5f),
+        new(.41f, .5f), new(.46f, .62f), new(.53f, .03f), new(.60f, .97f),
+        new(.67f, .5f), new(.74f, .5f), new(.81f, .37f), new(.90f, .5f), new(1, .5f)
     ];
 
     private sealed class Ink(bool critical, int frame) : Dictionary<string, string>
@@ -72,8 +72,9 @@ internal static class SquadPortraitPulse
 
             var face = portrait.Bounds;
             float inset = Math.Max(2, face.Width * .07f);
-            float height = Math.Clamp(face.Height * .15f, 5, 14);
-            var strip = new UiRect(face.X + inset, face.Y + face.Height - height - 2, face.Width - 2 * inset, height);
+            const float verticalInset = 2;
+            var strip = new UiRect(face.X + inset, face.Y + verticalInset,
+                face.Width - 2 * inset, face.Height - 2 * verticalInset);
             var clip = strip.Intersect(portrait.Clip ?? face).Intersect(cell.Clip ?? cell.Bounds);
             if (clip.Width <= 0 || clip.Height <= 0) continue;
             controls.Insert(i + 1, new($"nue-ecg-{portraitName}-{critical}-{frame}", "Widget", strip, "", "", "", true,
