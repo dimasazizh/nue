@@ -111,7 +111,7 @@ public sealed partial class AvatarMod : IMod
         inspection = MyGuiReader.ReadLayout(Path.Combine(folder, "InventoryInspection.layout"));
         ConfigurePockets(inspection.Roots[0]);
         After(typeof(ItemFactory), nameof(ItemFactory.MainSize), nameof(PocketSize));
-        context.Harmony.Patch(AccessTools.Method(typeof(Meitou.Simulation.Saving.SavedKit), "ToInventory"),
+        context.Harmony.Patch(SavedInventoryMethod(),
             prefix: new HarmonyMethod(typeof(AvatarMod), nameof(BeforeLoad)),
             postfix: new HarmonyMethod(typeof(AvatarMod), nameof(FitSavedPockets)),
             finalizer: new HarmonyMethod(typeof(AvatarMod), nameof(EndLoad)));

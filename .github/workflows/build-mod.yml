@@ -7,10 +7,6 @@ on:
         description: Mod version for this ZIP (blank uses meitou/Unified/meitou.json)
         required: false
         type: string
-      meitou_version:
-        description: MeitouClient release or nightly tag (blank uses 0.26.0)
-        required: false
-        type: string
 
 permissions:
   contents: read
@@ -34,23 +30,25 @@ jobs:
         id: meitou
         shell: pwsh
         env:
-          REQUESTED_MEITOU: ${{ inputs.meitou_version }}
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $clientVersion = ([string]$env:REQUESTED_MEITOU).Trim()
-          if ($clientVersion.Length -eq 0) { $clientVersion = $env:MEITOU_MINIMUM }
-          if ($clientVersion -cnotmatch '^v?(?<core>(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))(?<nightly>-nightly\.[0-9]{8}(\.[0-9]+)?)?$') {
-            throw 'Enter a Meitou release such as 0.26.0 or a nightly such as v0.26.3-nightly.20261205.2.'
-          }
-          $core = $Matches.core
-          $clientVersion = $core + $Matches.nightly
-          if ([version]$core -lt [version]$env:MEITOU_MINIMUM) {
-            throw "MeitouClient must be $env:MEITOU_MINIMUM or newer."
-          }
-          $asset = "Meitou-$clientVersion-win-x64.zip"
           $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }
-          $release = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/VlcekM/MeitouClient/releases/tags/v$clientVersion"
+          $releaseApi = 'https://api.github.com/repos/VlcekM/MeitouClient/releases'
+          $candidates = for ($page = 1; ; $page++) {
+            $releases = @(Invoke-RestMethod -Headers $headers -Uri "${releaseApi}?per_page=100&page=$page" | ForEach-Object { $_ })
+            foreach ($entry in $releases) {
+              if ($entry.draft -or !$entry.published_at -or $entry.tag_name -cnotmatch '^v(?<core>\d+\.\d+\.\d+)(?:-nightly\.\d{8}(?:\.\d+)?)?$') { continue }
+              if ([version]$Matches.core -lt [version]$env:MEITOU_MINIMUM) { continue }
+              $version = $entry.tag_name.Substring(1)
+              if ($entry.assets.name -ccontains "Meitou-$version-win-x64.zip") { $entry }
+            }
+            if ($releases.Count -lt 100) { break }
+          }
+          $release = $candidates | Sort-Object { [DateTimeOffset]$_.published_at } -Descending | Select-Object -First 1
+          if (!$release) { throw "No published Windows x64 build of MeitouClient $env:MEITOU_MINIMUM or newer was found." }
+          $clientVersion = $release.tag_name.Substring(1)
+          $asset = "Meitou-$clientVersion-win-x64.zip"
           $releaseAssets = @($release.assets | Where-Object name -CEQ $asset)
           if ($releaseAssets.Count -ne 1) { throw "Expected exactly one $asset on release v$clientVersion." }
           $published = $releaseAssets[0]

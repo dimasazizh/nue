@@ -9,6 +9,16 @@ namespace Nue.InventoryAvatar;
 public sealed partial class AvatarMod
 {
     private static int pocketColumns, pocketRows;
+    private static System.Reflection.MethodInfo SavedInventoryMethod()
+    {
+        var savedKit = typeof(Meitou.Simulation.Saving.SavedKit);
+        Type[] original = [typeof(IReadOnlyList<SaveItem>), typeof(ItemFactory), typeof(List<string>),
+            typeof(GameRecord), typeof(string)];
+        // The newer overload does the work. The original overload forwards to it.
+        return HarmonyLib.AccessTools.Method(savedKit, "ToInventory", [.. original, typeof(Meitou.Simulation.CharacterCold)])
+            ?? HarmonyLib.AccessTools.Method(savedKit, "ToInventory", original)
+            ?? throw new MissingMethodException(savedKit.FullName, "ToInventory");
+    }
     [ThreadStatic] private static int loadingColumns;
 
     private static void ConfigurePockets(MyGuiWidget root)
