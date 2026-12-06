@@ -18,12 +18,12 @@ public sealed partial class AvatarMod
     private static AnimalRegions AnimalInterior(UiRect panel, Vector2 cell, bool hasBag, float title)
     {
         float pad = Math.Max(4, cell.X * .48f), heading = Math.Max(12, cell.Y);
-        // Reserve one input row immediately below the fixed-size window chrome.
-        float top = panel.Y + title + heading + 2 * pad;
+        float top = panel.Y + title + pad;
         float width = Math.Max(1, panel.Width - 2 * pad);
         float height = Math.Max(1, panel.Y + panel.Height - pad - top);
         var slot = InventoryCommands.SectionSize("backpack_attach");
-        float summaryHeight = Math.Max(6.5f * heading, hasBag ? slot.Height * cell.Y + 2.25f * heading + pad : 0);
+        float summaryHeight = Math.Max(6.5f * heading, hasBag ? slot.Height * cell.Y + 2 * heading + pad : 0);
+        if (!hasBag) summaryHeight += heading + pad;
         var summary = new UiRect(panel.X + pad, top, width, summaryHeight);
         return new(new(summary.X, top + summaryHeight + pad, width, Math.Max(0, height - summaryHeight - pad)),
             summary, heading, pad);
@@ -52,9 +52,9 @@ public sealed partial class AvatarMod
     {
         string panelId = trading ? "loot" : "inventory";
         string bagId = trading ? "loot-bag" : "bag";
-        var cell = (Vector2)CellSize.Invoke(player, null)!;
+        var cell = new Vector2(CharacterInventoryCell(player));
         float animalWidth = AnimalPanelWidth(player, animal, cell, width, gap);
-        float animalHeight = AnimalPanelHeight(animal, cell, width, height, panelHeight);
+        float animalHeight = trading ? panelHeight : AnimalPanelHeight(animal, cell, width, height, panelHeight);
         float partnerWidth = Math.Min(half, Math.Max(1, width - animalWidth - 3 * gap));
         float top = Math.Max(0, (height - animalHeight) / 2);
         float start = Math.Max(gap, trading ? TradeStart(width, partnerWidth, gap, animalWidth) : (width - animalWidth) / 2);
@@ -98,7 +98,7 @@ public sealed partial class AvatarMod
             ? Math.Max(12, cell.Y) + grid.Height * cell.Y + Math.Max(4, cell.X * .48f) : 0;
         float bag = hasBag ? grid!.BagHeight * Math.Min(cell.X, cell.Y) + Math.Max(12, cell.Y) + 2 * Math.Max(4, cell.X * .48f) : 0;
         var layout = AnimalInterior(default, cell, hasBag, 0);
-        float content = layout.Heading + layout.Summary.Height + 4 * layout.Pad + main + bag;
+        float content = layout.Summary.Height + 3 * layout.Pad + main + bag;
         return Math.Max(minimum, content / (1 - AnimalTitleFraction(width, height)));
     }
 
@@ -128,7 +128,8 @@ public sealed partial class AvatarMod
             float mainHeight = hasMain ? columns.Heading + grid!.Height * cell.Y + columns.Pad : 0;
             float bagTop = columns.Grid.Y + mainHeight;
             float buttonHeight = columns.Heading;
-            float side = Math.Min(cell.X, cell.Y);
+            float available = columns.Grid.Height - mainHeight - buttonHeight - 2 * columns.Pad;
+            float side = FitBackpackCell(Math.Min(cell.X, cell.Y), grid!, columns.Grid.Width, available);
             if (side <= 0) return false;
             float bagWidth = grid!.BagWidth * side, bagHeight = grid.BagHeight * side;
             float embeddedWidth = Math.Min(columns.Grid.Width, Math.Max(bagWidth, 100 * bindings.TemplateScale));
@@ -185,11 +186,16 @@ public sealed partial class AvatarMod
     {
         if (controls.Find(c => c.Type == "Window" && c.Properties.ContainsKey(AnimalPanel)) is not {} window ||
             ReadDimensions(window.Properties[AnimalPanel], 2) is not {} sizing) return;
-        var cell = (Vector2)CellSize.Invoke(LayoutPlayer.GetValue(__instance), null)!;
+        var cell = new Vector2(CharacterInventoryCell(LayoutPlayer.GetValue(__instance)!));
         bool hasBag = sizing[0] > 0;
         var (lane, summary, heading, pad) = AnimalInterior(window.Bounds, cell, hasBag, sizing[1]);
+        float weightWidth = Math.Min(hasBag ? (summary.Width - pad) * .55f : summary.Width, 12 * cell.X);
+        var weight = new UiRect(hasBag ? summary.X + summary.Width - weightWidth : summary.X + (summary.Width - weightWidth) / 2,
+            hasBag ? summary.Y : summary.Y + heading + pad, weightWidth,
+            hasBag ? summary.Height : summary.Height - heading - pad);
+        float equipmentWidth = Math.Max(0, weight.X - summary.X - pad);
         controls.Add(new("NueAnimalSearchArea", "Widget",
-            new(lane.X, window.Bounds.Y + sizing[1] + pad, Math.Min(lane.Width, 13 * cell.X), heading),
+            new(summary.X, summary.Y, Math.Min(hasBag ? equipmentWidth : summary.Width, 13 * cell.X), heading),
             "", "", "", true, new Dictionary<string,string>(), default, Pickable: false));
         int main = controls.FindIndex(c => c.Name == "main");
         if (main >= 0 && grid.Width > 0 && grid.Height > 0)
@@ -202,9 +208,6 @@ public sealed partial class AvatarMod
             Move("MainSectionName", fitted with { Y = gridTop, Height = heading });
         }
 
-        float weightWidth = Math.Min(hasBag ? (summary.Width - pad) * .55f : summary.Width, 12 * cell.X);
-        var weight = new UiRect(hasBag ? summary.X + summary.Width - weightWidth : summary.X + (summary.Width - weightWidth) / 2,
-            summary.Y, weightWidth, Math.Min(summary.Height, 6.5f * heading));
         Move("NueAnimalWeightFrame", weight);
         Move("datapanel", new(weight.X + pad / 2, weight.Y + pad,
             Math.Max(0, weight.Width - pad), Math.Max(0, weight.Height - 1.5f * pad)));
@@ -215,15 +218,31 @@ public sealed partial class AvatarMod
         }
 
         var slot = InventoryCommands.SectionSize("backpack_attach");
-        float equipmentWidth = Math.Max(0, weight.X - summary.X - pad);
-        float buttonHeight = Math.Min(1.25f * heading, summary.Height / 4);
-        float headingHeight = Math.Min(heading, summary.Height / 4);
-        float slotWidth = slot.Width * cell.X, slotHeight = slot.Height * cell.Y;
+        float labelTop = summary.Y + heading + pad;
+        float slotScale = Math.Clamp(Math.Min(equipmentWidth / (slot.Width * cell.X),
+            (weight.Y + weight.Height - labelTop - heading) / (slot.Height * cell.Y)), 0, 1);
+        float slotWidth = slot.Width * cell.X * slotScale, slotHeight = slot.Height * cell.Y * slotScale;
         float centre = summary.X + equipmentWidth / 2;
-        Move("lbBackpack", new(summary.X, summary.Y, equipmentWidth, headingHeight));
-        Move("backpack_attach", new(centre - slotWidth / 2, summary.Y + headingHeight, slotWidth, slotHeight));
-        float buttonWidth = Math.Min(equipmentWidth, 6 * cell.X);
-        Move("OpenBagButton", new(centre - buttonWidth / 2, summary.Y + headingHeight + slotHeight + pad, buttonWidth, buttonHeight));
+        float slotTop = weight.Y + weight.Height - slotHeight;
+        int slotIndex = controls.FindIndex(c => c.Name == "backpack_attach");
+        if (slotIndex >= 0)
+        {
+            var bounds = new UiRect(centre - slotWidth / 2, slotTop, slotWidth, slotHeight);
+            controls[slotIndex] = WithCells(controls[slotIndex] with
+                { Bounds = bounds, Clip = bounds.Intersect(window.Bounds) }, slot.Width, slot.Height);
+        }
+        var toggle = controls.Find(c => c.Name == "OpenBagButton");
+        controls.RemoveAll(c => c.Name is "OpenBagButton" or "OpenBagButton.Client");
+        int labelIndex = controls.FindIndex(c => c.Name == "lbBackpack");
+        if (labelIndex >= 0)
+        {
+            var caption = controls[labelIndex];
+            var bounds = new UiRect(summary.X, slotTop - heading, equipmentWidth, heading);
+            controls[labelIndex] = toggle is { Pickable: true } && !string.IsNullOrEmpty(toggle.Action)
+                ? toggle with { Bounds = bounds, Clip = bounds.Intersect(window.Bounds), Skin = caption.Skin,
+                    Caption = caption.Caption, Properties = caption.Properties, Background = default, TextColour = caption.TextColour }
+                : caption with { Bounds = bounds, Clip = bounds.Intersect(window.Bounds) };
+        }
 
         void Move(string name, UiRect rect)
         {

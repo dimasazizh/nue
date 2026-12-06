@@ -445,7 +445,7 @@ public sealed partial class AvatarMod : IMod
             owner.ItemGrid is { BagWidth: > 0, BagHeight: > 0 };
     }
 
-    private static void FitPocketGrid(List<UiControl> controls, InventoryView grid)
+    private static void FitPocketGrid(List<UiControl> controls, InventoryView grid, object __instance)
     {
         if (controls.Find(c => c.Name == "NuePocketArea") is not {} anchor) return;
         int index = controls.FindIndex(c => c.Name == "main");
@@ -463,7 +463,7 @@ public sealed partial class AvatarMod : IMod
                 controls[headingIndex] = heading with { Bounds = heading.Bounds with { X = left } };
             }
         }
-        float side = Math.Min(slot.Bounds.Width / grid.Width,
+        float side = Math.Min(CharacterInventoryCell(LayoutPlayer.GetValue(__instance)!),
             Math.Min(pocket.Width / grid.Width, pocket.Height / grid.Height));
         string bag = anchor.Properties.GetValueOrDefault("NueBagScreen", "bag");
         var view = bag == "loot-bag" ? other : own;
@@ -508,8 +508,8 @@ public sealed partial class AvatarMod : IMod
         var slot = controls[i];
         string parent = id == "loot-bag" ? "loot" : "inventory";
         var view = id == "loot-bag" ? other : own;
-        if (screens.IsOpen(parent) && screens.Layout(parent).Find("NuePocketArea") != null &&
-            view.inventoryCell > 0 && controls.Find(c => c.Type == "Window") is {} window)
+        bool embedded = screens.IsOpen(parent) && screens.Layout(parent).Find("NuePocketArea") != null;
+        if (embedded && view.inventoryCell > 0 && controls.Find(c => c.Type == "Window") is {} window)
         {
             var frame = window.Bounds;
             // Use the pocket grid's cell size, which is also the size used by small bags.
@@ -535,20 +535,22 @@ public sealed partial class AvatarMod : IMod
         controls[i] = WithCells(slot, grid.BagWidth, grid.BagHeight);
         float titleHeight = screens.IsOpen(parent) && view.inventoryTitleHeight > 0
             ? view.inventoryTitleHeight : 38 * (float)AccessTools.PropertyGetter(Player, "UiScale").Invoke(player, null)!;
-        ResizeBackpackTitle(controls, titleHeight);
+        ResizeBackpackTitle(controls, titleHeight, embedded);
     }
 
     private static float FitBackpackCell(float preferred, InventoryView grid, float width, float height) =>
         Math.Min(preferred, Math.Min(width / grid.BagWidth, height / grid.BagHeight));
 
-    private static void ResizeBackpackTitle(List<UiControl> controls, float height)
+    private static void ResizeBackpackTitle(List<UiControl> controls, float height, bool plainTitle)
     {
         int index = controls.FindIndex(c => c.Skin == "Kenshi_GenericWindowHeaderSkin");
         if (index < 0 || height <= 0 || controls.Find(c => c.Type == "Window") is not {} window) return;
         var header = controls[index];
         var frame = window.Bounds;
         var bounds = frame with { Height = Math.Min(height, frame.Height) };
-        controls[index] = header with { Bounds = bounds, Clip = bounds };
+        controls[index] = plainTitle
+            ? header with { Bounds = bounds, Clip = bounds, Skin = "", Background = default }
+            : header with { Bounds = bounds, Clip = bounds };
         var body = new UiRect(frame.X, frame.Y + bounds.Height, frame.Width, Math.Max(0, frame.Height - bounds.Height));
         for (int i = 0; i < controls.Count; i++)
         {

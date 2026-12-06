@@ -108,10 +108,15 @@ public sealed partial class SearchMod : IMod
         float width = ClearWidth * scale, height = ClearHeight * scale;
         var bounds = new UiRect(frame.X + frame.Width - ClearInset - width,
             frame.Y + (frame.Height - height) / 2, width, height);
+        return StyleJobsCancel(button with { Bounds = bounds, Clip = bounds.Intersect(clip) });
+    }
+
+    private static UiControl StyleJobsCancel(UiControl button)
+    {
         var style = new Dictionary<string, string>(button.Properties)
             { ["TextAlign"] = "Center", ["TextColour"] = "0.949020 0.607843 0.501961" };
-        return button with { Skin = "Kenshi_Button1", Caption = "X", Bounds = bounds,
-            Clip = bounds.Intersect(clip), Properties = style, TextColour = new(.949020f, .607843f, .501961f, 1) };
+        return button with { Skin = "Kenshi_Button1", Caption = "X",
+            Properties = style, TextColour = new(.949020f, .607843f, .501961f, 1) };
     }
 
     internal static UiRect SearchTextBounds(UiRect frame, UiControl clear) =>
@@ -125,7 +130,7 @@ public sealed partial class SearchMod : IMod
         if (layout.Find("datapanel") is not {} panel ||
             layout.Find("Content")?.Children.FirstOrDefault(w => w.Children.Contains(panel)) is not {} moneyBox ||
             controls.Find(c => c.Name == StockView) is not {} view) return;
-        int backgroundIndex = controls.FindIndex(c => c.Name == moneyBox.Name && c.Skin == moneyBox.Skin);
+        int backgroundIndex = controls.FindIndex(c => c.Name == moneyBox.Name && (c.Skin == moneyBox.Skin || c.Skin.Length == 0));
         int labelIndex = controls.FindIndex(c => c.Name == "datapanel-label-0");
         int valueIndex = controls.FindIndex(c => c.Name == "datapanel-value-0");
         if (backgroundIndex < 0 || labelIndex < 0 || valueIndex < 0) return;
@@ -144,7 +149,7 @@ public sealed partial class SearchMod : IMod
 
         var money = new UiRect(stock.X, top, moneyWidth, height);
         var moneyClip = window.Intersect(money);
-        controls[backgroundIndex] = background with { Bounds = money, Clip = moneyClip };
+        controls[backgroundIndex] = background with { Bounds = money, Clip = moneyClip, Skin = "", Background = default };
         float inset = Math.Min(gap, moneyWidth * .05f);
         float innerWidth = moneyWidth - 2 * inset;
         MoveMoneyText(labelIndex, new(money.X + inset, top, innerWidth * .40f, height), "Left VCenter");
@@ -157,7 +162,7 @@ public sealed partial class SearchMod : IMod
         {
             var control = controls[index];
             var properties = new Dictionary<string,string>(control.Properties) { ["TextAlign"] = align };
-            controls[index] = control with { Bounds = bounds, Properties = properties, Clip = moneyClip };
+            controls[index] = control with { Bounds = bounds, Properties = properties, Clip = moneyClip, Skin = "", Background = default };
         }
     }
 

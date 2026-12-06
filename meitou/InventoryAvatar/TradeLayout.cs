@@ -239,16 +239,15 @@ public sealed partial class AvatarMod
         if (!vendor.Positions.TryGetValue("Root", out var native) || native.Width <= 0 || native.Height <= 0 ||
             layout.Find("Content") is null || layout.Find(StockScroll) is null) return false;
 
-        var cell = animal is null ? default : (Vector2)CellSize.Invoke(player, null)!;
+        var cell = animal is null ? default : new Vector2(CharacterInventoryCell(player));
         float inventoryWidth = animal is null ? playerWidth : AnimalPanelWidth(player, animal, cell, width, gap);
-        float inventoryHeight = animal is null ? playerHeight : AnimalPanelHeight(animal, cell, width, height, playerHeight);
         float vendorWidth = Math.Min(native.Width, Math.Max(Math.Min(native.Width, width * .25f), width - inventoryWidth - 3 * gap));
         float start = Math.Max(gap, TradeStart(width, inventoryWidth, gap, vendorWidth));
-        float top = Math.Max(0, (height - inventoryHeight) / 2);
+        float top = Math.Max(0, (height - playerHeight) / 2);
 
         if (animal is not null && id is ("inventory" or "bag"))
             return BindAnimalPanel(id, "inventory", "bag", bindings, bindings.Positions["Root"], screens,
-                animal, cell, width, height, playerWidth, new(start, top, inventoryWidth, inventoryHeight));
+                animal, cell, width, height, playerWidth, new(start, top, inventoryWidth, playerHeight));
 
         if (id == "inventory")
         {
@@ -350,7 +349,9 @@ public sealed partial class AvatarMod
         {
             var control = controls[i];
             if (control.Name == box.Name && control.Skin == box.Skin || control.Name == "datapanel")
-                controls[i] = control with { Bounds = area, Clip = area };
+                controls[i] = control with { Bounds = area, Clip = area, Skin = "", Background = default };
+            else if (control.Name is "datapanel-label-0" or "datapanel-value-0")
+                controls[i] = control with { Skin = "", Background = default };
         }
     }
 
