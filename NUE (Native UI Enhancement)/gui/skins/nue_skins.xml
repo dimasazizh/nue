@@ -793,6 +793,11 @@
       <State name="disabled_checked" offset="116 120 4 8"/>
     </BasisSkin>
   </Resource>
+  <Resource type="ResourceSkin" name="NUE_BuildCategoryBackdrop" size="246 172" texture="nue_floating_panel.png">
+    <BasisSkin type="SubSkin" offset="0 0 246 172" align="Stretch">
+      <State name="normal" offset="0 0 246 172"/>
+    </BasisSkin>
+  </Resource>
   <Resource type="ResourceSkin" name="NUE_BuildPreviewBackground" size="4 4" texture="nue_build_preview_background.png">
     <BasisSkin type="SubSkin" offset="0 0 4 4" align="Stretch">
       <State name="normal" offset="0 0 4 4"/>

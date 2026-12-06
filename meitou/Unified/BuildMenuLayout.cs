@@ -377,15 +377,16 @@ internal static class BuildMenuLayout
         var panel = original.Bounds;
         float scale = Scale(player);
         float pad = 5 * scale;
-        float tabHeight = 58 * scale;
         float viewportWidth = (int)screenWidth.GetValue(player)!;
         float bottom = (int)screenHeight.GetValue(player)! - pad;
         var searchControls = controls.Where(c => c.Name.StartsWith("build-search-", StringComparison.Ordinal)).ToArray();
         var searchPanel = searchControls.FirstOrDefault(c => c.Name == "build-search-panel");
         float searchHeight = searchPanel?.Bounds.Height ?? 0;
+        float searchLane = searchHeight > 0 ? searchHeight + pad : 0;
 
         controls.RemoveAll(c => c.Name.StartsWith("build-search-", StringComparison.Ordinal) || Inside(c.Bounds, panel));
         bool hasPlacement = controls.Exists(c => c.Name == "ButtonPanel");
+        float tabHeight = hasPlacement ? Math.Max(42 * scale, PlacementHeight(scale, pad) - searchLane) : 58 * scale;
         float rightEdge = viewportWidth - pad;
         float menuRight = hasPlacement ? rightEdge - 4 * PlacementButtonSize * scale - 6 * pad : rightEdge;
         float floorWidth = controls.Exists(c => c.Skin == "Kenshi_FloorPanelSkin") ? 48 * scale : 0;
@@ -394,13 +395,11 @@ internal static class BuildMenuLayout
         if (browserWidth <= 0) return;
         float categoryX = Math.Clamp((viewportWidth - fullWidth) / 2, pad, Math.Max(pad, menuRight - fullWidth));
         float browserX = categoryX + floorWidth;
-        var strip = new UiRect(browserX, bottom - tabHeight - searchHeight - (searchHeight > 0 ? pad : 0),
+        var strip = new UiRect(browserX, bottom - tabHeight - searchLane,
             browserWidth, tabHeight);
         ArrangePlacement(controls, viewportWidth, bottom, scale, state, categoryX + fullWidth + pad);
-        var categoryPanel = new UiRect(categoryX, strip.Y, fullWidth, tabHeight);
-        if (floorWidth > 0 && searchHeight > 0)
-            Panel(controls, "floor-background", new(categoryX, strip.Y, floorWidth, bottom - strip.Y));
-        Panel(controls, "categories", categoryPanel);
+        var categoryPanel = new UiRect(categoryX, strip.Y, fullWidth, bottom - strip.Y);
+        Panel(controls, "categories", categoryPanel, skin: "NUE_BuildCategoryBackdrop");
         if (floorWidth > 0)
             MoveFloor(controls, new(categoryPanel.X + pad, categoryPanel.Y + pad, floorWidth - 2 * pad,
                 bottom - categoryPanel.Y - 2 * pad));
@@ -577,7 +576,8 @@ internal static class BuildMenuLayout
         float pad = 5 * scale, side = PlacementButtonSize * scale;
         float groupWidth = 3 * side + 4 * pad;
         var exitBounds = new UiRect(width - pad - side, bottom - side, side, side);
-        var group = new UiRect(groupX, bottom - 2 * side - 3 * pad, groupWidth, 2 * side + 3 * pad);
+        float groupHeight = PlacementHeight(scale, pad);
+        var group = new UiRect(groupX, bottom - groupHeight, groupWidth, groupHeight);
         float commandWidth = Math.Min(width - pad - group.X, Math.Max(command?.Bounds.Width ?? 0, groupWidth));
         var commandsTarget = command is null ? default :
             new UiRect(group.X,
@@ -848,6 +848,7 @@ internal static class BuildMenuLayout
     }
 
     private static float Scale(object player) => Math.Clamp(uiScale.Invoke(player, null) is float value ? value : 1, .55f, 2);
+    private static float PlacementHeight(float scale, float pad) => 2 * PlacementButtonSize * scale + 3 * pad;
     private static int Pages(int count, int pageSize) => Math.Max(1, (count + pageSize - 1) / pageSize);
     private static UiControl Move(UiControl control, UiRect source, UiRect target)
     {
@@ -868,8 +869,8 @@ internal static class BuildMenuLayout
         return [];
     }
 
-    private static void Panel(List<UiControl> controls, string id, UiRect bounds, bool pickable = true) =>
-        controls.Add(new(Prefix + id, "Widget", bounds, "", "", PanelSkin, true, Plain, default, Pickable: pickable));
+    private static void Panel(List<UiControl> controls, string id, UiRect bounds, bool pickable = true, string skin = PanelSkin) =>
+        controls.Add(new(Prefix + id, "Widget", bounds, "", "", skin, true, Plain, default, Pickable: pickable));
 
     private static void Button(List<UiControl> controls, string id, UiRect bounds, string caption, bool selected = false, bool enabled = true)
     {

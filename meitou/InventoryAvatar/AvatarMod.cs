@@ -708,8 +708,11 @@ public sealed partial class AvatarMod : IMod
             backdrop, backdrop.Count == 0 ? new Vector4(0,0,0,1) : default, Pickable:false, Clip:image));
         if (active.publishedSubject == owner.Id && Painter.GetValue(player) is UiPainter painter &&
             ReferenceEquals(active.publishedPainter,painter) && painter.HasTexture(TextureName))
+        {
             controls.Add(new("NueAvatar","ImageBox",image,"","","",true,
                 new Dictionary<string,string>{{"ImageTexture",TextureName},{"ImageFlipV","true"}},default,Pickable:true,Clip:root));
+            AddAvatarRotationButtons(controls, image);
+        }
         ArrangeEquipment(controls,root,owner,player);
         ArrangeAccessoryItems(controls, owner);
         AddAvatarReadouts(controls, player, owner);
@@ -739,6 +742,28 @@ public sealed partial class AvatarMod : IMod
         Menu("NuePoseMenu","nue-avatar:",Labels,active.choice,active.expanded);
         Menu("NueBackdropMenu","nue-background:",Backgrounds,active.background,active.backgroundsOpen);
         DrawPrimaryStack(controls, player);
+    }
+
+    private static void AddAvatarRotationButtons(List<UiControl> controls, UiRect viewport)
+    {
+        float size = Math.Min(viewport.Width * .10f, viewport.Height * .09f);
+        if (size <= 0) return;
+        float inset = size * .20f;
+        float bottom = viewport.Y + viewport.Height - inset - size;
+        Add("left", "‹", "Rotate avatar left", viewport.X + inset);
+        Add("right", "›", "Rotate avatar right", viewport.X + viewport.Width - inset - size);
+
+        void Add(string direction, string caption, string tooltip, float x)
+        {
+            var bounds = new UiRect(x, bottom, size, size);
+            controls.Add(new("NueAvatarRotate-" + direction, "Button", bounds, caption, "nue-rotate:" + direction,
+                "Kenshi_Button1Skin", true, new Dictionary<string, string>
+                {
+                    ["TextAlign"] = "Center VCenter",
+                    ["tooltip_type"] = "0",
+                    ["tooltip_text"] = InventoryText(tooltip)
+                }, default, Pickable: true, Clip: viewport));
+        }
     }
 
     private static readonly MethodInfo Raise=AccessTools.Method(typeof(MyGuiScreenHost),"Raise");
@@ -788,6 +813,12 @@ public sealed partial class AvatarMod : IMod
     private static void Click(MyGuiEvent e)
     {
         active = e.Screen == "loot" ? other : own;
+        if (e.Screen is ("inventory" or "loot") && e.Action is ("nue-rotate:left" or "nue-rotate:right"))
+        {
+            float step = MathF.PI / 12;
+            active.yaw = MathF.IEEERemainder(active.yaw + (e.Action == "nue-rotate:left" ? -step : step), MathF.Tau);
+            return;
+        }
         if (e.Screen is ("inventory" or "loot") && e.Action == "nue-toggle-accessories")
         {
             active.showAccessories = !active.showAccessories;
@@ -922,27 +953,35 @@ public sealed partial class AvatarMod : IMod
     private static IReadOnlyList<CharacterPose> IdlePoses(object host, object? bar, string? preferred, float seconds)
     {
         const string headTurn = "idle_turnhead";
-        const float hold = 6, blend = .5f;
+        const float hold = 7.5f, blend = .8f;
         var stances = active.idleStances;
         string fallback = string.IsNullOrWhiteSpace(preferred) || preferred.Contains("timid", StringComparison.OrdinalIgnoreCase)
             ? "idle_stand_relax" : preferred;
         float time = seconds % hold;
-        int start = Array.IndexOf(stances, fallback);
-        int index = stances.Length == 0 ? 0 : ((int)(seconds / hold) + Math.Max(0, start)) % stances.Length;
-        string current = stances.Length == 0 ? fallback : stances[index];
-        float mix = stances.Length > 1 ? Math.Clamp((time - (hold - blend)) / blend, 0, 1) : 0;
-        mix = mix * mix * (3 - 2 * mix);
-
         float turnTime = time - 2.6f;
         float turnLength = active.idleHeadTurn ? ClipLength(host, headTurn) : 0;
         float gesture = turnLength > 0 && turnTime > 0 && turnTime < turnLength
             ? .65f * MathF.Sin(MathF.PI * turnTime / turnLength) : 0;
-        var layers = new List<CharacterPose>(4)
+        var layers = new List<CharacterPose>(4);
+        if (stances.Length == 0)
         {
-            new(current, (float)ClipTime.Invoke(bar, [current, time])!, (1 - mix) * (1 - gesture))
-        };
-        if (mix > 0)
-            layers.Add(new(stances[(index + 1) % stances.Length], 0, mix * (1 - gesture)));
+            layers.Add(new(fallback, (float)ClipTime.Invoke(bar, [fallback, seconds])!, 1 - gesture));
+        }
+        else
+        {
+            // Keep stance samples fixed and the blend order stable across the cycle boundary.
+            float cycle = Math.Max(0, seconds - blend / 2);
+            int start = Math.Max(0, Array.IndexOf(stances, fallback));
+            int current = ((int)(cycle / hold) + start) % stances.Length;
+            int next = (current + 1) % stances.Length;
+            float mix = stances.Length > 1 ? Math.Clamp((cycle % hold - (hold - blend)) / blend, 0, 1) : 0;
+            mix = mix * mix * (3 - 2 * mix);
+            for (int i = 0; i < stances.Length; i++)
+            {
+                float weight = i == current ? 1 - mix : i == next ? mix : 0;
+                if (weight > 0) layers.Add(new(stances[i], 0, weight * (1 - gesture)));
+            }
+        }
         if (gesture > 0)
             layers.Add(new(headTurn, turnTime, gesture));
         return active.idleBreathing ? WithAvatarBreathing(host, layers, seconds) : layers;

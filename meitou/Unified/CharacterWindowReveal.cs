@@ -50,14 +50,18 @@ internal static class CharacterWindowReveal
             if (!opened.TryGetValue(frame.Id, out var timing))
                 opened[frame.Id] = timing = new(now);
 
-            if (frame.Controls.FirstOrDefault(c => c.Name == "NueAvatar") is {} avatar)
+            var avatar = frame.Controls.FirstOrDefault(c => c.Name == "NueAvatar");
+            var avatarBackdrop = frame.Controls.FirstOrDefault(c => c.Name == "NueBackdrop");
+            if (avatar is not null)
             {
                 timing.AvatarStarted ??= now;
                 float avatarTime = (float)Stopwatch.GetElapsedTime(timing.AvatarStarted.Value, now).TotalSeconds;
                 const float mosaicDuration = .54f;
                 if (avatarTime < mosaicDuration)
-                    RevealAvatar(controls, avatar, avatarTime / mosaicDuration);
+                    RevealAvatar(controls, avatar, avatarBackdrop, avatarTime / mosaicDuration);
             }
+            else if (avatarBackdrop is not null && timing.AvatarStarted is null)
+                controls.RemoveAll(c => Key(c) == Key(avatarBackdrop));
 
             float elapsed = (float)Stopwatch.GetElapsedTime(timing.Opened, now).TotalSeconds;
             if (elapsed >= .43f || frame.Controls.FirstOrDefault(c => c.Type == "Window") is not {} root) continue;
@@ -69,7 +73,7 @@ internal static class CharacterWindowReveal
             for (int i = 0; i < controls.Count; i++)
             {
                 var control = controls[i];
-                if (control.Name == "NueAvatar" || !keys.Contains(Key(control))) continue;
+                if (control.Name is "NueAvatar" or "NueBackdrop" || !keys.Contains(Key(control))) continue;
                 bool backdrop = control.Type == "Window" ||
                     control.Skin.EndsWith("WindowSkin", StringComparison.Ordinal) ||
                     control.Skin.EndsWith("WindowHeaderSkin", StringComparison.Ordinal);
@@ -92,7 +96,7 @@ internal static class CharacterWindowReveal
     private static (string Name, string Type, UiRect Bounds) Key(UiControl control) =>
         (control.Name, control.Type, control.Bounds);
 
-    private static void RevealAvatar(List<UiControl> controls, UiControl avatar, float progress)
+    private static void RevealAvatar(List<UiControl> controls, UiControl avatar, UiControl? backdrop, float progress)
     {
         int index = controls.FindIndex(c => c.Name == avatar.Name && c.Bounds == avatar.Bounds && c.Type == avatar.Type);
         if (index < 0) return;
@@ -106,7 +110,7 @@ internal static class CharacterWindowReveal
         int rows = (int)MathF.Ceiling(area.Height / side);
         // Keep the hit target while the visible texture is drawn in clipped runs.
         controls[index++] = avatar with { Type = "Widget", Properties = new Dictionary<string, string>() };
-        var revealed = new List<UiControl>();
+        var runs = new List<(int Row, int Column, UiRect Clip)>();
         for (int y = 0; y < rows; y++)
         {
             int first = -1;
@@ -120,11 +124,35 @@ internal static class CharacterWindowReveal
                 if (first < 0) continue;
                 var run = new UiRect(area.X + first * side, area.Y + y * side, (x - first) * side, side).Intersect(clip);
                 if (run.Width > 0 && run.Height > 0)
-                    revealed.Add(avatar with { Name = $"NueAvatarMosaic-{y}-{first}", Clip = run, Pickable = false });
+                    runs.Add((y, first, run));
                 first = -1;
             }
         }
-        controls.InsertRange(index, revealed);
+        controls.InsertRange(index, Tiles(avatar));
+        if (backdrop is not null)
+        {
+            int backdropIndex = controls.FindIndex(c => Key(c) == Key(backdrop));
+            if (backdropIndex >= 0)
+            {
+                var original = controls[backdropIndex];
+                controls.RemoveAt(backdropIndex);
+                controls.InsertRange(backdropIndex, Tiles(original));
+            }
+        }
+
+        IEnumerable<UiControl> Tiles(UiControl layer)
+        {
+            var layerClip = layer.Clip ?? layer.Bounds;
+            foreach (var (row, column, run) in runs)
+            {
+                var tile = run.Intersect(layerClip);
+                if (tile.Width > 0 && tile.Height > 0)
+                    yield return layer with
+                    {
+                        Name = $"{layer.Name}Mosaic-{row}-{column}", Clip = tile, Pickable = false
+                    };
+            }
+        }
     }
 
     private static float MosaicTime(int x, int y, int rows)

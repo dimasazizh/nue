@@ -81,7 +81,11 @@ public sealed partial class AvatarMod
         var direction = forward * MathF.Cos(tilt) + Vector3.UnitY * MathF.Sin(tilt);
         bool idle = active.choice == 0;
         if (idle)
-            centre.Y -= (hi.Y - lo.Y) * .045f;
+        {
+            // Raise the camera's aim along the screen's vertical axis so the avatar sits lower.
+            var cameraUp = Vector3.Cross(direction, right);
+            centre += cameraUp * ((hi.Y - lo.Y) * .065f);
+        }
         // Fit with the actual camera angle. Keep clearance even at the closest zoom.
         float distance = Math.Max(FitDistance(direction, idle ? .99f : .96f),
             FitDistance(direction, idle ? .96f : .87f) * active.zoom);
