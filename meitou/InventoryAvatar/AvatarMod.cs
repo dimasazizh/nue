@@ -101,8 +101,11 @@ public sealed partial class AvatarMod : IMod
 
     public void Initialize(ModContext context) => Install(context, true, true);
 
-    internal void Install(ModContext context, bool preview, bool extraSlots)
+    internal void Install(ModContext context, bool preview, bool extraSlots, bool tallEyes = false)
     {
+        tallEyeSlot = tallEyes;
+        int eyes = Array.FindIndex(Accessories, slot => slot.Section == "eyes_eyes");
+        Accessories[eyes].Rows = tallEyes ? 2 : 1;
         extraInventorySlots = extraSlots;
         folder = context.Folder;
         inspection = MyGuiReader.ReadLayout(Path.Combine(folder, "InventoryInspection.layout"));
@@ -172,6 +175,7 @@ public sealed partial class AvatarMod : IMod
         After(typeof(MyGuiScreenHost), "Wheel", nameof(Zoom));
     }
 
+    private static bool tallEyeSlot;
     private static readonly (string Section, string Label, int Fcs, int Columns, int Rows,
         int Limit, bool Secondary, int X, int Y)[] Accessories =
     [
@@ -211,13 +215,15 @@ public sealed partial class AvatarMod : IMod
             controls.RemoveAll(c => Accessories.Any(slot => slot.Section == c.Name));
             return;
         }
+        bool showHat = strip.Properties.GetValueOrDefault("NueShowExtraHat") != "false";
+        if (!showHat) controls.RemoveAll(c => c.Name == "eyes_hats");
         if (controls.Find(c => c.Name == "main") is not {} inventory ||
             controls.Find(c => c.Name == "NueTile-boots") is not {} boots) return;
         float side = Math.Min(boots.Bounds.Width, boots.Bounds.Height);
         if (side <= 0) return;
         float left = boots.Bounds.X + (boots.Bounds.Width - side) / 2;
         clip = clip with { X = left, Width = side };
-        float thinHeight = side / 3;
+        int wideRows = tallEyeSlot && showHat ? 4 : 3;
         float available = Math.Min(clip.Y + clip.Height, inventory.Bounds.Y + inventory.Bounds.Height) - inventory.Bounds.Y;
         float labelHeight = Math.Min(side * .16f, Math.Max(0, available - side) / 6);
         var bootsLabel = controls.Find(c => c.Name == "lbBoots");
@@ -225,9 +231,14 @@ public sealed partial class AvatarMod : IMod
         float captionOffset = bootsLabel is null ? labelHeight : boots.Bounds.Y - bootsLabel.Bounds.Y;
         float gap = side * .04f;
         float pairedWidth = (side - gap) / 2;
-        float pairedHeight = Math.Min(pairedWidth, available - side - 3 * labelHeight);
+        int rows = showHat ? 4 : 3;
+        float thinHeight = tallEyeSlot
+            ? Math.Min(side / 3, Math.Max(0, available - (rows - 1) * labelHeight) / (wideRows + 1.5f))
+            : side / 3;
+        float wideHeight = wideRows * thinHeight;
+        float pairedHeight = Math.Min(pairedWidth, available - wideHeight - (rows - 1) * labelHeight);
         if (pairedHeight <= 0) return;
-        float rowGap = Math.Max(0, (available - side - pairedHeight - 3 * labelHeight) / 3);
+        float rowGap = Math.Max(0, (available - wideHeight - pairedHeight - (rows - 1) * labelHeight) / (rows - 1));
         float y = inventory.Bounds.Y - labelHeight;
         foreach (var slot in Accessories.OrderBy(slot => slot.Section switch
             { "eyes_hats" => 0, "eyes_eyes" => 1, "gloves" => 2, "neck" => 3, _ => 4 }))
@@ -235,9 +246,9 @@ public sealed partial class AvatarMod : IMod
             int index = controls.FindIndex(c => c.Name == slot.Section);
             if (index < 0) continue;
             var tile = controls[index];
-            bool paired = slot.Rows == 2;
+            bool paired = slot.Section is "gloves" or "neck";
             float x = slot.Section == "neck" ? left + pairedWidth + gap : left;
-            var bounds = new UiRect(x, y + labelHeight, paired ? pairedWidth : side, paired ? pairedHeight : thinHeight);
+            var bounds = new UiRect(x, y + labelHeight, paired ? pairedWidth : side, paired ? pairedHeight : thinHeight * slot.Rows);
             var properties = new Dictionary<string, string>(tile.Properties)
             {
                 ["TileSize"] = FormattableString.Invariant($"{bounds.Width / slot.Columns} {bounds.Height / slot.Rows}")
@@ -404,7 +415,9 @@ public sealed partial class AvatarMod : IMod
         b.Properties["NueAccessoriesArea"] = new Dictionary<string, string>
         {
             ["NueCanShowAccessories"] = canShowAccessories ? "true" : "false",
-            ["NueShowAccessories"] = showAccessories ? "true" : "false"
+            ["NueShowAccessories"] = showAccessories ? "true" : "false",
+            ["NueShowExtraHat"] = !tallEyeSlot || subject.ItemGrid?.Items.Any(item => item.Section == "eyes_hats") == true
+                ? "true" : "false"
         };
         if (showAccessories)
         {

@@ -125,10 +125,10 @@
       <Widget type="Widget" skin="NUE_Equipment_limb" position_real="0.61371 0.602 0.04931 0.14" name="right_arm_replace" />
       <Widget type="Widget" skin="NUE_Equipment_limb" position_real="0.56211 0.784 0.04931 0.185" name="left_leg_replace" />
       <Widget type="Widget" skin="NUE_Equipment_limb" position_real="0.61371 0.784 0.04931 0.185" name="right_leg_replace" />
-      <Widget type="EditBox" skin="NUE_SearchEditBox" position_real="0.358 0.013 0.258 0.045" name="NueSearch.inventory">
+      <Widget type="EditBox" skin="NUE_SearchEditBox" position_real="0.358 0.013 0.258 0.039" name="NueSearch.inventory">
         <Property key="TextPadding" value="8 2" />
       </Widget>
-      <Widget type="Button" skin="Kenshi_Button1" position_real="0.622 0.013 0.0365 0.045" name="NueClear">
+      <Widget type="Button" skin="Kenshi_Button1" position_real="0.622 0.013 0.0365 0.039" name="NueClear">
         <Property key="Caption" value="X" />
         <Property key="TextColour" value="0.949020 0.607843 0.501961" />
       </Widget>
