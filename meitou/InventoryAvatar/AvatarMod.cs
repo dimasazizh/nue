@@ -25,7 +25,7 @@ public sealed partial class AvatarMod : IMod
     private const string Texture = "nue:inventory-avatar";
     private static readonly string[] Labels = ["Idle", "Attack stance", "Sitting on mat", "Sleeping / lying"];
     private static readonly string[] StandingIdles =
-        ["idle_stand_normal", "idle_stand_relax", "idle_stand_confident", "idle_stand_guard", "idle_stand_stiff"];
+        ["idle_stand_normal", "idle_stand_relax", "idle_stand_confident", "idle_stand_guard"];
     private sealed class PreviewState
     {
         public readonly Stopwatch Clock = Stopwatch.StartNew();
@@ -953,9 +953,11 @@ public sealed partial class AvatarMod : IMod
 
     private static IReadOnlyList<CharacterPose> IdlePoses(object host, object? bar, string? preferred, float seconds)
     {
-        const float hold = 7.5f, blend = 1.15f;
+        const float hold = 17.5f, blend = 1.15f;
         var stances = active.idleStances;
-        string fallback = string.IsNullOrWhiteSpace(preferred) || preferred.Contains("timid", StringComparison.OrdinalIgnoreCase)
+        string fallback = string.IsNullOrWhiteSpace(preferred) ||
+            preferred.Contains("timid", StringComparison.OrdinalIgnoreCase) ||
+            preferred.Contains("stiff", StringComparison.OrdinalIgnoreCase)
             ? "idle_stand_relax" : preferred;
         var layers = new List<CharacterPose>(3);
         if (stances.Length == 0)
@@ -981,7 +983,7 @@ public sealed partial class AvatarMod : IMod
         if (active.idleBreathing && (Lengths.GetValue(host) as AnimationLengths)?.Of(breath) is float duration && duration > 0)
         {
             // Ease through the ends of the breathing clip without jumping from the last sample to the first.
-            float phase = (seconds * .19f) % 1;
+            float phase = (seconds * .12f) % 1;
             float sample = (.5f - .5f * MathF.Cos(phase * MathF.Tau)) * duration;
             layers.Add(new(breath, Math.Min(sample, MathF.BitDecrement(duration)), .22f));
         }
