@@ -7,6 +7,10 @@ on:
         description: Mod version for this ZIP (blank uses meitou/Unified/meitou.json)
         required: false
         type: string
+      meitou_version:
+        description: MeitouClient release or nightly tag (blank uses 0.26.0)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -16,9 +20,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     env:
-      # Compile against the oldest supported client so newer APIs cannot become required accidentally.
-      MEITOU_VERSION: '0.25.0'
-      MEITOU_SHA256: 'b6654cb7f68802f49519942f003c26f51cbd66a813dd3af39e76ee4fcfdccadd'
+      MEITOU_MINIMUM: '0.26.0'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,19 +28,41 @@ jobs:
 
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '11.0.100'
+          dotnet-version: '11.0.x'
 
       - name: Fetch Meitou build references
         id: meitou
         shell: pwsh
+        env:
+          REQUESTED_MEITOU: ${{ inputs.meitou_version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $asset = "Meitou-${env:MEITOU_VERSION}-win-x64.zip"
+          $clientVersion = ([string]$env:REQUESTED_MEITOU).Trim()
+          if ($clientVersion.Length -eq 0) { $clientVersion = $env:MEITOU_MINIMUM }
+          if ($clientVersion -cnotmatch '^v?(?<core>(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))(?<nightly>-nightly\.[0-9]{8}(\.[0-9]+)?)?$') {
+            throw 'Enter a Meitou release such as 0.26.0 or a nightly such as v0.26.3-nightly.20261205.2.'
+          }
+          $core = $Matches.core
+          $clientVersion = $core + $Matches.nightly
+          if ([version]$core -lt [version]$env:MEITOU_MINIMUM) {
+            throw "MeitouClient must be $env:MEITOU_MINIMUM or newer."
+          }
+          $asset = "Meitou-$clientVersion-win-x64.zip"
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }
+          $release = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/VlcekM/MeitouClient/releases/tags/v$clientVersion"
+          $releaseAssets = @($release.assets | Where-Object name -CEQ $asset)
+          if ($releaseAssets.Count -ne 1) { throw "Expected exactly one $asset on release v$clientVersion." }
+          $published = $releaseAssets[0]
+          if ($published.digest -notmatch '^sha256:(?<hash>[a-f0-9]{64})$') {
+            throw "GitHub did not publish a SHA-256 digest for $asset."
+          }
+          $expectedHash = $Matches.hash
           $archive = Join-Path $env:RUNNER_TEMP $asset
-          $url = "https://github.com/VlcekM/MeitouClient/releases/download/v$env:MEITOU_VERSION/$asset"
+          $url = "https://github.com/VlcekM/MeitouClient/releases/download/v$clientVersion/$asset"
           curl.exe --fail --location --silent --show-error --retry 3 --output $archive $url
           if ($LASTEXITCODE -ne 0) { throw "Could not download $asset." }
-          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $env:MEITOU_SHA256) {
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expectedHash) {
             throw "SHA-256 mismatch for $asset."
           }
           $expanded = Join-Path $env:RUNNER_TEMP 'meitou-references'
@@ -50,19 +74,21 @@ jobs:
             if (!(Test-Path -LiteralPath (Join-Path $references $dll) -PathType Leaf)) { throw "Missing $dll." }
           }
           "directory=$references" >> $env:GITHUB_OUTPUT
+          "version=$clientVersion" >> $env:GITHUB_OUTPUT
 
       - name: Build and verify the mod ZIP
         id: package
         shell: pwsh
         env:
           MEITOU_DIR: ${{ steps.meitou.outputs.directory }}
+          MEITOU_VERSION: ${{ steps.meitou.outputs.version }}
           REQUESTED_VERSION: ${{ inputs.version }}
         run: |
           $ErrorActionPreference = 'Stop'
           $manifestPath = 'meitou/Unified/meitou.json'
           $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-          if ($manifest.gameVersion -ne ">=${env:MEITOU_VERSION}") {
-            throw "Set the manifest's minimum gameVersion to the version used for the build references."
+          if ($manifest.gameVersion -ne ">=${env:MEITOU_MINIMUM}") {
+            throw "The manifest minimum gameVersion must match the workflow's supported baseline."
           }
           $version = ([string]$env:REQUESTED_VERSION).Trim()
           if ($version.Length -eq 0) { $version = $manifest.version }

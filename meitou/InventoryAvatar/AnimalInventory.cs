@@ -13,18 +13,20 @@ public sealed partial class AvatarMod
     private const string AnimalPanel = "NueAnimalPanel";
     private const string EmbeddedBag = "NueEmbeddedAnimalBag";
 
-    private readonly record struct AnimalColumns(UiRect Grid, UiRect Details, float Heading, float Pad);
+    private readonly record struct AnimalRegions(UiRect Grid, UiRect Summary, float Heading, float Pad);
 
-    private static AnimalColumns AnimalInterior(UiRect panel, Vector2 cell, bool hasBag, float title)
+    private static AnimalRegions AnimalInterior(UiRect panel, Vector2 cell, bool hasBag, float title)
     {
         float pad = Math.Max(4, cell.X * .48f), heading = Math.Max(12, cell.Y);
         // Reserve one input row immediately below the fixed-size window chrome.
         float top = panel.Y + title + heading + 2 * pad;
         float width = Math.Max(1, panel.Width - 2 * pad);
         float height = Math.Max(1, panel.Y + panel.Height - pad - top);
-        float side = hasBag ? Math.Min(width * .42f, 10 * cell.X) : 0;
-        return new(new(panel.X + pad, top, Math.Max(1, width - (hasBag ? side + pad : 0)), height),
-            new(panel.X + panel.Width - pad - side, top, side, height), heading, pad);
+        var slot = InventoryCommands.SectionSize("backpack_attach");
+        float summaryHeight = Math.Max(6.5f * heading, hasBag ? slot.Height * cell.Y + 2.25f * heading + pad : 0);
+        var summary = new UiRect(panel.X + pad, top, width, summaryHeight);
+        return new(new(summary.X, top + summaryHeight + pad, width, Math.Max(0, height - summaryHeight - pad)),
+            summary, heading, pad);
     }
 
     private static bool DockAnimalTrade(string id, UiBindings bindings, UiRect root, object player,
@@ -50,47 +52,85 @@ public sealed partial class AvatarMod
     {
         string panelId = trading ? "loot" : "inventory";
         string bagId = trading ? "loot-bag" : "bag";
-        var grid = animal.ItemGrid;
         var cell = (Vector2)CellSize.Invoke(player, null)!;
+        float animalWidth = AnimalPanelWidth(player, animal, cell, width, gap);
+        float animalHeight = AnimalPanelHeight(animal, cell, width, height, panelHeight);
+        float partnerWidth = Math.Min(half, Math.Max(1, width - animalWidth - 3 * gap));
+        float top = Math.Max(0, (height - animalHeight) / 2);
+        float start = Math.Max(gap, trading ? TradeStart(width, partnerWidth, gap, animalWidth) : (width - animalWidth) / 2);
+        var origin = trading ? new Vector2(start + partnerWidth + gap, top)
+            : new Vector2(start, top) + screens.GetOffset(panelId);
+        if (trading && id == "inventory")
+        {
+            bindings.Positions["Root"] = root with { Width = partnerWidth, Height = panelHeight };
+            bindings.WindowPosition = new Vector2(start, top) - screens.GetOffset(id);
+            return true;
+        }
+        return BindAnimalPanel(id, panelId, bagId, bindings, root, screens, animal, cell, width, height, half,
+            new(origin.X, origin.Y, animalWidth, animalHeight));
+    }
+
+    private static float AnimalPanelWidth(object player, CharacterSnapshot animal, Vector2 cell,
+        int width, float gap)
+    {
+        var grid = animal.ItemGrid;
+        int mainColumns = grid is { Width: > 0, Height: > 0 } && !animal.ClosedSlots.Contains("main") ? grid.Width : 0;
+        int bagColumns = grid is { BagWidth: > 0, BagHeight: > 0 } ? grid.BagWidth : 0;
+        float nativeWidth = NativeInventoryLayout(player, animal: true).Roots[0].Position.Width * width;
+        var slot = InventoryCommands.SectionSize("backpack_attach");
+        float summaryColumns = bagColumns > 0 ? Math.Max(slot.Width, 6) / .45f + 1 : 10;
+        float contentWidth = Math.Max(Math.Max(mainColumns, bagColumns), summaryColumns) * cell.X + 3 * gap;
+        return Math.Max(nativeWidth, contentWidth);
+    }
+
+    private static float AnimalTitleFraction(int width, int height)
+    {
+        var root = inspection.Roots[0];
+        var character = root.Position.RelativeTo(new(0, 0, width, height), root.RealPosition);
+        return 38 * height / (character.Height * 1080);
+    }
+
+    private static float AnimalPanelHeight(CharacterSnapshot animal, Vector2 cell, int width, int height, float minimum)
+    {
+        var grid = animal.ItemGrid;
+        bool hasBag = grid is { BagWidth: > 0, BagHeight: > 0 };
+        float main = grid is { Width: > 0, Height: > 0 } && !animal.ClosedSlots.Contains("main")
+            ? Math.Max(12, cell.Y) + grid.Height * cell.Y + Math.Max(4, cell.X * .48f) : 0;
+        float bag = hasBag ? grid!.BagHeight * Math.Min(cell.X, cell.Y) + Math.Max(12, cell.Y) + 2 * Math.Max(4, cell.X * .48f) : 0;
+        var layout = AnimalInterior(default, cell, hasBag, 0);
+        float content = layout.Heading + layout.Summary.Height + 4 * layout.Pad + main + bag;
+        return Math.Max(minimum, content / (1 - AnimalTitleFraction(width, height)));
+    }
+
+    private static bool BindAnimalPanel(string id, string panelId, string bagId, UiBindings bindings, UiRect root,
+        MyGuiScreenHost screens, CharacterSnapshot animal, Vector2 cell, int width, int height, float fittedCharacterWidth,
+        UiRect animalPanel)
+    {
+        var grid = animal.ItemGrid;
         bool hasMain = grid is { Width: > 0, Height: > 0 } && !animal.ClosedSlots.Contains("main");
         bool hasBag = grid is { BagWidth: > 0, BagHeight: > 0 };
         bool bagOpen = hasBag && screens.IsOpen(bagId);
-        float nativeWidth = NativeInventoryLayout(player, animal: true).Roots[0].Position.Width * width;
-        float gridWidth = Math.Max(hasMain ? grid!.Width : 0, hasBag ? grid!.BagWidth : 0) * cell.X;
-        float animalWidth = Math.Min(half, Math.Max(nativeWidth, gridWidth + (hasBag ? 10 * cell.X : 0) + 3 * gap));
-        float top = (height - panelHeight) / 2;
-        float start = trading ? TradeStart(width, half, gap, animalWidth) : (width - animalWidth) / 2;
-        var origin = trading ? new Vector2(start + half + gap, top)
-            : new Vector2(start, top) + screens.GetOffset(panelId);
-        var animalPanel = new UiRect(origin.X, origin.Y, animalWidth, panelHeight);
         var character = inspection.Roots[0].Position.RelativeTo(new(0, 0, width, height), inspection.Roots[0].RealPosition);
         float interfaceScale = bindings.TemplateScale * 1080 / height;
-        float title = 38 * bindings.TemplateScale * panelHeight / (character.Height * interfaceScale);
+        float title = AnimalTitleFraction(width, height) * animalPanel.Height;
 
-        if (trading && id == "inventory")
+        if (id == panelId)
         {
-            bindings.Positions["Root"] = root with { Width = half, Height = panelHeight };
-            bindings.WindowPosition = new Vector2(start, top) - screens.GetOffset(id);
-        }
-        else if (id == panelId)
-        {
-            bindings.Positions["Root"] = root with { Width = animalWidth, Height = panelHeight };
-            bindings.WindowPosition = origin - screens.GetOffset(id);
+            bindings.Positions["Root"] = root with { Width = animalPanel.Width, Height = animalPanel.Height };
+            bindings.WindowPosition = new Vector2(animalPanel.X, animalPanel.Y) - screens.GetOffset(id);
             Mark(bindings, AnimalPanel, $"{(bagOpen ? 2 : hasBag ? 1 : 0)} {title.ToString(CultureInfo.InvariantCulture)}");
             MatchAnimalChrome(bindings, screens.Layout(id).Roots[0], root, animalPanel,
-                character.Width * interfaceScale, half, title);
+                character.Width * interfaceScale, fittedCharacterWidth, title);
         }
         else if (id == bagId && bagOpen)
         {
             var columns = AnimalInterior(animalPanel, cell, hasBag, title);
-            float mainHeight = hasMain ? columns.Grid.Height * .39f : 0;
+            float mainHeight = hasMain ? columns.Heading + grid!.Height * cell.Y + columns.Pad : 0;
             float bagTop = columns.Grid.Y + mainHeight;
-            float buttonHeight = 24 * bindings.TemplateScale;
-            float available = columns.Grid.Height - mainHeight - buttonHeight - 2 * columns.Pad;
-            float nativeHeight = grid!.BagHeight * cell.Y;
-            float scale = Math.Min(1, Math.Min(columns.Grid.Width / (grid.BagWidth * cell.X), available / nativeHeight));
-            if (scale <= 0) return false;
-            float bagWidth = grid.BagWidth * cell.X * scale, bagHeight = nativeHeight * scale;
+            float buttonHeight = columns.Heading;
+            float side = Math.Min(cell.X, cell.Y);
+            if (side <= 0) return false;
+            float bagWidth = grid!.BagWidth * side, bagHeight = grid.BagHeight * side;
             float embeddedWidth = Math.Min(columns.Grid.Width, Math.Max(bagWidth, 100 * bindings.TemplateScale));
             bindings.Positions["Root"] = root with { Width = embeddedWidth, Height = bagHeight + buttonHeight + 2 * columns.Pad };
             bindings.WindowPosition = new Vector2(columns.Grid.X + (columns.Grid.Width - embeddedWidth) / 2, bagTop) - screens.GetOffset(id);
@@ -146,30 +186,25 @@ public sealed partial class AvatarMod
         if (controls.Find(c => c.Type == "Window" && c.Properties.ContainsKey(AnimalPanel)) is not {} window ||
             ReadDimensions(window.Properties[AnimalPanel], 2) is not {} sizing) return;
         var cell = (Vector2)CellSize.Invoke(LayoutPlayer.GetValue(__instance), null)!;
-        bool hasBag = sizing[0] > 0, bagOpen = sizing[0] == 2;
-        var (lane, details, heading, pad) = AnimalInterior(window.Bounds, cell, hasBag, sizing[1]);
+        bool hasBag = sizing[0] > 0;
+        var (lane, summary, heading, pad) = AnimalInterior(window.Bounds, cell, hasBag, sizing[1]);
         controls.Add(new("NueAnimalSearchArea", "Widget",
             new(lane.X, window.Bounds.Y + sizing[1] + pad, Math.Min(lane.Width, 13 * cell.X), heading),
             "", "", "", true, new Dictionary<string,string>(), default, Pickable: false));
-        float weightHeight = Math.Min(6.5f * heading, lane.Height * .4f);
         int main = controls.FindIndex(c => c.Name == "main");
         if (main >= 0 && grid.Width > 0 && grid.Height > 0)
         {
             var native = controls[main];
-            float gridTop = hasBag ? lane.Y : lane.Y + weightHeight + pad;
-            float room = bagOpen ? lane.Height * .39f : lane.Y + lane.Height - gridTop;
-            float scale = Math.Min(1, Math.Min(lane.Width / native.Bounds.Width, (room - heading - pad) / native.Bounds.Height));
-            if (scale > 0)
-            {
-                float w = native.Bounds.Width * scale, h = native.Bounds.Height * scale;
-                var fitted = new UiRect(lane.X + (lane.Width - w) / 2, gridTop + heading, w, h);
-                controls[main] = WithCells(native with { Bounds = fitted, Clip = fitted.Intersect(window.Bounds) }, grid.Width, grid.Height);
-                Move("MainSectionName", fitted with { Y = gridTop, Height = heading });
-            }
+            float gridTop = lane.Y;
+            float w = grid.Width * cell.X, h = grid.Height * cell.Y;
+            var fitted = new UiRect(lane.X + (lane.Width - w) / 2, gridTop + heading, w, h);
+            controls[main] = WithCells(native with { Bounds = fitted, Clip = fitted.Intersect(window.Bounds) }, grid.Width, grid.Height);
+            Move("MainSectionName", fitted with { Y = gridTop, Height = heading });
         }
 
-        float weightWidth = hasBag ? details.Width : Math.Min(lane.Width, 10 * cell.X);
-        var weight = new UiRect(hasBag ? details.X : lane.X + (lane.Width - weightWidth) / 2, lane.Y, weightWidth, weightHeight);
+        float weightWidth = Math.Min(hasBag ? (summary.Width - pad) * .55f : summary.Width, 12 * cell.X);
+        var weight = new UiRect(hasBag ? summary.X + summary.Width - weightWidth : summary.X + (summary.Width - weightWidth) / 2,
+            summary.Y, weightWidth, Math.Min(summary.Height, 6.5f * heading));
         Move("NueAnimalWeightFrame", weight);
         Move("datapanel", new(weight.X + pad / 2, weight.Y + pad,
             Math.Max(0, weight.Width - pad), Math.Max(0, weight.Height - 1.5f * pad)));
@@ -180,16 +215,15 @@ public sealed partial class AvatarMod
         }
 
         var slot = InventoryCommands.SectionSize("backpack_attach");
-        float slotWidth = Math.Min(details.Width, slot.Width * cell.X), slotHeight = slot.Height * cell.Y;
-        float y = weight.Y + weight.Height + pad;
-        Move("lbBackpack", new(details.X, y, details.Width, heading));
-        Move("backpack_attach", new(details.X + (details.Width - slotWidth) / 2, y + heading, slotWidth, slotHeight));
-        if (controls.Find(c => c.Name == "OpenBagButton") is {} button)
-        {
-            float buttonWidth = Math.Min(details.Width, 6 * cell.X);
-            float buttonHeight = Math.Min(button.Bounds.Height, 1.25f * heading);
-            Move("OpenBagButton", new(details.X + (details.Width - buttonWidth) / 2, y + heading + slotHeight + pad, buttonWidth, buttonHeight));
-        }
+        float equipmentWidth = Math.Max(0, weight.X - summary.X - pad);
+        float buttonHeight = Math.Min(1.25f * heading, summary.Height / 4);
+        float headingHeight = Math.Min(heading, summary.Height / 4);
+        float slotWidth = slot.Width * cell.X, slotHeight = slot.Height * cell.Y;
+        float centre = summary.X + equipmentWidth / 2;
+        Move("lbBackpack", new(summary.X, summary.Y, equipmentWidth, headingHeight));
+        Move("backpack_attach", new(centre - slotWidth / 2, summary.Y + headingHeight, slotWidth, slotHeight));
+        float buttonWidth = Math.Min(equipmentWidth, 6 * cell.X);
+        Move("OpenBagButton", new(centre - buttonWidth / 2, summary.Y + headingHeight + slotHeight + pad, buttonWidth, buttonHeight));
 
         void Move(string name, UiRect rect)
         {

@@ -39,6 +39,10 @@ public sealed partial class AvatarMod : IMod
         public object? framedAsset;
         public long framedKey;
         public string? openRack;
+        public PrimaryStackPreview? primaryStack;
+        public string? pinnedPrimaryStack;
+        public bool suppressStackHover, primaryStackHovered;
+        public UiRect? primaryStackPopup;
         public UiRect bagArea;
         public float inventoryCell, inventoryTitleHeight, footerButtonHeight;
         public bool? showHealthOverride;
@@ -159,6 +163,10 @@ public sealed partial class AvatarMod : IMod
         context.Harmony.Patch(AccessTools.Method(Render,"Dispose"), prefix:new HarmonyMethod(typeof(AvatarMod),nameof(ReleasePartnerTargets)));
         After(Render, "DrawPortraits", nameof(Paint));
         After(Player, "MouseDown", nameof(StartDrag));
+        context.Harmony.Patch(AccessTools.Method(Player, "MouseDown"),
+            prefix: new HarmonyMethod(typeof(AvatarMod), nameof(ClickPrimaryStack)));
+        After(Player, "MouseMove", nameof(RefreshPrimaryStackHover));
+        InstallPrimaryStackPocket(context);
         After(Player, "MouseMove", nameof(Rotate));
         After(Player, "MouseUp", nameof(EndDrag));
         After(typeof(MyGuiScreenHost), "Wheel", nameof(Zoom));
@@ -414,7 +422,12 @@ public sealed partial class AvatarMod : IMod
 
     private static void DefaultBag(CharacterId id, HashSet<CharacterId> ____bagClosed, ref bool __result, object __instance)
     {
-        if (!__result && !____bagClosed.Contains(id) && Owner.Invoke(__instance,["inventory"]) is CharacterSnapshot {Animal:false} owner && owner.Id == id && ((MyGuiScreenHost)Screens.GetValue(InventoryPlayer.GetValue(__instance)!)!).IsOpen("inventory")) __result = true;
+        if (__result || ____bagClosed.Contains(id) ||
+            Owner.Invoke(__instance, ["inventory"]) is not CharacterSnapshot owner || owner.Id != id ||
+            Screens.GetValue(InventoryPlayer.GetValue(__instance)) is not MyGuiScreenHost screens ||
+            !screens.IsOpen("inventory")) return;
+        __result = !owner.Animal || screens.IsOpen("trader") &&
+            owner.ItemGrid is { BagWidth: > 0, BagHeight: > 0 };
     }
 
     private static void FitPocketGrid(List<UiControl> controls, InventoryView grid)
@@ -438,13 +451,6 @@ public sealed partial class AvatarMod : IMod
         float side = Math.Min(slot.Bounds.Width / grid.Width,
             Math.Min(pocket.Width / grid.Width, pocket.Height / grid.Height));
         string bag = anchor.Properties.GetValueOrDefault("NueBagScreen", "bag");
-        if (grid.BagWidth > 0 && grid.BagHeight > 0 &&
-            controls.Find(c => c.Name == "NueBagArea") is {} area)
-        {
-            // Keep the same cell size when the inspector occupies the backpack panel.
-            side = Math.Min(side, Math.Min(area.Bounds.Width * .9f / grid.BagWidth,
-                area.Bounds.Height * .8f / grid.BagHeight));
-        }
         var view = bag == "loot-bag" ? other : own;
         view.inventoryCell = side;
         view.inventoryTitleHeight = controls.Find(c => c.Skin == "Kenshi_GenericWindowHeaderSkin")?.Bounds.Height ?? 0;
@@ -491,8 +497,12 @@ public sealed partial class AvatarMod : IMod
             view.inventoryCell > 0 && controls.Find(c => c.Type == "Window") is {} window)
         {
             var frame = window.Bounds;
-            float width = view.inventoryCell * grid.BagWidth;
-            float height = view.inventoryCell * grid.BagHeight;
+            // Use the pocket grid's cell size, which is also the size used by small bags.
+            // Fit oversized bags only when the full grid would otherwise be clipped.
+            float side = FitBackpackCell(view.inventoryCell, grid, frame.Width * .9f, frame.Height * .8f);
+            if (side <= 0) return;
+            float width = side * grid.BagWidth;
+            float height = side * grid.BagHeight;
             var bounds = new UiRect(frame.X + (frame.Width - width) / 2,
                 frame.Y + frame.Height * .1f, width, height);
             slot = slot with { Bounds = bounds, Clip = bounds.Intersect(frame) };
@@ -512,6 +522,9 @@ public sealed partial class AvatarMod : IMod
             ? view.inventoryTitleHeight : 38 * (float)AccessTools.PropertyGetter(Player, "UiScale").Invoke(player, null)!;
         ResizeBackpackTitle(controls, titleHeight);
     }
+
+    private static float FitBackpackCell(float preferred, InventoryView grid, float width, float height) =>
+        Math.Min(preferred, Math.Min(width / grid.BagWidth, height / grid.BagHeight));
 
     private static void ResizeBackpackTitle(List<UiControl> controls, float height)
     {
@@ -701,6 +714,7 @@ public sealed partial class AvatarMod : IMod
         }
         Menu("NuePoseMenu","nue-avatar:",Labels,active.choice,active.expanded);
         Menu("NueBackdropMenu","nue-background:",Backgrounds,active.background,active.backgroundsOpen);
+        DrawPrimaryStack(controls, player);
     }
 
     private static readonly MethodInfo Raise=AccessTools.Method(typeof(MyGuiScreenHost),"Raise");
@@ -825,9 +839,10 @@ public sealed partial class AvatarMod : IMod
            Subject(ui!) is not CharacterSnapshot { Animal: false, Appearance: {} look } c)
         {
             active.publishedPainter=null;
+            ClearPrimaryStack(active);
             if (dragged == active) dragHost=null; active.subject=CharacterId.None; active.openRack=null; active.expanded=active.backgroundsOpen=false; active.choice=0; return;
         }
-        if(active.subject!=c.Id) { active.publishedPainter=null; active.framePoints=null; active.subject=c.Id; active.openRack=null; active.yaw=.12f; active.zoom=1f; dragHost=null; active.choice=0; active.expanded=active.backgroundsOpen=false; active.Clock.Restart(); }
+        if(active.subject!=c.Id) { active.publishedPainter=null; active.framePoints=null; active.subject=c.Id; active.openRack=null; ClearPrimaryStack(active); active.yaw=.12f; active.zoom=1f; dragHost=null; active.choice=0; active.expanded=active.backgroundsOpen=false; active.Clock.Restart(); }
         float t=(float)active.Clock.Elapsed.TotalSeconds;
         var bar = Bar.Invoke(Editor.GetValue(__instance), null);
         CharacterPose StandingPose(string name) =>

@@ -381,12 +381,26 @@ internal static class BuildMenuLayout
         {
             var source = searchPanel.Bounds;
             var target = new UiRect(browserX, browserBottom - searchHeight, browserWidth, searchHeight);
-            foreach (var control in searchControls)
+            var movedSearch = searchControls.Select(control => Move(control, source, target)).ToArray();
+            var frame = movedSearch.FirstOrDefault(c => c.Name == "build-search-frame");
+            var clear = movedSearch.FirstOrDefault(c => c.Name == "build-search-clear");
+            if (frame is not null && clear is not null)
             {
-                var moved = Move(control, source, target);
-                controls.Add(control.Name == "build-search-frame"
-                    ? moved with { Skin = "Kenshi_GenericTextBoxBorderlessSkin" } : moved);
+                var bounds = frame.Bounds with { Width = clear.Bounds.X + clear.Bounds.Width - frame.Bounds.X };
+                var clip = bounds.Intersect(target);
+                var button = SearchMod.FitSearchClear(clear, bounds, clip);
+                var text = SearchMod.SearchTextBounds(bounds, button);
+                foreach (var control in movedSearch)
+                    controls.Add(control.Name switch
+                    {
+                        "build-search-frame" => frame with { Bounds = bounds, Clip = clip, Skin = "Kenshi_GenericTextBoxBorderlessSkin" },
+                        "build-search-clear" => button,
+                        "build-search-box" or "build-search-hint" => control with
+                            { Bounds = control.Bounds.Intersect(text), Clip = text.Intersect(clip) },
+                        _ => control
+                    });
             }
+            else controls.AddRange(movedSearch);
         }
         Panel(controls, "categories", strip);
         Button(controls, "expand", new(strip.X - pad - toggleWidth, strip.Y, toggleWidth, strip.Height),
@@ -441,32 +455,32 @@ internal static class BuildMenuLayout
                 SearchMembers(__instance, group, active, filter, query).Select(building => new Row(index, building))).ToArray();
             float rowHeight = 34 * scale;
             float widthLimit = viewportWidth - 2 * pad;
-            float heightLimit = strip.Y - 2 * pad;
+            float tooltipSpace = Math.Min(245 * scale, strip.Y * .35f);
+            float heightLimit = strip.Y - tooltipSpace - 2 * pad;
             if (heightLimit < rowHeight + 2 * pad) return;
             const int regularColumns = 2;
             float footerHeight = 25 * scale;
             int rowCapacity = Math.Clamp((int)((Math.Min(bottom * .45f, heightLimit) - 2 * pad - footerHeight) / rowHeight), 1, 8);
-            int columns = regularColumns;
+            int columnLimit = regularColumns;
             if (state.Expanded)
             {
-                int columnLimit = Math.Max(regularColumns, (int)(widthLimit / (320 * scale)));
-                columns = Math.Clamp(Pages(state.Rows.Length, rowCapacity), regularColumns, columnLimit);
-                int maximumRows = (int)((heightLimit - 2 * pad) / rowHeight);
-                rowCapacity = Math.Min(Pages(state.Rows.Length, columns), maximumRows);
+                columnLimit = Math.Max(regularColumns, (int)(widthLimit / (320 * scale)));
+                rowCapacity = Math.Max(1, (int)((heightLimit - 2 * pad - footerHeight) / rowHeight));
             }
-            if (state.Rows.Length > rowCapacity * columns)
+            if (state.Rows.Length > rowCapacity * columnLimit)
             {
                 int rowsWithFooter = (int)((heightLimit - 2 * pad - footerHeight) / rowHeight);
                 if (rowsWithFooter < 1) return;
                 rowCapacity = Math.Min(rowCapacity, rowsWithFooter);
             }
-            int pageSize = rowCapacity * columns;
+            int pageSize = rowCapacity * columnLimit;
             int pages = Pages(state.Rows.Length, pageSize);
             state.BuildingPage = Math.Clamp(state.BuildingPage, 0, pages - 1);
             int first = state.BuildingPage * pageSize;
             int visible = Math.Min(pageSize, state.Rows.Length - first);
+            int columns = Pages(visible, rowCapacity);
             float listWidth = Math.Min(widthLimit, 410 * scale * columns);
-            float listHeight = Pages(visible, columns) * rowHeight + 2 * pad + (pages > 1 ? footerHeight : 0);
+            float listHeight = Math.Clamp(visible, 1, rowCapacity) * rowHeight + 2 * pad + (pages > 1 ? footerHeight : 0);
             float center = selectedTab is {} anchor ? anchor.X + anchor.Width / 2 : viewportWidth / 2;
             float listX = Math.Clamp(center - listWidth / 2, pad, viewportWidth - pad - listWidth);
             var list = new UiRect(listX, strip.Y - pad - listHeight, listWidth, listHeight);
@@ -479,8 +493,8 @@ internal static class BuildMenuLayout
             {
                 int rowIndex = first + i;
                 var building = state.Rows[rowIndex].Building;
-                var bounds = new UiRect(list.X + pad + (i % columns) * (columnWidth + pad),
-                    list.Y + pad + (i / columns) * rowHeight, columnWidth, rowHeight - scale);
+                var bounds = new UiRect(list.X + pad + (i / rowCapacity) * (columnWidth + pad),
+                    list.Y + pad + (i % rowCapacity) * rowHeight, columnWidth, rowHeight - scale);
                 bool selected = current?.Id == building.Id;
                 Button(controls, "building:" + rowIndex, bounds, "", selected);
                 Image(controls, "row-icon:" + rowIndex,
@@ -622,13 +636,15 @@ internal static class BuildMenuLayout
             state.Tooltip = content;
         }
 
-        float preview = Math.Min(140 * scale, screenH * .23f);
-        float height = 3 * pad + preview + line * (content.Description.Count + content.Materials.Count);
-        height = Math.Min(height, screenH - 2 * pad);
-        float x = Math.Clamp(hovered.Bounds.X + hovered.Bounds.Width + pad, pad, Math.Max(pad, screenW - width - pad));
-        if (x < hovered.Bounds.X + hovered.Bounds.Width && hovered.Bounds.X - pad - width >= pad)
-            x = hovered.Bounds.X - pad - width;
-        float y = Math.Clamp(hovered.Bounds.Y + hovered.Bounds.Height - height, pad, Math.Max(pad, screenH - height - pad));
+        float bottom = state.BuildingsBounds.Y - pad;
+        float available = bottom - pad;
+        if (available <= 3 * pad) return;
+        float textHeight = line * (content.Description.Count + content.Materials.Count);
+        float preview = Math.Min(140 * scale, Math.Max(0, available - 3 * pad - textHeight));
+        float height = Math.Min(available, 3 * pad + preview + textHeight);
+        float center = hovered.Bounds.X + hovered.Bounds.Width / 2;
+        float x = Math.Clamp(center - width / 2, pad, screenW - width - pad);
+        float y = bottom - height;
         var bounds = new UiRect(x, y, width, height);
         Panel(controls, "tooltip", bounds, pickable: false);
         var previewBackdrop = new UiRect(x + pad, y + pad, textWidth, preview).Intersect(bounds);
@@ -636,12 +652,12 @@ internal static class BuildMenuLayout
             "NUE_BuildPreviewBackground", true, Plain, default, Pickable: false));
         var imageBox = new UiRect(x + (width - preview) / 2, y + pad, preview, preview);
         string texture = UiPainter.RenderedBuildingIconTexture(building.Id);
-        if (ui.RenderedIconReady(texture))
+        if (preview > 0 && ui.RenderedIconReady(texture))
             Image(controls, "preview", imageBox, new Dictionary<string, string>
             {
                 ["ImageTexture"] = texture, ["ImageFlipV"] = "true"
             });
-        else Icon(controls, build, building, "preview", imageBox);
+        else if (preview > 0) Icon(controls, build, building, "preview", imageBox);
         float textY = y + 2 * pad + preview;
         foreach (string text in content.Description)
         {

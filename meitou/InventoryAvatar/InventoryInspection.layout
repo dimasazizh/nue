@@ -128,7 +128,10 @@
       <Widget type="EditBox" skin="NUE_SearchEditBox" position_real="0.358 0.013 0.258 0.045" name="NueSearch.inventory">
         <Property key="TextPadding" value="8 2" />
       </Widget>
-      <Widget type="Button" skin="Kenshi_CloseButtonSkin" position_real="0.622 0.013 0.0365 0.045" name="NueClear" />
+      <Widget type="Button" skin="Kenshi_Button1" position_real="0.622 0.013 0.0365 0.045" name="NueClear">
+        <Property key="Caption" value="X" />
+        <Property key="TextColour" value="0.949020 0.607843 0.501961" />
+      </Widget>
     </Widget>
     <UserString key="PocketColumns" value="8" />
     <UserString key="PocketRows" value="10" />

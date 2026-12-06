@@ -221,11 +221,13 @@ public sealed partial class AvatarMod
     private static bool DockVendorTrade(string id, UiBindings bindings, object player, MyGuiScreenHost screens,
         int width, int height, float gap, float playerWidth, float playerHeight)
     {
-        if (id == "bag") return true; // DockInventory places the bag inside the player window.
-        if (id is not ("inventory" or "trader")) return false;
+        if (id is not ("inventory" or "trader" or "bag")) return false;
+        var animal = Owner.Invoke(GetInventory.Invoke(player, null), ["inventory"]) is CharacterSnapshot { Animal: true } pet
+            ? pet : null;
+        if (id == "bag" && animal is null) return true; // DockInventory fits the humanoid bag.
 
         var vendor = bindings;
-        if (id == "inventory")
+        if (id != "trader")
         {
             // Both panels need the same native vendor dimensions, regardless of binding order.
             vendor = new UiBindings();
@@ -237,9 +239,16 @@ public sealed partial class AvatarMod
         if (!vendor.Positions.TryGetValue("Root", out var native) || native.Width <= 0 || native.Height <= 0 ||
             layout.Find("Content") is null || layout.Find(StockScroll) is null) return false;
 
-        float vendorWidth = Math.Min(native.Width, width - playerWidth - 3 * gap);
-        float start = TradeStart(width, playerWidth, gap, vendorWidth);
-        float top = (height - playerHeight) / 2;
+        var cell = animal is null ? default : (Vector2)CellSize.Invoke(player, null)!;
+        float inventoryWidth = animal is null ? playerWidth : AnimalPanelWidth(player, animal, cell, width, gap);
+        float inventoryHeight = animal is null ? playerHeight : AnimalPanelHeight(animal, cell, width, height, playerHeight);
+        float vendorWidth = Math.Min(native.Width, Math.Max(Math.Min(native.Width, width * .25f), width - inventoryWidth - 3 * gap));
+        float start = Math.Max(gap, TradeStart(width, inventoryWidth, gap, vendorWidth));
+        float top = Math.Max(0, (height - inventoryHeight) / 2);
+
+        if (animal is not null && id is ("inventory" or "bag"))
+            return BindAnimalPanel(id, "inventory", "bag", bindings, bindings.Positions["Root"], screens,
+                animal, cell, width, height, playerWidth, new(start, top, inventoryWidth, inventoryHeight));
 
         if (id == "inventory")
         {
@@ -249,7 +258,7 @@ public sealed partial class AvatarMod
         }
 
         bindings.Positions["Root"] = native with { Width = vendorWidth, Height = playerHeight };
-        bindings.WindowPosition = new Vector2(start + playerWidth + gap, top) - screens.GetOffset(id);
+        bindings.WindowPosition = new Vector2(start + inventoryWidth + gap, top) - screens.GetOffset(id);
         VendorViewports.AddOrUpdate(bindings, new(38 * bindings.TemplateScale));
         return true;
     }

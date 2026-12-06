@@ -90,12 +90,10 @@ public sealed partial class SearchMod
         float height = Math.Min(27 * scale, space - 2 * gap);
         float y = top + (space - height) / 2;
         float innerWidth = bounds.Width - 2 * gap;
-        float clearWidth = Math.Min(height * 1.25f, innerWidth / 4);
-        if (height <= 0 || innerWidth <= clearWidth + gap) return false;
+        if (height <= 0 || innerWidth <= gap) return false;
 
-        var field = new UiRect(bounds.X + gap, y, innerWidth - clearWidth - gap, height);
-        AddStockSearch(controls, screens, Overview, window.Bounds, field, bounds.X + bounds.Width - gap - clearWidth,
-            clearWidth, key, hint);
+        var field = new UiRect(bounds.X + gap, y, innerWidth, height);
+        AddStockSearch(controls, screens, Overview, window.Bounds, field, key, hint);
         return true;
     }
 
