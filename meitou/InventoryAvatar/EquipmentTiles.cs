@@ -79,8 +79,13 @@ public sealed partial class AvatarMod
             var items=inventory.Items.Where(item=>item.Section==section).ToArray();
             var capacity=InventoryCommands.SectionSize(section);
             var rack=new UiRect(tile.X-capacity.Width*cell.X-6,tile.Y,capacity.Width*cell.X,capacity.Height*cell.Y);
+            if (section == "back")
+            {
+                float top = labelIndex >= 0 ? controls[labelIndex].Bounds.Y : tile.Y;
+                rack = rack with { X = tile.X, Y = Math.Max(0, top - rack.Height - 6) };
+            }
             bool opened=weapon && active.openRack==section;
-            if(opened) controls.Add(native with {Bounds=rack,Clip=root});
+            if(opened) controls.Add(native with {Bounds=rack,Clip=section == "back" ? rack : root});
             bool first=true;
             foreach(var item in items)
             {
