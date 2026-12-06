@@ -4,6 +4,7 @@ using Meitou.Game.Rendering.Ui;
 using Meitou.Game.Rendering.Characters;
 using HarmonyLib;
 using Meitou.Data.Ui;
+using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Items;
 
@@ -80,13 +81,14 @@ public sealed partial class AvatarMod
             var capacity=InventoryCommands.SectionSize(section);
             bool primary = section == "back";
             var rack=new UiRect(tile.X-capacity.Width*cell.X-6,tile.Y,capacity.Width*cell.X,capacity.Height*cell.Y);
-            if (primary) rack = new(tile.X, Math.Max(0, tile.Y - rack.Height - 2), tile.Width, rack.Height);
-            var rackCell = primary ? new Vector2(rack.Width / Math.Max(1, capacity.Width), cell.Y) : cell;
-            bool opened=weapon && active.openRack==section && (!primary || items.Length > 1);
+            if (primary) rack = new(tile.X, Math.Max(0, tile.Y - tile.Height - 2), tile.Width, tile.Height);
+            bool opened=weapon && active.openRack==section;
             if(opened) controls.Add(primary
                 ? WithCells(native with { Bounds = rack, Clip = rack }, capacity.Width, capacity.Height)
                 : native with { Bounds = rack, Clip = root });
             bool first=true;
+            int additional = 0;
+            float additionalWidth = rack.Width / Math.Max(1, items.Length - 1);
             foreach(var item in items)
             {
                 string name=$"inventory-item-{owner.Id}-{item.Index}";
@@ -99,12 +101,15 @@ public sealed partial class AvatarMod
                     parts.Find(c => c.Name == name && c.Properties.ContainsKey("InventoryItem")) is {} cellControl &&
                     controls.Find(c => c.Name == name + "-icon") is {} icon)
                     active.primaryStack = new(name, tile.Intersect(root), cellControl, icon, item.Quantity);
-                if(opened && (!primary || !first))
-                    PlaceItem(controls,parts,name,new(rack.X+item.X*rackCell.X,rack.Y+item.Y*rackCell.Y,
-                        item.Width*rackCell.X,item.Height*rackCell.Y),item);
+                if (opened && primary && !first)
+                    PlaceItem(controls, parts, name, new(rack.X + additional++ * additionalWidth, rack.Y,
+                        additionalWidth, rack.Height), item, rotateWeapon: true);
+                else if (opened && !primary)
+                    PlaceItem(controls, parts, name, new(rack.X + item.X * cell.X, rack.Y + item.Y * cell.Y,
+                        item.Width * cell.X, item.Height * cell.Y), item);
                 first=false;
             }
-            if(weapon)
+            if(weapon && (!primary || opened || items.Length > 1 || items.Any(item => item.Quantity > 1)))
                 controls.Add(new("NueRack"+section,"Button",new(tile.X+tile.Width-rackButtonWidth,tile.Y,rackButtonWidth,rackButtonHeight),
                     opened?"−":items.Length>1?items.Length.ToString():"+","nue-rack:"+section,"Kenshi_Button1",true,
                     new Dictionary<string,string>(),default,Pickable:true,Clip:root));
@@ -118,9 +123,9 @@ public sealed partial class AvatarMod
     }
 
     private static void PlaceItem(List<UiControl> output,List<UiControl> parts,string name,UiRect target,InventoryItemView item,
-        bool centreHelmet=false, float weaponButtonWidth=0)
+        bool centreHelmet=false, float weaponButtonWidth=0, bool rotateWeapon=false)
     {
-        bool turn = weaponButtonWidth > 0 && item.Height > item.Width;
+        bool turn = (weaponButtonWidth > 0 || rotateWeapon) && item.Height > item.Width;
         float inset = weaponButtonWidth > 0 ? target.Height * .08f : 0;
         float width = target.Width - weaponButtonWidth - 2 * inset;
         float height = target.Height - 2 * inset;
@@ -191,10 +196,48 @@ public sealed partial class AvatarMod
         return 0;
     }
 
-    // The active.expanded rack uses native cells. A drop on the compact tile tries a free
+    private sealed class EquipmentDropPreview
+    {
+        public UiControl? Slot;
+    }
+
+    [ThreadStatic] private static EquipmentDropPreview? equipmentDropPreview;
+
+    private static void InstallEquipmentDropPreview(ModContext context)
+    {
+        var windows = GameType("Ui.InventoryWindows");
+        var patch = typeof(AvatarMod);
+        context.Harmony.Patch(AccessTools.Method(windows, "AddInventoryDrag"),
+            prefix: new HarmonyMethod(patch, nameof(BeginEquipmentDropPreview)),
+            postfix: new HarmonyMethod(patch, nameof(FitEquipmentDropPreview)),
+            finalizer: new HarmonyMethod(patch, nameof(EndEquipmentDropPreview)));
+    }
+
+    private static void BeginEquipmentDropPreview(out EquipmentDropPreview? __state)
+    {
+        __state = equipmentDropPreview;
+        equipmentDropPreview = new();
+    }
+
+    private static void FitEquipmentDropPreview(List<UiControl> controls)
+    {
+        if (equipmentDropPreview?.Slot is not {} slot) return;
+        int index = controls.FindLastIndex(control => control.Name == "held-target");
+        if (index < 0) return;
+        var bounds = slot.Bounds;
+        controls[index] = controls[index] with { Bounds = bounds, Clip = bounds.Intersect(slot.Clip ?? bounds) };
+    }
+
+    private static void EndEquipmentDropPreview(EquipmentDropPreview? __state) => equipmentDropPreview = __state;
+
+    // A drop on the compact weapon tile tries a free
     // rectangle first, then offers the displayed weapon's position for a native swap.
     private static void WeaponDrop(ItemOwner window,string section,ref UiControl slot,ref Vector2 topLeft,HeldItemView h,object __instance)
     {
+        // Save the displayed rectangle before the drop logic adjusts its logical origin.
+        if (equipmentDropPreview is {} preview)
+            preview.Slot = slot.Properties.ContainsKey("NueEquipmentTile") || InventoryCommands.IsSingleSlot(section)
+                ? slot : null;
         if ((section is ("main" or "backpack_content" or "back") || LimbSections.Contains(section)) &&
             slot.Properties.ContainsKey("NueFittedGrid"))
         {

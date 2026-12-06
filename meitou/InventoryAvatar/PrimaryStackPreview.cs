@@ -134,25 +134,23 @@ public sealed partial class AvatarMod
         var previousPopup = active.primaryStackPopup;
         active.primaryStackPopup = null;
         if (active.pinnedPrimaryStack != stack?.Name) active.pinnedPrimaryStack = null;
-        if (stack is null || active.pinnedPrimaryStack is null &&
+        if (stack is null || active.openRack == "back" || active.pinnedPrimaryStack is null &&
             (active.suppressStackHover || StackMouse.GetValue(player) is not Vector2 p ||
                 !OverStack(active, p) && !(active.primaryStackHovered && previousPopup is not null)))
             return;
 
         var slot = stack.Slot;
         float gap = Math.Clamp(slot.Height * .1f, 2, 5);
-        float available = slot.Y - 2 * gap;
-        if (slot.Width <= 2 * gap || available <= 2 * gap) return;
-        int rows = stack.Quantity - 1;
-        if (rows <= 0) return;
-        float cellWidth = slot.Width - 2 * gap;
-        float cellHeight = Math.Min(slot.Height * .75f, (available - 2 * gap) / rows);
+        if (slot.Width <= 2 * gap || slot.Height <= 2 * gap) return;
+        int extras = stack.Quantity - 1;
+        if (extras <= 0 && active.pinnedPrimaryStack is null) return;
+        float cellWidth = (slot.Width - 2 * gap) / Math.Max(1, extras);
+        float cellHeight = slot.Height - 2 * gap;
         if (cellHeight <= 0) return;
-        float height = rows * cellHeight + 2 * gap;
-        var popup = new UiRect(slot.X, slot.Y - 2 - height, slot.Width, height);
+        var popup = new UiRect(slot.X, Math.Max(0, slot.Y - 2 - slot.Height), slot.Width, slot.Height);
         active.primaryStackPopup = popup;
-        controls.Add(new(stack.Name + "-preview", "Widget", popup, "", "", "Kenshi_FloatingPanelSkin", true,
-            new Dictionary<string, string>(), new(.12f, .10f, .08f, 1), Pickable: false, Clip: popup));
+        controls.Add(new(StackPocketPrefix + stack.Name + "-frame", "Widget", popup, "", "", "Kenshi_FloatingPanelSkin", true,
+            new Dictionary<string, string>(), new(.12f, .10f, .08f, 1), Pickable: true, Clip: popup));
 
         var size = stack.Icon.Bounds;
         if (size.Width <= 0 || size.Height <= 0) return;
@@ -162,10 +160,10 @@ public sealed partial class AvatarMod
             cellHeight * .8f / (turned ? size.Width : size.Height));
         if (scale <= 0) return;
         float width = size.Width * scale, iconHeight = size.Height * scale;
-        for (int i = 0; i < rows; i++)
+        for (int i = 0; i < extras; i++)
         {
-            float x = popup.X + popup.Width / 2;
-            float y = popup.Y + gap + (i + .5f) * cellHeight;
+            float x = popup.X + gap + (i + .5f) * cellWidth;
+            float y = popup.Y + popup.Height / 2;
             var pocket = new UiRect(x - cellWidth / 2, y - cellHeight / 2, cellWidth, cellHeight);
             controls.Add(stack.Cell with { Name = StackPocketPrefix + stack.Name + "-" + i,
                 Bounds = pocket, Clip = popup, Pickable = true });

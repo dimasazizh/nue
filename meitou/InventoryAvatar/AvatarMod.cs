@@ -151,6 +151,7 @@ public sealed partial class AvatarMod : IMod
             prefix: new HarmonyMethod(typeof(AvatarMod), nameof(EndTradeOnPartnerSelection)));
         context.Harmony.Patch(AccessTools.Method(GameType("Ui.InventoryWindows"),"Spot"),
             prefix:new HarmonyMethod(typeof(AvatarMod),nameof(WeaponDrop)));
+        InstallEquipmentDropPreview(context);
         void After(Type type, string target, string method) => context.Harmony.Patch(AccessTools.Method(type,target),
             postfix: new HarmonyMethod(typeof(AvatarMod),method));
         foreach(string name in new[]{"PlaceCharacterWindow","PlaceBagWindow"})

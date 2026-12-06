@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Diagnostics;
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -52,6 +53,9 @@ internal static class BuildMenuLayout
         public bool Open, ShowCommands, Expanded;
         public int CategoryPage, BuildingPage, CategoryPages, BuildingPages;
         public UiRect CategoriesBounds, BuildingsBounds;
+        public string? RevealCategory;
+        public long RevealStarted;
+        public int FirstVisibleBuilding, VisibleBuildings;
         public string? Category;
         public object? Filter;
         public string[] Tabs = [];
@@ -215,6 +219,7 @@ internal static class BuildMenuLayout
             if (searching) clearSearch?.Invoke(bar, null);
             state.Filter = SearchFilter(build);
             state.Open = false;
+            state.RevealCategory = null;
             state.Expanded = false;
             state.BuildingPage = 0;
             ClearSelection(build);
@@ -299,6 +304,7 @@ internal static class BuildMenuLayout
             member.SetValue(__instance, row.Building);
             state.Open = false;
         }
+        if (!state.Open) state.RevealCategory = null;
         RefreshLayout(__instance);
         return false;
     }
@@ -448,6 +454,7 @@ internal static class BuildMenuLayout
 
         state.Rows = [];
         state.BuildingPages = 0;
+        if (!state.Open) state.RevealCategory = null;
         if (state.Open && active is not null)
         {
             var groups = Groups(__instance, active);
@@ -486,6 +493,13 @@ internal static class BuildMenuLayout
             var list = new UiRect(listX, strip.Y - pad - listHeight, listWidth, listHeight);
             state.BuildingsBounds = list;
             state.BuildingPages = pages;
+            state.FirstVisibleBuilding = first;
+            state.VisibleBuildings = visible;
+            if (state.RevealCategory != active)
+            {
+                state.RevealCategory = active;
+                state.RevealStarted = Stopwatch.GetTimestamp();
+            }
             Panel(controls, "buildings", list);
             float columnWidth = (list.Width - pad * (columns + 1)) / columns;
             var current = currentBuilding.Invoke(__instance, null) as BuildingBuildData;
@@ -597,14 +611,61 @@ internal static class BuildMenuLayout
         if (!controls.Exists(c => c.Name == Prefix + "categories")) return;
         controls.RemoveAll(c => c.Skin is "NUE_HudReadoutWindow" or "NUE_RightHudDragWindow" ||
             MainHud.Contains(c.Name) && c.Skin != "Kenshi_FloorPanelSkin");
+        AnimateSubmenu(__instance, controls);
         DrawTooltip(__instance, controls);
+    }
+
+    private static void AnimateSubmenu(object player, List<UiControl> controls)
+    {
+        if (playerBuild.Invoke(player, null) is not {} build ||
+            !Menus.TryGetValue(build, out var state) || !state.Open || state.RevealCategory is null) return;
+
+        const float panelDuration = .24f, rowDuration = .18f, rowLead = .05f;
+        float stagger = Math.Min(.052f, .34f / Math.Max(1, state.VisibleBuildings - 1));
+        float lastRow = rowLead + Math.Max(0, state.VisibleBuildings - 1) * stagger;
+        float elapsed = (float)Stopwatch.GetElapsedTime(state.RevealStarted).TotalSeconds;
+        if (elapsed >= Math.Max(panelDuration, lastRow + rowDuration)) return;
+
+        float panelTime = Math.Clamp(elapsed / panelDuration, 0, 1);
+        float panelFade = panelTime * panelTime * (3 - 2 * panelTime);
+        for (int i = 0; i < controls.Count; i++)
+        {
+            var control = controls[i];
+            string name = control.Name;
+            if (name == Prefix + "buildings")
+            {
+                float lift = Math.Min(18 * Scale(player), control.Bounds.Height * .40f);
+                var bounds = control.Bounds with { Y = control.Bounds.Y + lift * (1 - panelFade) };
+                controls[i] = Fade(control with { Bounds = bounds, Clip = control.Clip ?? control.Bounds }, panelFade);
+            }
+            else if (TryIndex(name, Prefix + "building:", state.Rows.Length, out int row) ||
+                     TryIndex(name, Prefix + "row-icon:", state.Rows.Length, out row) ||
+                     TryIndex(name, Prefix + "row-text:", state.Rows.Length, out row))
+            {
+                float start = rowLead + (row - state.FirstVisibleBuilding) * stagger;
+                controls[i] = Fade(control, Math.Clamp((elapsed - start) / rowDuration, 0, 1));
+            }
+            else if (name is Prefix + "buildings-prev" or Prefix + "buildings-next" or Prefix + "page" or Prefix + "empty")
+                controls[i] = Fade(control, panelFade);
+        }
+    }
+
+    private static UiControl Fade(UiControl control, float opacity)
+    {
+        if (opacity >= 1) return control;
+        var style = new Dictionary<string, string>(control.Properties);
+        if (style.TryGetValue("Alpha", out string? raw) &&
+            float.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out float original))
+            opacity *= original;
+        style["Alpha"] = opacity.ToString(CultureInfo.InvariantCulture);
+        return control with { Properties = style, Pickable = opacity < .15f ? false : control.Pickable };
     }
 
     private static void DrawTooltip(object __instance, List<UiControl> controls)
     {
         if (mouse.GetValue(__instance) is not Vector2 pointer ||
             painter.GetValue(__instance) is not UiPainter ui ||
-            controls.FindLast(c => c.Action.StartsWith(Prefix + "building:", StringComparison.Ordinal) &&
+            controls.FindLast(c => c.Pickable != false && c.Action.StartsWith(Prefix + "building:", StringComparison.Ordinal) &&
                 (c.Clip ?? c.Bounds).Intersect(c.Bounds).Contains(pointer.X, pointer.Y)) is not {} hovered ||
             playerBuild.Invoke(__instance, null) is not {} build ||
             !Menus.TryGetValue(build, out var state) ||

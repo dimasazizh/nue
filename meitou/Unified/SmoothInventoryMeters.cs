@@ -14,6 +14,7 @@ internal static class SmoothInventoryMeters
 {
     internal const string OwnerProperty = "NueMeterOwner";
     private const string AvatarPrefix = "NueAvatarHealth";
+    private const string TargetProperty = "NueMeterTarget";
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
     private static readonly ConditionalWeakTable<object, MeterSet> Players = new();
     private static readonly Dictionary<string, string> Empty = [];
@@ -27,7 +28,7 @@ internal static class SmoothInventoryMeters
 
     private sealed class Meter(float value, double now)
     {
-        public float Display = value, Target = value, Trail = value;
+        public float Display = value, Target = value, Trail = value, FullWidth;
         public double Updated = now, LossTime = double.NegativeInfinity;
     }
 
@@ -48,11 +49,12 @@ internal static class SmoothInventoryMeters
 
     private static void MarkHealthMeters(object __instance, UiBindings b, CharacterSnapshot? lead)
     {
-        if (lead is null || medicalRows.GetValue(__instance) is not IDictionary rows) return;
+        if (lead is null) return;
+        var rows = medicalRows.GetValue(__instance) as IDictionary;
         foreach (string name in b.Progress.Keys)
         {
-            if (ParentName(name) is not string row || !row.StartsWith("LifeBar", StringComparison.Ordinal) ||
-                rows[row] is not ITuple details || details[0] is not string part) continue;
+            if (ParentName(name) is not string row || !row.StartsWith("LifeBar", StringComparison.Ordinal)) continue;
+            string part = rows?[row] is ITuple { Length: > 0 } details && details[0] is string label ? label : row;
             Mark(b, name, $"hud:{lead.Id}:{part}");
         }
     }
@@ -66,9 +68,9 @@ internal static class SmoothInventoryMeters
 
     private static void Mark(UiBindings b, string name, string owner)
     {
-        if (!b.Progress.ContainsKey(name)) return;
+        if (!b.Progress.TryGetValue(name, out float target)) return;
         var properties = new Dictionary<string, string>(b.Properties.GetValueOrDefault(name) ?? Empty)
-            { [OwnerProperty] = owner };
+            { [OwnerProperty] = owner, [TargetProperty] = Math.Clamp(target, 0, 1).ToString(System.Globalization.CultureInfo.InvariantCulture) };
         b.Properties[name] = properties;
     }
 
@@ -99,45 +101,60 @@ internal static class SmoothInventoryMeters
         {
             var fill = controls[i];
             if (ParentName(fill.Name) is not {} parentName) continue;
-            int parentIndex = controls.FindLastIndex(i, i + 1, c => c.Name == parentName);
-            if (parentIndex < 0) continue;
-            var parent = controls[parentIndex];
-            if (parent.Bounds.Width <= 0) continue;
-            string? owner = fill.Properties.GetValueOrDefault(OwnerProperty) ?? parent.Properties.GetValueOrDefault(OwnerProperty);
-            if (owner is null) continue;
+            var parent = controls.FindLast(c => c.Name == parentName && c.Bounds.Intersect(fill.Bounds).Height > 0);
+            bool health = parentName.StartsWith("LifeBar", StringComparison.Ordinal) ||
+                parentName.StartsWith(AvatarPrefix, StringComparison.Ordinal);
+            var properties = fill.Properties.ContainsKey(OwnerProperty) ? fill.Properties : parent?.Properties;
+            string? owner = properties?.GetValueOrDefault(OwnerProperty);
+            if (owner is null && !health) continue;
+            owner ??= "hud:" + parentName;
             var key = (owner, fill.Name);
-            float target = Math.Clamp(fill.Bounds.Width / parent.Bounds.Width, 0, 1);
-            if (!set.Meters.TryGetValue(key, out var meter) || now - meter.Updated > .35)
+            set.Meters.TryGetValue(key, out var meter);
+            float fraction = float.TryParse(properties?.GetValueOrDefault(TargetProperty),
+                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float raw) ? raw : 0;
+            // Health row containers can be omitted by the stock presenter. Their bound
+            // progress still gives us the unfilled width from the rendered fill.
+            float fullWidth = parent?.Bounds.Width ?? (fraction > 0 ? fill.Bounds.Width / fraction : meter?.FullWidth ?? fill.Bounds.Width);
+            float target = fraction > 0 && fullWidth > 0 ? fullWidth * fraction : fill.Bounds.Width;
+            if (meter is null || now - meter.Updated > .75 ||
+                meter.FullWidth > 0 && Math.Abs(fullWidth - meter.FullWidth) > Math.Max(4, meter.FullWidth * .10f))
             {
-                set.Meters[key] = new(target, now);
+                set.Meters[key] = new(target, now) { FullWidth = fullWidth };
                 continue;
             }
 
+            meter.FullWidth = fullWidth;
             float delta = (float)(now - meter.Updated);
             meter.Updated = now;
-            if (meter.Target - target >= .12f)
+            if (meter.Target - target >= Math.Max(2, fullWidth * (health ? .025f : .12f)))
             {
                 meter.Trail = Math.Max(meter.Trail, Math.Max(meter.Display, meter.Target));
                 meter.LossTime = now;
             }
             meter.Target = target;
-            meter.Display += (target - meter.Display) * (1 - MathF.Exp(-delta * 13));
-            if (Math.Abs(target - meter.Display) * parent.Bounds.Width < .25f) meter.Display = target;
-            var bounds = fill.Bounds with { Width = parent.Bounds.Width * meter.Display };
-            controls[i] = fill with { Bounds = bounds, Clip = bounds.Intersect(parent.Clip ?? parent.Bounds) };
+            meter.Display += (target - meter.Display) * (1 - MathF.Exp(-delta * (health ? 18 : 13)));
+            if (Math.Abs(target - meter.Display) < .25f) meter.Display = target;
+            var bounds = fill.Bounds with { Width = meter.Display };
+            var clip = parent?.Clip ?? fill.Clip ?? (fill.Bounds with { Width = Math.Max(fullWidth, meter.Trail) });
+            controls[i] = fill with { Bounds = bounds, Clip = clip };
 
-            float fade = (float)Math.Clamp((.48 - (now - meter.LossTime)) / .38, 0, 1);
+            float age = (float)(now - meter.LossTime);
+            float drain = health ? Math.Clamp((age - .24f) / .42f, 0, 1) : 0;
+            float end = meter.Trail + (target - meter.Trail) * (drain * drain * (3 - 2 * drain));
+            float fade = health ? 1 - drain * .55f : Math.Clamp((.48f - age) / .38f, 0, 1);
+            if (drain >= 1) fade = 0;
             if (fade <= 0) meter.Trail = meter.Display;
-            else if (meter.Trail > meter.Display &&
+            else if (end > meter.Display + .25f &&
                 (fill.Name.EndsWith("Green", StringComparison.Ordinal) || fill.Name.EndsWith("Robot", StringComparison.Ordinal) ||
                  fill.Name.StartsWith(AvatarPrefix, StringComparison.Ordinal) || fill.Name.EndsWith("@track", StringComparison.Ordinal)))
             {
-                var trail = new UiRect(bounds.X + bounds.Width, bounds.Y,
-                    parent.Bounds.Width * (meter.Trail - meter.Display), bounds.Height);
-                var clip = trail.Intersect(parent.Clip ?? parent.Bounds).Intersect(parent.Bounds);
-                if (clip.Width > 0 && clip.Height > 0)
+                var trail = new UiRect(bounds.X + bounds.Width, bounds.Y, end - meter.Display, bounds.Height);
+                var trailClip = trail.Intersect(clip);
+                var tint = health ? Vector3.Lerp(new(1, .34f, .24f), new(1, .97f, .86f),
+                    Math.Clamp(1 - age / .20f, 0, 1)) : new Vector3(1, .64f, .34f);
+                if (trailClip.Width > 0 && trailClip.Height > 0)
                     controls.Insert(i + 1, new(fill.Name + "-loss", "Widget", trail, "", "", "", true,
-                        Empty, new Vector4(1, .64f, .34f, fade * .60f), Pickable: false, Clip: clip));
+                        Empty, new Vector4(tint, fade * (health ? .94f : .60f)), Pickable: false, Clip: trailClip));
             }
         }
     }
