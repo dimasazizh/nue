@@ -143,13 +143,13 @@ public sealed partial class AvatarMod
         float gap = Math.Clamp(slot.Height * .1f, 2, 5);
         float available = slot.Y - 2 * gap;
         if (slot.Width <= 2 * gap || available <= 2 * gap) return;
-        int columns = Math.Min(stack.Quantity, 2);
-        int rows = 1 + (stack.Quantity - 1) / columns;
-        float cellWidth = (slot.Width - 2 * gap) / columns;
+        int rows = stack.Quantity - 1;
+        if (rows <= 0) return;
+        float cellWidth = slot.Width - 2 * gap;
         float cellHeight = Math.Min(slot.Height * .75f, (available - 2 * gap) / rows);
         if (cellHeight <= 0) return;
         float height = rows * cellHeight + 2 * gap;
-        var popup = new UiRect(slot.X, slot.Y - gap - height, slot.Width, height);
+        var popup = new UiRect(slot.X, slot.Y - 2 - height, slot.Width, height);
         active.primaryStackPopup = popup;
         controls.Add(new(stack.Name + "-preview", "Widget", popup, "", "", "Kenshi_FloatingPanelSkin", true,
             new Dictionary<string, string>(), new(.12f, .10f, .08f, 1), Pickable: false, Clip: popup));
@@ -162,10 +162,10 @@ public sealed partial class AvatarMod
             cellHeight * .8f / (turned ? size.Width : size.Height));
         if (scale <= 0) return;
         float width = size.Width * scale, iconHeight = size.Height * scale;
-        for (int i = 0; i < stack.Quantity; i++)
+        for (int i = 0; i < rows; i++)
         {
-            float x = popup.X + gap + (i % columns + .5f) * cellWidth;
-            float y = popup.Y + gap + (i / columns + .5f) * cellHeight;
+            float x = popup.X + popup.Width / 2;
+            float y = popup.Y + gap + (i + .5f) * cellHeight;
             var pocket = new UiRect(x - cellWidth / 2, y - cellHeight / 2, cellWidth, cellHeight);
             controls.Add(stack.Cell with { Name = StackPocketPrefix + stack.Name + "-" + i,
                 Bounds = pocket, Clip = popup, Pickable = true });
