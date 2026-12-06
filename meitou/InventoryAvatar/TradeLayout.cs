@@ -221,11 +221,13 @@ public sealed partial class AvatarMod
     private static bool DockVendorTrade(string id, UiBindings bindings, object player, MyGuiScreenHost screens,
         int width, int height, float gap, float playerWidth, float playerHeight)
     {
-        if (id == "bag") return true; // DockInventory places the bag inside the player window.
-        if (id is not ("inventory" or "trader")) return false;
+        if (id is not ("inventory" or "trader" or "bag")) return false;
+        var animal = Owner.Invoke(GetInventory.Invoke(player, null), ["inventory"]) is CharacterSnapshot { Animal: true } pet
+            ? pet : null;
+        if (id == "bag" && animal is null) return true; // DockInventory fits the humanoid bag.
 
         var vendor = bindings;
-        if (id == "inventory")
+        if (id != "trader")
         {
             // Both panels need the same native vendor dimensions, regardless of binding order.
             vendor = new UiBindings();
@@ -237,9 +239,15 @@ public sealed partial class AvatarMod
         if (!vendor.Positions.TryGetValue("Root", out var native) || native.Width <= 0 || native.Height <= 0 ||
             layout.Find("Content") is null || layout.Find(StockScroll) is null) return false;
 
-        float vendorWidth = Math.Min(native.Width, width - playerWidth - 3 * gap);
-        float start = TradeStart(width, playerWidth, gap, vendorWidth);
-        float top = (height - playerHeight) / 2;
+        var cell = animal is null ? default : new Vector2(CharacterInventoryCell(player));
+        float inventoryWidth = animal is null ? playerWidth : AnimalPanelWidth(player, animal, cell, width, gap);
+        float vendorWidth = Math.Min(native.Width, Math.Max(Math.Min(native.Width, width * .25f), width - inventoryWidth - 3 * gap));
+        float start = Math.Max(gap, TradeStart(width, inventoryWidth, gap, vendorWidth));
+        float top = Math.Max(0, (height - playerHeight) / 2);
+
+        if (animal is not null && id is ("inventory" or "bag"))
+            return BindAnimalPanel(id, "inventory", "bag", bindings, bindings.Positions["Root"], screens,
+                animal, cell, width, height, playerWidth, new(start, top, inventoryWidth, playerHeight));
 
         if (id == "inventory")
         {
@@ -249,7 +257,7 @@ public sealed partial class AvatarMod
         }
 
         bindings.Positions["Root"] = native with { Width = vendorWidth, Height = playerHeight };
-        bindings.WindowPosition = new Vector2(start + playerWidth + gap, top) - screens.GetOffset(id);
+        bindings.WindowPosition = new Vector2(start + inventoryWidth + gap, top) - screens.GetOffset(id);
         VendorViewports.AddOrUpdate(bindings, new(38 * bindings.TemplateScale));
         return true;
     }
@@ -270,6 +278,9 @@ public sealed partial class AvatarMod
         var viewport = new UiRect(content.X + inset, content.Y + viewTop, content.Width - 2 * inset,
             Math.Max(1, content.Height - viewTop - footer));
         b.Positions[StockScroll] = viewport;
+        // The stock slot is visited before the scroll view. Size its backing panel before
+        // native arrangement uses its clip to build the scrollable stock canvas.
+        b.Positions[StockGrid] = viewport;
     }
 
     private static void PrepareVendorScrollView(UiBindings b, MyGuiWidget w, ref UiRect childClip)
@@ -316,17 +327,28 @@ public sealed partial class AvatarMod
     {
         var player = TradePlayer.GetValue(__instance)!;
         var screens = (MyGuiScreenHost)Screens.GetValue(player)!;
-        if (!screens.IsOpen("inventory") ||
-            controls.Find(c => c.Name == "Content") is not {} content ||
-            controls.Find(c => c.Name == StockScroll) is not {} view) return;
+        int viewIndex = controls.FindIndex(c => c.Name == StockScroll);
+        if (!screens.IsOpen("inventory") || viewIndex < 0 ||
+            controls.Find(c => c.Name == "Content") is not {} content) return;
 
+        var view = controls[viewIndex];
+        var viewport = view.Bounds.Intersect(content.Bounds);
+        // The host's wheel handler tests both Bounds and Clip on the scroll control.
+        controls[viewIndex] = view with { Clip = viewport };
         int gridIndex = controls.FindIndex(c => c.Name == StockGrid);
-        if (gridIndex >= 0 && controls.Find(c => c.Properties.GetValueOrDefault("TemplateOwner") == StockScroll &&
-            c.Properties.GetValueOrDefault("TemplatePart") == "Client") is {} client)
+        int clientIndex = controls.FindIndex(c => c.Properties.GetValueOrDefault("TemplateOwner") == StockScroll &&
+            c.Properties.GetValueOrDefault("TemplatePart") == "Client");
+        var gridViewport = viewport;
+        if (clientIndex >= 0)
         {
-            // Native trade arrangement intersects the expanded client with the old grid clip.
+            var client = controls[clientIndex];
+            gridViewport = viewport.Intersect(client.Bounds);
+            controls[clientIndex] = client with { Clip = gridViewport };
+        }
+        if (gridIndex >= 0)
+        {
             var grid = controls[gridIndex];
-            controls[gridIndex] = grid with { Clip = grid.Bounds.Intersect(client.Bounds).Intersect(view.Bounds) };
+            controls[gridIndex] = grid with { Clip = grid.Bounds.Intersect(gridViewport) };
         }
 
         if (screens.Layout("trader").Find("Content") is not {} template ||
@@ -341,7 +363,9 @@ public sealed partial class AvatarMod
         {
             var control = controls[i];
             if (control.Name == box.Name && control.Skin == box.Skin || control.Name == "datapanel")
-                controls[i] = control with { Bounds = area, Clip = area };
+                controls[i] = control with { Bounds = area, Clip = area, Skin = "", Background = default };
+            else if (control.Name is "datapanel-label-0" or "datapanel-value-0")
+                controls[i] = control with { Skin = "", Background = default };
         }
     }
 

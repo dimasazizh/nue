@@ -34,7 +34,7 @@
         <Widget type="Widget" skin="NUE_Equipment_armour" position_real="0 0 1 1" name="armour" />
       </Widget>
       <Widget type="Widget" skin="Kenshi_InventorySlotSkin" position_real="0.358 0.602 0.29928 0.333" name="main" />
-      <Widget type="Widget" skin="NUE_InventoryInfoBox" position_real="0.674 0.012 0.315 0.178">
+      <Widget type="Widget" skin="NUE_InventoryInfoBox" position_real="0.674 0.012 0.315 0.200">
         <Widget type="Widget" skin="Kenshi_TextBoxEmptySkin" position_real=".025 .075 .95 .897" name="datapanel" />
       </Widget>
       <Widget type="Button" skin="Kenshi_Button1" position_real="0.396 0.949 0.116 0.038" name="ArrangeButton">
@@ -99,7 +99,7 @@
       </Widget>
       <Widget type="Widget" skin="PanelEmpty" position_real="0.358 0.602 0.19837 0.333" name="NuePocketArea">
       </Widget>
-      <Widget type="Widget" skin="PanelEmpty" position_real="0.674 0.203 0.315 0.725" name="NueBagArea">
+      <Widget type="Widget" skin="PanelEmpty" position_real="0.674 0.225 0.315 0.703" name="NueBagArea">
       </Widget>
       <Widget type="Widget" skin="PanelEmpty" position_real="0.011 0.012 0.336 0.035" name="NueAvatarMoney">
       </Widget>
@@ -125,10 +125,13 @@
       <Widget type="Widget" skin="NUE_Equipment_limb" position_real="0.61371 0.602 0.04931 0.14" name="right_arm_replace" />
       <Widget type="Widget" skin="NUE_Equipment_limb" position_real="0.56211 0.784 0.04931 0.185" name="left_leg_replace" />
       <Widget type="Widget" skin="NUE_Equipment_limb" position_real="0.61371 0.784 0.04931 0.185" name="right_leg_replace" />
-      <Widget type="EditBox" skin="NUE_SearchEditBox" position_real="0.358 0.013 0.258 0.045" name="NueSearch.inventory">
+      <Widget type="EditBox" skin="NUE_SearchEditBox" position_real="0.358 0.013 0.258 0.039" name="NueSearch.inventory">
         <Property key="TextPadding" value="8 2" />
       </Widget>
-      <Widget type="Button" skin="Kenshi_CloseButtonSkin" position_real="0.622 0.013 0.0365 0.045" name="NueClear" />
+      <Widget type="Button" skin="Kenshi_Button1" position_real="0.622 0.013 0.0365 0.039" name="NueClear">
+        <Property key="Caption" value="X" />
+        <Property key="TextColour" value="0.949020 0.607843 0.501961" />
+      </Widget>
     </Widget>
     <UserString key="PocketColumns" value="8" />
     <UserString key="PocketRows" value="10" />

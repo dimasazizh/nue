@@ -3,12 +3,35 @@ using Meitou.Data.Fcs;
 using Meitou.Data.Save;
 using Meitou.Data.Ui;
 using Meitou.Simulation.Items;
+using System.Numerics;
 
 namespace Nue.InventoryAvatar;
 
 public sealed partial class AvatarMod
 {
     private static int pocketColumns, pocketRows;
+
+    private static float CharacterInventoryCell(object player)
+    {
+        var (_, _, _, panelWidth, panelHeight) = TradeDimensions(player);
+        var panel = new UiRect(0, 0, panelWidth, panelHeight);
+        var pocket = inspection.Find("NuePocketArea")!.Position.RelativeTo(panel, true);
+        var belt = inspection.Find("NueTile-belt")!.Position.RelativeTo(panel, true);
+        float left = SquareEquipmentTile(belt).X;
+        var native = (Vector2)CellSize.Invoke(player, null)!;
+        return Math.Min(Math.Min(native.X, native.Y),
+            Math.Min((pocket.X + pocket.Width - left) / pocketColumns, pocket.Height / pocketRows));
+    }
+    private static System.Reflection.MethodInfo SavedInventoryMethod()
+    {
+        var savedKit = typeof(Meitou.Simulation.Saving.SavedKit);
+        Type[] original = [typeof(IReadOnlyList<SaveItem>), typeof(ItemFactory), typeof(List<string>),
+            typeof(GameRecord), typeof(string)];
+        // The newer overload does the work. The original overload forwards to it.
+        return HarmonyLib.AccessTools.Method(savedKit, "ToInventory", [.. original, typeof(Meitou.Simulation.CharacterCold)])
+            ?? HarmonyLib.AccessTools.Method(savedKit, "ToInventory", original)
+            ?? throw new MissingMethodException(savedKit.FullName, "ToInventory");
+    }
     [ThreadStatic] private static int loadingColumns;
 
     private static void ConfigurePockets(MyGuiWidget root)

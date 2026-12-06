@@ -6,7 +6,6 @@ using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Gameplay.Combat;
 using Meitou.Data.Ui;
-using Meitou.Game.Rendering.Ui;
 using Meitou.Game.Ui;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -26,15 +25,13 @@ internal static partial class CharacterInspector
     private static readonly System.Reflection.MethodInfo ItemCells = AccessTools.PropertyGetter(Player, "ItemCells");
     private static readonly System.Reflection.MethodInfo AddItemCell = AccessTools.Method(ItemCells.ReturnType, "AddItemCell");
     private static GameDatabase? data;
-    private static string silhouette = "";
 
     internal static bool Enabled => data is not null;
 
     internal static void Enable(ModContext context)
     {
         data = context.Data;
-        const string name = "nue_body.png";
-        silhouette = UiPainter.IconTexture(UiThemes.Asset(name, Path.Combine(context.Folder, "gui", "gfx", name)));
+        ArmourBodyFigure.Install(context);
     }
 
     internal sealed class View
@@ -128,9 +125,10 @@ internal static partial class CharacterInspector
             DrawRadar(controls, parts, estimates, visual, view.RadarColours);
         else
         {
-            float unit = Math.Min(visual.Height / 146, width / 96);
-            var figure = new UiRect(x + (width - 96 * unit) / 2, visual.Y + (visual.Height - 146 * unit) / 2,
-                96 * unit, 146 * unit);
+            float unit = Math.Min(visual.Height / ArmourBodyFigure.Height, width / ArmourBodyFigure.Width);
+            float figureWidth = ArmourBodyFigure.Width * unit, figureHeight = ArmourBodyFigure.Height * unit;
+            var figure = new UiRect(x + (width - figureWidth) / 2, visual.Y + (visual.Height - figureHeight) / 2,
+                figureWidth, figureHeight);
             DrawFigure(controls, character, parts, estimates, selected, hoveredAction, figure, visual, unit);
         }
 
@@ -225,8 +223,8 @@ internal static partial class CharacterInspector
         Dictionary<string, Protection> estimates, Part? selected, string? hoveredAction,
         UiRect figure, UiRect clip, float unit)
     {
-        if (character.Animal || !parts.Any(part => BodyAreas.ContainsKey(part.Shape))) return;
-        Image("body", clip, null);
+        if (unit <= 0 || character.Animal || !parts.Any(part => BodyAreas.ContainsKey(part.Shape))) return;
+        controls.Add(ArmourBodyFigure.Control(ActionPrefix + "body", figure, clip, ArmourBodyFigure.Tone.Neutral));
         foreach (var part in parts)
         {
             if (!BodyAreas.TryGetValue(part.Shape, out var region)) continue;
@@ -234,25 +232,19 @@ internal static partial class CharacterInspector
             var estimate = estimates[part.Id];
             string action = ActionPrefix + "part:" + part.Id;
             bool highlighted = selected?.Id == part.Id || hoveredAction == action;
-            var tint = highlighted ? "1 0.82 0.46 1" : estimate.Coverage switch
+            var tone = highlighted ? ArmourBodyFigure.Tone.Highlight : estimate.Coverage switch
             {
-                >= .75f => "0.56 0.89 0.49 1",
-                >= .40f => "0.91 0.75 0.44 1",
-                > 0 => "0.94 0.53 0.40 1",
-                _ => null
+                >= .75f => ArmourBodyFigure.Tone.High,
+                >= .40f => ArmourBodyFigure.Tone.Medium,
+                > 0 => ArmourBodyFigure.Tone.Low,
+                _ => ArmourBodyFigure.Tone.Neutral
             };
-            if (tint is not null) Image("tint-" + part.Id, clip.Intersect(bounds), tint);
+            if (tone != ArmourBodyFigure.Tone.Neutral)
+                controls.Add(ArmourBodyFigure.Control(ActionPrefix + "tint-" + part.Id, figure, clip.Intersect(bounds), tone));
             controls.Add(new(ActionPrefix + "body-" + part.Id, "Button", bounds, "", action, "", true,
                 Tooltip(part, estimate), default, Pickable: true, Clip: clip));
         }
 
-        void Image(string name, UiRect bounds, string? tint)
-        {
-            var style = new Dictionary<string, string> { ["ImageTexture"] = silhouette };
-            if (tint is not null) style["Colour"] = tint;
-            controls.Add(new(ActionPrefix + name, "ImageBox", figure, "", "", "", true,
-                style, default, Pickable: false, Clip: bounds));
-        }
     }
 
     private static Dictionary<string, string> Tooltip(Part part, Protection p) =>

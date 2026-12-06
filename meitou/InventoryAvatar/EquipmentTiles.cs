@@ -45,6 +45,8 @@ public sealed partial class AvatarMod
 
     private static void ArrangeEquipment(List<UiControl> controls,UiRect root,CharacterSnapshot owner,object player)
     {
+        var previousStack = active.primaryStack;
+        active.primaryStack = null;
         if(owner.ItemGrid is not {} inventory) return;
         var cell=(Vector2)CellSize.Invoke(player,null)!;
         var helmet = controls.Find(c => c.Name == "NueTile-head");
@@ -76,9 +78,14 @@ public sealed partial class AvatarMod
             controls[at]=native with {Bounds=tile,Clip=root,Properties=props};
             var items=inventory.Items.Where(item=>item.Section==section).ToArray();
             var capacity=InventoryCommands.SectionSize(section);
+            bool primary = section == "back";
             var rack=new UiRect(tile.X-capacity.Width*cell.X-6,tile.Y,capacity.Width*cell.X,capacity.Height*cell.Y);
-            bool opened=weapon && active.openRack==section;
-            if(opened) controls.Add(native with {Bounds=rack,Clip=root});
+            if (primary) rack = new(tile.X, Math.Max(0, tile.Y - rack.Height - 2), tile.Width, rack.Height);
+            var rackCell = primary ? new Vector2(rack.Width / Math.Max(1, capacity.Width), cell.Y) : cell;
+            bool opened=weapon && active.openRack==section && (!primary || items.Length > 1);
+            if(opened) controls.Add(primary
+                ? WithCells(native with { Bounds = rack, Clip = rack }, capacity.Width, capacity.Height)
+                : native with { Bounds = rack, Clip = root });
             bool first=true;
             foreach(var item in items)
             {
@@ -87,7 +94,14 @@ public sealed partial class AvatarMod
                 if(parts.Count==0) continue; // Already lifted.
                 foreach(var part in parts) controls.Remove(part);
                 if(first) PlaceItem(controls,parts,name,tile,item,section == "head", weapon ? rackButtonWidth : 0);
-                if(opened) PlaceItem(controls,parts,name,new(rack.X+item.X*cell.X,rack.Y+item.Y*cell.Y,item.Width*cell.X,item.Height*cell.Y),item);
+                if (first && section == "back" && (item.Quantity > 1 ||
+                    (previousStack?.Name == name && active.pinnedPrimaryStack == name)) &&
+                    parts.Find(c => c.Name == name && c.Properties.ContainsKey("InventoryItem")) is {} cellControl &&
+                    controls.Find(c => c.Name == name + "-icon") is {} icon)
+                    active.primaryStack = new(name, tile.Intersect(root), cellControl, icon, item.Quantity);
+                if(opened && (!primary || !first))
+                    PlaceItem(controls,parts,name,new(rack.X+item.X*rackCell.X,rack.Y+item.Y*rackCell.Y,
+                        item.Width*rackCell.X,item.Height*rackCell.Y),item);
                 first=false;
             }
             if(weapon)
@@ -181,7 +195,7 @@ public sealed partial class AvatarMod
     // rectangle first, then offers the displayed weapon's position for a native swap.
     private static void WeaponDrop(ItemOwner window,string section,ref UiControl slot,ref Vector2 topLeft,HeldItemView h,object __instance)
     {
-        if ((section is ("main" or "backpack_content") || LimbSections.Contains(section)) &&
+        if ((section is ("main" or "backpack_content" or "back") || LimbSections.Contains(section)) &&
             slot.Properties.ContainsKey("NueFittedGrid"))
         {
             var cells = slot.Properties["TileSize"].Split(' ');

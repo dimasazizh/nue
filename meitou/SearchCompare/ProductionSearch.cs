@@ -5,6 +5,7 @@ using HarmonyLib;
 using Meitou.Data.Ui;
 using Meitou.Game.Host;
 using Meitou.Game.Ui;
+using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Production;
 
@@ -13,6 +14,25 @@ namespace Nue.SearchCompare;
 public sealed partial class SearchMod
 {
     private const string Overview = "overview", CraftTab = "craft", ResearchTab = "research";
+
+    internal static void InstallQueueCancelStyle(ModContext context)
+    {
+        var style = new HarmonyMethod(typeof(SearchMod), nameof(StyleQueueCancelButtons));
+        context.Harmony.Patch(AccessTools.Method(Production, "AddResearchContent"), postfix: style);
+        context.Harmony.Patch(AccessTools.Method(Production, "AddCraftContent"), postfix: style);
+    }
+
+    private static void StyleQueueCancelButtons(List<UiControl> controls)
+    {
+        for (int i = 0; i < controls.Count; i++)
+        {
+            var control = controls[i];
+            if (control.Type == "Button" &&
+                (control.Action.StartsWith("research-cancel:", StringComparison.Ordinal) ||
+                 control.Action.StartsWith("craft-cancel:", StringComparison.Ordinal)))
+                controls[i] = StyleJobsCancel(control);
+        }
+    }
     private const string CraftListView = "overview-craft-items", ResearchListView = "overview-research-blueprints";
     private static readonly MethodInfo? ClearProductionListScroll =
         AccessTools.Method(Production, "ClearListScroll", [typeof(string)]);
@@ -90,12 +110,10 @@ public sealed partial class SearchMod
         float height = Math.Min(27 * scale, space - 2 * gap);
         float y = top + (space - height) / 2;
         float innerWidth = bounds.Width - 2 * gap;
-        float clearWidth = Math.Min(height * 1.25f, innerWidth / 4);
-        if (height <= 0 || innerWidth <= clearWidth + gap) return false;
+        if (height <= 0 || innerWidth <= gap) return false;
 
-        var field = new UiRect(bounds.X + gap, y, innerWidth - clearWidth - gap, height);
-        AddStockSearch(controls, screens, Overview, window.Bounds, field, bounds.X + bounds.Width - gap - clearWidth,
-            clearWidth, key, hint);
+        var field = new UiRect(bounds.X + gap, y, innerWidth, height);
+        AddStockSearch(controls, screens, Overview, window.Bounds, field, key, hint);
         return true;
     }
 

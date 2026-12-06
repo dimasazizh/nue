@@ -8,8 +8,14 @@ namespace Nue.InventoryAvatar;
 
 public sealed partial class AvatarMod
 {
-    private static readonly Func<ItemInstance, CharacterCold, bool> AccessoryWearable =
-        AccessTools.Method(typeof(InventoryCommands), "WearableBy").CreateDelegate<Func<ItemInstance, CharacterCold, bool>>();
+    private static readonly Func<ItemInstance, CharacterCold, string, bool>? AccessoryWearableForSection =
+        AccessTools.Method(typeof(InventoryCommands), "WearableBy", [typeof(ItemInstance), typeof(CharacterCold), typeof(string)])
+            ?.CreateDelegate<Func<ItemInstance, CharacterCold, string, bool>>();
+    private static readonly Func<ItemInstance, CharacterCold, bool>? LegacyAccessoryWearable =
+        AccessoryWearableForSection is null
+            ? AccessTools.Method(typeof(InventoryCommands), "WearableBy", [typeof(ItemInstance), typeof(CharacterCold)])
+                ?.CreateDelegate<Func<ItemInstance, CharacterCold, bool>>()
+            : null;
 
     private static void InstallAccessoryQuickEquip(ModContext context)
     {
@@ -41,14 +47,16 @@ public sealed partial class AvatarMod
     {
         var (primary, extra) = item.AttachSlot switch
         {
-            3 => ("head", "eyes_hats"),
+            3 when !tallEyeSlot => ("head", "eyes_hats"),
             14 => ("belt", "eyes_belts"),
             _ => ("", "")
         };
         if (from != "main" || extra.Length == 0 || wearer is null || item.Quantity != 1 ||
             !root.Items.Any(worn => worn.Section == primary) || root.Items.Any(worn => worn.Section == extra) ||
             InventoryCommands.SectionClosed(wearer, extra) ||
-            InventoryCommands.SlotRefusal(extra, item, AccessoryWearable(item, wearer)) is not null)
+            !(AccessoryWearableForSection?.Invoke(item, wearer, extra) ??
+                LegacyAccessoryWearable?.Invoke(item, wearer) ?? false) ||
+            InventoryCommands.SlotRefusal(extra, item, wearable: true) is not null)
             return InventoryCommands.TryEquip(root, item, wearer);
 
         bool rotated = item.Rotated;

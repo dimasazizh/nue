@@ -20,6 +20,7 @@ public sealed partial class SearchMod : IMod
     const string Prefix = "NueSearch.";
     const string StockView = "scrollview_backpack_content";
     const string ClearAction = "nue-search-clear";
+    private const float ClearWidth = 30, ClearHeight = 19, ClearInset = 2;
     static readonly Dictionary<string,string> Queries = new();
     sealed record GearComparisonTarget(InventoryItemView Item, string? HoveredName, string? EquippedName);
     static readonly ConditionalWeakTable<object,GearComparisonTarget> Comparisons = new();
@@ -85,7 +86,7 @@ public sealed partial class SearchMod : IMod
     {
         var player = RouterPlayer.GetValue(__instance)!;
         if (ProductionSearchInput(e, player)) return false;
-        if(e.Screen is ("inventory" or "loot" or "trader") &&
+        if(e.Screen is ("inventory" or "loot" or "trader" or "bag" or "loot-bag") &&
             e.Widget=="NueClear" && e.Action==ClearAction)
         {
             var screens=(MyGuiScreenHost)AccessTools.Field(player.GetType(),"FaithfulScreens").GetValue(player)!;
@@ -101,14 +102,25 @@ public sealed partial class SearchMod : IMod
     static string Query(string key) => Queries.GetValueOrDefault(Prefix + key,"").Trim();
     static bool Match(string name,string query) => name.Contains(query,StringComparison.OrdinalIgnoreCase);
 
-    static void Bar(List<UiControl> controls,string key,UiRect r)
+    internal static UiControl FitSearchClear(UiControl button, UiRect frame, UiRect clip)
     {
-        float label = Math.Min(48,r.Width*.4f);
-        var style = new Dictionary<string,string>{{"TextAlign","Left VCenter"}};
-        controls.Add(new(Prefix+key+".label","TextBox",r with {Width=label},NueText.Get("Search"),"","",true,style,default,Pickable:false));
-        controls.Add(new(Prefix+key,"EditBox",r with {X=r.X+label,Width=r.Width-label},
-            Queries.GetValueOrDefault(Prefix+key,""),"","",true,style,new Vector4(.1f,.08f,.06f,.95f),Pickable:true));
+        float scale = Math.Clamp(Math.Min((frame.Height - 2 * ClearInset) / ClearHeight, frame.Width / (2 * ClearWidth)), 0, 1);
+        float width = ClearWidth * scale, height = ClearHeight * scale;
+        var bounds = new UiRect(frame.X + frame.Width - ClearInset - width,
+            frame.Y + (frame.Height - height) / 2, width, height);
+        return StyleJobsCancel(button with { Bounds = bounds, Clip = bounds.Intersect(clip) });
     }
+
+    private static UiControl StyleJobsCancel(UiControl button)
+    {
+        var style = new Dictionary<string, string>(button.Properties)
+            { ["TextAlign"] = "Center", ["TextColour"] = "0.949020 0.607843 0.501961" };
+        return button with { Skin = "Kenshi_Button1", Caption = "X",
+            Properties = style, TextColour = new(.949020f, .607843f, .501961f, 1) };
+    }
+
+    internal static UiRect SearchTextBounds(UiRect frame, UiControl clear) =>
+        frame with { Width = Math.Max(0, clear.Bounds.X - ClearInset - frame.X) };
 
     static object Property(object obj,string name) => AccessTools.Property(obj.GetType(),name).GetValue(obj)!;
 
@@ -118,7 +130,7 @@ public sealed partial class SearchMod : IMod
         if (layout.Find("datapanel") is not {} panel ||
             layout.Find("Content")?.Children.FirstOrDefault(w => w.Children.Contains(panel)) is not {} moneyBox ||
             controls.Find(c => c.Name == StockView) is not {} view) return;
-        int backgroundIndex = controls.FindIndex(c => c.Name == moneyBox.Name && c.Skin == moneyBox.Skin);
+        int backgroundIndex = controls.FindIndex(c => c.Name == moneyBox.Name && (c.Skin == moneyBox.Skin || c.Skin.Length == 0));
         int labelIndex = controls.FindIndex(c => c.Name == "datapanel-label-0");
         int valueIndex = controls.FindIndex(c => c.Name == "datapanel-value-0");
         if (backgroundIndex < 0 || labelIndex < 0 || valueIndex < 0) return;
@@ -127,34 +139,35 @@ public sealed partial class SearchMod : IMod
         var stock = view.Bounds;
         float top = background.Bounds.Y;
         float gap = Math.Max(2, label.Bounds.Height * .20f);
-        float height = Math.Min(background.Bounds.Height, Math.Min(label.Bounds.Height * 1.20f, stock.Y - top - gap));
+        float preferredHeight = Math.Max(ClearHeight + 2 * ClearInset,
+            Math.Min(background.Bounds.Height, label.Bounds.Height * 1.20f));
+        float height = Math.Min(preferredHeight, stock.Y - top - gap);
         if (height <= 0 || stock.Width <= 4 * gap) return;
         float moneyWidth = Math.Min(background.Bounds.Width, stock.Width * .44f);
-        float clearWidth = Math.Min(height * 1.25f, stock.Width * .18f);
-        float searchWidth = stock.Width - moneyWidth - clearWidth - 2 * gap;
+        float searchWidth = stock.Width - moneyWidth - gap;
         if (searchWidth <= 0) return;
 
         var money = new UiRect(stock.X, top, moneyWidth, height);
         var moneyClip = window.Intersect(money);
-        controls[backgroundIndex] = background with { Bounds = money, Clip = moneyClip };
+        controls[backgroundIndex] = background with { Bounds = money, Clip = moneyClip, Skin = "", Background = default };
         float inset = Math.Min(gap, moneyWidth * .05f);
         float innerWidth = moneyWidth - 2 * inset;
         MoveMoneyText(labelIndex, new(money.X + inset, top, innerWidth * .40f, height), "Left VCenter");
         MoveMoneyText(valueIndex, new(money.X + inset + innerWidth * .40f, top, innerWidth * .60f, height), "Right VCenter");
 
         var field = new UiRect(money.X + money.Width + gap, top, searchWidth, height);
-        AddStockSearch(controls, screens, id, window, field, stock.X + stock.Width - clearWidth, clearWidth);
+        AddStockSearch(controls, screens, id, window, field);
 
         void MoveMoneyText(int index, UiRect bounds, string align)
         {
             var control = controls[index];
             var properties = new Dictionary<string,string>(control.Properties) { ["TextAlign"] = align };
-            controls[index] = control with { Bounds = bounds, Properties = properties, Clip = moneyClip };
+            controls[index] = control with { Bounds = bounds, Properties = properties, Clip = moneyClip, Skin = "", Background = default };
         }
     }
 
     static void AddStockSearch(List<UiControl> controls, MyGuiScreenHost screens, string id, UiRect window,
-        UiRect field, float clearX, float clearWidth, string? key = null, string hint = "Search items")
+        UiRect frame, string? key = null, string hint = "Search items")
     {
         string name = Prefix + (key ?? id);
         string query = screens.GetText(id, name);
@@ -169,13 +182,17 @@ public sealed partial class SearchMod : IMod
             style["SelectionStart"] = edit.SelectionStart.ToString(CultureInfo.InvariantCulture);
             style["SelectionLength"] = edit.SelectionLength.ToString(CultureInfo.InvariantCulture);
         }
-        controls.Add(new(name,"EditBox",field,query,"","Kenshi_GenericTextBoxBorderlessSkin",true,style,default,Pickable:true,Clip:window));
+        var clip = frame.Intersect(window);
+        var clear = FitSearchClear(new(key is null ? "NueClear" : "NueClear." + key, "Button", frame,
+            "", ClearAction, "", true, new Dictionary<string, string>(), default, Pickable: true), frame, clip);
+        var field = SearchTextBounds(frame, clear);
+        if (field.Width <= 0 || clip.Width <= 0 || clip.Height <= 0) return;
+        controls.Add(new("NueSearchFrame", "Widget", frame, "", "", "Kenshi_GenericTextBoxBorderlessSkin", true,
+            new Dictionary<string, string>(), default, Pickable: false, Clip: clip));
+        controls.Add(new(name,"EditBox",field,query,"","",true,style,default,Pickable:true,Clip:field.Intersect(clip)));
         if (!focused && query.Length == 0)
             controls.Add(new("NueSearchHint","TextBox",field,NueText.Get(hint),"","",true,style,default,Pickable:false,Clip:field.Intersect(window)));
-        float side = Math.Min(clearWidth, field.Height);
-        var clear = new UiRect(clearX + (clearWidth - side) / 2, field.Y + (field.Height - side) / 2, side, side);
-        controls.Add(new(key is null ? "NueClear" : "NueClear." + key,"Button",clear,"",ClearAction,"Kenshi_CloseButtonSkin",true,
-            new Dictionary<string,string>(),default,Pickable:true,Clip:window));
+        controls.Add(clear);
     }
 
     static void Inventory(object __instance,string id,List<UiControl> controls)
@@ -241,17 +258,13 @@ public sealed partial class SearchMod : IMod
             return Query(id == "bag" ? "inventory" : "loot");
         if (id is ("inventory" or "loot") && controls.Find(c => c.Name == "NueAnimalSearchArea") is {} animal)
         {
-            var area = animal.Bounds;
-            float clear = Math.Min(area.Height * 1.25f, area.Width / 4), gap = Math.Max(2, area.Height * .15f);
-            if (area.Width > clear + gap)
-                AddStockSearch(controls, screens, id, r, area with { Width = area.Width - clear - gap },
-                    area.X + area.Width - clear, clear);
+            AddStockSearch(controls, screens, id, r, animal.Bounds);
             return Query(id);
         }
         string source = id is "loot" or "loot-bag" ? "loot" : "inventory";
         bool shared=(id is "inventory" or "bag" or "loot" or "loot-bag") && screens.IsOpen(source) && screens.Layout(source).Find("NuePreviewArea")!=null;
         if(kind=="trader") VendorSearch(controls,screens,id,r);
-        else if(!shared) Bar(controls,id,new(r.X+6,r.Y+4,Math.Min(160,r.Width*.35f),24));
+        else if(!shared) AddStockSearch(controls, screens, id, r, new(r.X+6,r.Y+4,Math.Min(160,r.Width*.35f),24));
         if (shared && id == source)
             ArrangeInventorySearch(controls, source, screens.Focus?.Widget == Prefix + source);
         return Query(shared ? source : id);
@@ -264,22 +277,20 @@ public sealed partial class SearchMod : IMod
         if (fieldIndex < 0 || clearIndex < 0) return;
         var field = controls[fieldIndex];
         var button = controls[clearIndex];
-        const float buttonWidth = 31, buttonHeight = 32, inset = 2;
         var area = field.Bounds;
         float right = button.Bounds.X + button.Bounds.Width;
-        float height = Math.Max(area.Height, buttonHeight + 2 * inset);
-        var background = new UiRect(area.X, area.Y, right - area.X, height);
-        var clear = new UiRect(right - inset - buttonWidth, area.Y + (height - buttonHeight) / 2,
-            buttonWidth, buttonHeight);
-        var text = new UiRect(area.X, area.Y, clear.X - inset - area.X, height);
+        var background = area with { Width = right - area.X };
+        var clear = FitSearchClear(button, background, field.Clip ?? background);
+        var text = SearchTextBounds(background, clear);
         if (text.Width <= 0) return;
 
         controls[fieldIndex] = field with { Bounds = text, Skin = "", Clip = text.Intersect(field.Clip ?? background) };
-        controls[clearIndex] = button with { Bounds = clear, Clip = background };
+        controls[clearIndex] = clear;
         controls.Insert(fieldIndex, new("NueSearchFrame", "Widget", background, "", "", field.Skin,
             true, new Dictionary<string, string>(), field.Background, Pickable: false, Clip: background));
         if (!focused && Query(source).Length == 0)
-            controls.Add(new("NueSearchHint", "TextBox", text, NueText.Get("Search items"), "", "", true,
+            // Keep the hint beside its field in draw order, below expanded weapon racks.
+            controls.Insert(fieldIndex + 2, new("NueSearchHint", "TextBox", text, NueText.Get("Search items"), "", "", true,
                 field.Properties, default, Pickable: false, Clip: text));
     }
 }

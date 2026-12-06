@@ -62,6 +62,11 @@ public sealed class UnifiedMod : IMod
             Hint = "Enable accessory slots and quick equip. Equipped accessories stay accessible when disabled. " + Restart,
             SubGroup = Core, VisibleWhen = nameof(Avatar))]
         public bool ExtraInventorySlots { get; set; } = true;
+        public const string SplitEyeSlots = "3×1 Eyes + 3×1 Extra Hat";
+        public const string TallEyeSlot = "3×2 Eyes";
+        [Setting("Extra slot layout", Hint = Restart, SubGroup = Core, VisibleWhen = nameof(ExtraInventorySlots),
+            Options = new[] { SplitEyeSlots, TallEyeSlot })]
+        public string ExtraSlotLayout { get; set; } = SplitEyeSlots;
         [Setting("Inventory search", Hint = Restart, SubGroup = Core)] public bool Search { get; set; } = true;
         [Setting("Crafting search", Hint = Restart, SubGroup = Core)] public bool CraftingSearch { get; set; } = true;
         [Setting("Research search", Hint = Restart, SubGroup = Core)] public bool ResearchSearch { get; set; } = true;
@@ -166,7 +171,8 @@ public sealed class UnifiedMod : IMod
         HudTabs.HudTabsMod.InstallReadouts(context);
         if (options.Tabs) new HudTabs.HudTabsMod().Initialize(context);
         if (options.Compass) new Compass.CompassMod().Initialize(context);
-        new InventoryAvatar.AvatarMod().Install(context, options.Avatar, options.ExtraInventorySlots);
+        new InventoryAvatar.AvatarMod().Install(context, options.Avatar, options.ExtraInventorySlots,
+            options.ExtraSlotLayout == Options.TallEyeSlot);
         if (options.Avatar && options.ItemMarkersCompatibility)
             InventoryAvatar.AvatarMod.EnableItemMarkersCompatibility(context);
         var comparison = options.GearComparisonMode switch
@@ -178,6 +184,9 @@ public sealed class UnifiedMod : IMod
         if (options.Search || options.CraftingSearch || options.ResearchSearch || comparison != SearchCompare.SearchMod.ComparisonMode.Off)
             new SearchCompare.SearchMod().Install(context, options.Search, options.CraftingSearch, options.ResearchSearch, comparison);
         new SkillPortrait.PortraitMod().Initialize(context);
+        SquadPortraitPulse.Install(context);
+        SmoothInventoryMeters.Install(context);
+        SearchCompare.SearchMod.InstallQueueCancelStyle(context);
         SkillsLayout.Install(context);
         if (options.CharacterInspector) CharacterInspector.Enable(context);
         if (options.TimelightWorldMap) TimelightWorldMap.Install(context);

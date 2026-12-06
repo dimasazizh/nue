@@ -16,6 +16,7 @@ public sealed partial class AvatarMod
         AddHudLines = AccessTools.Method(Player, "AddLines"),
         StatLabelColour = AccessTools.PropertyGetter(Player, "StatLabelColour"),
         SpeedUnit = AccessTools.PropertyGetter(Player, "SpeedUnit");
+    private static readonly bool HudLinesHasView = AddHudLines.GetParameters().Length == 10;
     private static readonly System.Reflection.MethodInfo? HudHealthWordWithFixDying =
         AccessTools.Method(HudPanels, "HealthWord", [typeof(CharacterSnapshot), typeof(bool)]);
     private static readonly System.Reflection.MethodInfo? HudHealthWord =
@@ -109,9 +110,10 @@ public sealed partial class AvatarMod
             controls.Add(new(key, "Widget", row, "", "", "", true, ReadoutFace,
                 new(.13f, .10f, .08f, .85f), Pickable: false, Clip: row));
             float fill = maximum > 0 ? Math.Clamp(value / maximum, 0, 1) : 0;
-            if (fill > 0)
-                controls.Add(new(key + "Fill", "Widget", row with { Width = row.Width * fill },
-                    "", "", "", true, ReadoutFace, new(.33f, .43f, .23f, .85f), Pickable: false, Clip: row));
+            var fillStyle = new Dictionary<string, string>(ReadoutFace)
+                { ["NueMeterOwner"] = $"avatar:{owner.Id}:{name}" };
+            controls.Add(new(key + "Fill", "Widget", row with { Width = row.Width * fill },
+                "", "", "", true, fillStyle, new(.33f, .43f, .23f, .85f), Pickable: false, Clip: row));
             float inset = Math.Min(row.Width * .08f, rowHeight * .24f);
             var text = row with { X = row.X + inset, Width = row.Width - 2 * inset };
             ReadoutText(controls, key + "Name", text, name, ReadoutFace);
@@ -123,8 +125,9 @@ public sealed partial class AvatarMod
             controls.Add(new(name, "Widget", bounds, "", "", "PanelEmpty", true, ReadoutFace,
                 default, Pickable: false, Clip: bounds));
             float font = Math.Max(8, row * .7f);
-            AddHudLines.Invoke(player, [controls, name, lines, row, font, "Kenshi_StandardFont_Medium",
-                "Kenshi_StandardFont_Medium", font, 0f]);
+            object?[] arguments = [controls, name, lines, row, font, "Kenshi_StandardFont_Medium",
+                "Kenshi_StandardFont_Medium", font, 0f];
+            AddHudLines.Invoke(player, HudLinesHasView ? [.. arguments, Type.Missing] : arguments);
         }
     }
 
