@@ -289,7 +289,8 @@ public sealed partial class SearchMod : IMod
         controls.Insert(fieldIndex, new("NueSearchFrame", "Widget", background, "", "", field.Skin,
             true, new Dictionary<string, string>(), field.Background, Pickable: false, Clip: background));
         if (!focused && Query(source).Length == 0)
-            controls.Add(new("NueSearchHint", "TextBox", text, NueText.Get("Search items"), "", "", true,
+            // Keep the hint beside its field in draw order, below expanded weapon racks.
+            controls.Insert(fieldIndex + 2, new("NueSearchHint", "TextBox", text, NueText.Get("Search items"), "", "", true,
                 field.Properties, default, Pickable: false, Clip: text));
     }
 }
