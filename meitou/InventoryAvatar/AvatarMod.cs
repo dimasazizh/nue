@@ -33,7 +33,8 @@ public sealed partial class AvatarMod : IMod
         public float yaw = .12f, zoom = 1f, framePadding, eyeHeight;
         public SkeletonRig? idleRig;
         public string[] idleStances = [];
-        public bool idleBreathing, idleHeadTurn;
+        public bool idleBreathing;
+        public float? idleFootHeight;
         public bool expanded, backgroundsOpen;
         public bool showAccessories = true;
         public CharacterId subject = CharacterId.None;
@@ -898,7 +899,7 @@ public sealed partial class AvatarMod : IMod
             ClearPrimaryStack(active);
             if (dragged == active) dragHost=null; active.subject=CharacterId.None; active.openRack=null; active.expanded=active.backgroundsOpen=false; active.choice=0; return;
         }
-        if(active.subject!=c.Id) { active.publishedPainter=null; active.framePoints=null; active.idleRig=null; active.idleStances=[]; active.idleBreathing=active.idleHeadTurn=false; active.subject=c.Id; active.openRack=null; ClearPrimaryStack(active); active.yaw=.12f; active.zoom=1f; dragHost=null; active.choice=0; active.expanded=active.backgroundsOpen=false; active.Clock.Restart(); }
+        if(active.subject!=c.Id) { active.publishedPainter=null; active.framePoints=null; active.idleRig=null; active.idleStances=[]; active.idleBreathing=false; active.idleFootHeight=null; active.subject=c.Id; active.openRack=null; ClearPrimaryStack(active); active.yaw=.12f; active.zoom=1f; dragHost=null; active.choice=0; active.expanded=active.backgroundsOpen=false; active.Clock.Restart(); }
         float t=(float)active.Clock.Elapsed.TotalSeconds;
         var bar = Bar.Invoke(Editor.GetValue(__instance), null);
         CharacterPose StandingPose(string name) =>
@@ -952,20 +953,14 @@ public sealed partial class AvatarMod : IMod
 
     private static IReadOnlyList<CharacterPose> IdlePoses(object host, object? bar, string? preferred, float seconds)
     {
-        const string headTurn = "idle_turnhead";
-        const float hold = 7.5f, blend = .8f;
+        const float hold = 7.5f, blend = 1.15f;
         var stances = active.idleStances;
         string fallback = string.IsNullOrWhiteSpace(preferred) || preferred.Contains("timid", StringComparison.OrdinalIgnoreCase)
             ? "idle_stand_relax" : preferred;
-        float time = seconds % hold;
-        float turnTime = time - 2.6f;
-        float turnLength = active.idleHeadTurn ? ClipLength(host, headTurn) : 0;
-        float gesture = turnLength > 0 && turnTime > 0 && turnTime < turnLength
-            ? .65f * MathF.Sin(MathF.PI * turnTime / turnLength) : 0;
-        var layers = new List<CharacterPose>(4);
+        var layers = new List<CharacterPose>(3);
         if (stances.Length == 0)
         {
-            layers.Add(new(fallback, (float)ClipTime.Invoke(bar, [fallback, seconds])!, 1 - gesture));
+            layers.Add(new(fallback, (float)ClipTime.Invoke(bar, [fallback, seconds])!, 1));
         }
         else
         {
@@ -979,12 +974,18 @@ public sealed partial class AvatarMod : IMod
             for (int i = 0; i < stances.Length; i++)
             {
                 float weight = i == current ? 1 - mix : i == next ? mix : 0;
-                if (weight > 0) layers.Add(new(stances[i], 0, weight * (1 - gesture)));
+                if (weight > 0) layers.Add(new(stances[i], 0, weight));
             }
         }
-        if (gesture > 0)
-            layers.Add(new(headTurn, turnTime, gesture));
-        return active.idleBreathing ? WithAvatarBreathing(host, layers, seconds) : layers;
+        const string breath = "breathing noarms";
+        if (active.idleBreathing && (Lengths.GetValue(host) as AnimationLengths)?.Of(breath) is float duration && duration > 0)
+        {
+            // Ease through the ends of the breathing clip without jumping from the last sample to the first.
+            float phase = (seconds * .19f) % 1;
+            float sample = (.5f - .5f * MathF.Cos(phase * MathF.Tau)) * duration;
+            layers.Add(new(breath, Math.Min(sample, MathF.BitDecrement(duration)), .22f));
+        }
+        return layers;
     }
 
     private static IReadOnlyList<CharacterPose> WithAvatarBreathing(object host,

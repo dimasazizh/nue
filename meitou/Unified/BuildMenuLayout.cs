@@ -408,8 +408,12 @@ internal static class BuildMenuLayout
             var source = searchPanel.Bounds;
             var target = new UiRect(browserX, bottom - searchHeight, browserWidth, searchHeight);
             var movedSearch = searchControls.Select(control => Move(control, source, target))
-                .Select(control => control.Name is "build-search-panel" or "build-search-frame"
-                    ? control with { Skin = "" } : control).ToArray();
+                .Select(control => control.Name switch
+                {
+                    "build-search-panel" => control with { Skin = "" },
+                    "build-search-frame" => control with { Skin = "Kenshi_GenericTextBoxBorderlessSkin" },
+                    _ => control
+                }).ToArray();
             var frame = movedSearch.FirstOrDefault(c => c.Name == "build-search-frame");
             var clear = movedSearch.FirstOrDefault(c => c.Name == "build-search-clear");
             if (frame is not null && clear is not null)
