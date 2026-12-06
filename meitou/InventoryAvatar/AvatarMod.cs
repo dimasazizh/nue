@@ -73,6 +73,8 @@ public sealed partial class AvatarMod : IMod
     private static readonly Type Player = GameType("PlayerInterface"), Host = GameType("GameHost"),
         Render = GameType("Rendering.Characters.CharacterRenderer");
     private static readonly FieldInfo PlayerField = AccessTools.Field(Host, "Player");
+    private static readonly Type? CharacterFeed = Host.Assembly.GetType("Meitou.Game.Host.WorldSync.CharacterFeed");
+    private static readonly FieldInfo? CharacterFeedHost = CharacterFeed is null ? null : AccessTools.Field(CharacterFeed, "<host>P");
     private static readonly FieldInfo Screens = AccessTools.Field(Player, "FaithfulScreens");
     private static readonly MethodInfo GetInventory = AccessTools.PropertyGetter(Player, "InventoryWindows");
     private static readonly MethodInfo Owner = AccessTools.Method(GameType("Ui.InventoryWindows"), "WindowCharacter");
@@ -160,7 +162,7 @@ public sealed partial class AvatarMod : IMod
         context.Harmony.Patch(AccessTools.Method(GameType("Ui.ScreenRouter"), "FaithfulAction"),
             prefix: new HarmonyMethod(typeof(AvatarMod), nameof(InspectorAction)));
 #endif
-        After(Host, "FillDrawList", nameof(Prepare));
+        After(CharacterFeed ?? Host, "FillDrawList", nameof(Prepare));
         After(typeof(MyGuiScreenHost),"Raise",nameof(KeepBagAbove));
         After(Render,"GatherPortraitKeys",nameof(IncludePartnerPose));
         context.Harmony.Patch(AccessTools.Method(Render,"Dispose"), prefix:new HarmonyMethod(typeof(AvatarMod),nameof(ReleasePartnerTargets)));
@@ -827,8 +829,9 @@ public sealed partial class AvatarMod : IMod
 
     private static void Prepare(object __instance, CharacterDrawList list)
     {
-        ui=PlayerField.GetValue(__instance);
-        var nextRenderer = GetRenderer.Invoke(__instance,null);
+        var host = CharacterFeedHost?.GetValue(__instance) ?? __instance;
+        ui=PlayerField.GetValue(host);
+        var nextRenderer = GetRenderer.Invoke(host,null);
         if (!ReferenceEquals(renderer,nextRenderer))
         {
             own.publishedPainter = other.publishedPainter = null;
@@ -837,10 +840,10 @@ public sealed partial class AvatarMod : IMod
         renderer = nextRenderer;
         if(renderer==null || ui==null) return;
         active = other;
-        PrepareSubject(__instance,list);
+        PrepareSubject(host,list);
         if (Equals(Stage.GetValue(renderer),other.request)) Stage.SetValue(renderer,null);
         active = own;
-        PrepareSubject(__instance,list);
+        PrepareSubject(host,list);
     }
 
     private static void PrepareSubject(object __instance, CharacterDrawList list)

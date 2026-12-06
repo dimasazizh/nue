@@ -19,12 +19,16 @@ internal static class ContainerHighlights
     private static readonly Vector4 Other = new(1f, .23f, .19f, 1f);
     private static Type GameType(string name) => typeof(IMod).Assembly.GetType("Meitou.Game." + name, true)!;
     private static readonly Type Host = GameType("GameHost");
+    private static readonly Type? GameLoop = Host.Assembly.GetType("Meitou.Game.Host.GameLoop");
+    private static readonly FieldInfo? LoopHost = GameLoop is null ? null : AccessTools.Field(GameLoop, "<host>P");
+    private static readonly FieldInfo? Transitions = AccessTools.Field(Host, "Transitions");
+    private static readonly FieldInfo? HostInput = AccessTools.Field(Host, "Input");
     private static readonly FieldInfo Session = AccessTools.Field(Host, "Session"),
         Gpu = AccessTools.Field(Host, "Gpu"),
         ScreenshotRequested = AccessTools.Field(Host, "ScreenshotRequested"),
         OutlinedBuildings = AccessTools.Field(GameType("Rendering.Frame.WorldGpu"), "OutlinedBuildings");
-    private static readonly MethodInfo Covered = AccessTools.PropertyGetter(Host, "Covered"),
-        HighlightHeld = AccessTools.Method(Host, "HighlightHeld");
+    private static readonly MethodInfo Covered = AccessTools.PropertyGetter(Transitions?.FieldType ?? Host, "Covered"),
+        HighlightHeld = AccessTools.Method(HostInput?.FieldType ?? Host, "HighlightHeld");
     private static readonly Dictionary<string, bool> StorageRecords = new(StringComparer.Ordinal);
     private static UnifiedMod.Options settings = null!;
     private static GameDatabase database = null!;
@@ -42,7 +46,10 @@ internal static class ContainerHighlights
         settings = options;
         database = context.Data;
         var renderer = GameType("Rendering.Objects.WorldObjectRenderer");
-        context.Harmony.Patch(AccessTools.Method(Host, "DrawFrame"),
+        var drawFrame = AccessTools.Method(Host, "DrawFrame")
+            ?? (GameLoop is null ? null : AccessTools.Method(GameLoop, "DrawFrame"))
+            ?? throw new MissingMethodException(Host.FullName, "DrawFrame");
+        context.Harmony.Patch(drawFrame,
             prefix: new HarmonyMethod(typeof(ContainerHighlights), nameof(BeginFrame)),
             finalizer: new HarmonyMethod(typeof(ContainerHighlights), nameof(EndFrame)));
         context.Harmony.Patch(AccessTools.Method(renderer, "SelectingKey"),
@@ -52,10 +59,13 @@ internal static class ContainerHighlights
     private static void BeginFrame(object __instance, out Frame? __state)
     {
         __state = null;
-        if (!settings.ContainerHighlights || Session.GetValue(__instance) is not WorldSession session ||
-            session.Camera.IsFree || ScreenshotRequested.GetValue(__instance) is true ||
-            Covered.Invoke(__instance, null) is true || !Held(__instance, session) ||
-            Gpu.GetValue(__instance) is not {} gpu ||
+        if (!settings.ContainerHighlights) return;
+        var host = LoopHost is not null && LoopHost.DeclaringType!.IsInstanceOfType(__instance)
+            ? LoopHost.GetValue(__instance)! : __instance;
+        if (Session.GetValue(host) is not WorldSession session ||
+            session.Camera.IsFree || ScreenshotRequested.GetValue(host) is true ||
+            Covered.Invoke(Transitions?.GetValue(host) ?? host, null) is true || !Held(host, session) ||
+            Gpu.GetValue(host) is not {} gpu ||
             OutlinedBuildings.GetValue(gpu) is not IReadOnlyList<(string Key, float Y, Vector4 Colour)> native) return;
 
         var snapshot = session.CurrentSnapshot;
@@ -107,7 +117,7 @@ internal static class ContainerHighlights
 
     private static bool Held(object host, WorldSession session)
     {
-        if (HighlightHeld.Invoke(host, null) is true || session.Input.IsHeld(Binding.Of(Key.LeftAlt)) ||
+        if (HighlightHeld.Invoke(HostInput?.GetValue(host) ?? host, null) is true || session.Input.IsHeld(Binding.Of(Key.LeftAlt)) ||
             session.Input.IsHeld(Binding.Of(Key.RightAlt))) return true;
         string text = settings.ContainerHighlightKey?.Trim() ?? "";
         if (text != parsedText)
