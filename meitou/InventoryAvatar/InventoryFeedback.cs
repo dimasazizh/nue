@@ -87,8 +87,7 @@ public sealed partial class AvatarMod
             [typeof(int), typeof(int), typeof(UiRect?), paint.GetParameters()[6].ParameterType]);
 
         HarmonyMethod Hook(string name) => new(typeof(AvatarMod), name);
-        context.Harmony.Patch(drop, postfix: new HarmonyMethod(
-            AccessTools.Method(typeof(AvatarMod), nameof(ReadDropTarget)).MakeGenericMethod(spot)));
+        context.Harmony.Patch(drop, transpiler: Hook(nameof(ObserveDropTarget)));
         context.Harmony.Patch(AccessTools.Method(windows, "AddInventoryDrag"),
             postfix: new HarmonyMethod(typeof(AvatarMod), nameof(DrawValidDrop)) { priority = Priority.Last });
         context.Harmony.Patch(AccessTools.Method(windows, "SayHeld"), postfix: Hook(nameof(RememberDropCommand)));
@@ -109,10 +108,32 @@ public sealed partial class AvatarMod
             transpiler: Hook(nameof(ObserveFullPickup)));
     }
 
-    private static void ReadDropTarget<T>(object __instance, T __result)
+    private static IEnumerable<CodeInstruction> ObserveDropTarget(IEnumerable<CodeInstruction> instructions, MethodBase original)
     {
-        var feedback = DragFeedbacks.GetOrCreateValue(__instance);
-        object? result = __result;
+        var resultType = ((MethodInfo)original).ReturnType;
+        var observe = AccessTools.Method(typeof(AvatarMod), nameof(ReadDropTarget));
+        foreach (var code in instructions)
+        {
+            if (code.opcode == OpCodes.Ret)
+            {
+                // Leave the original DropSpot on the stack and pass a boxed copy to the observer.
+                var duplicate = new CodeInstruction(OpCodes.Dup);
+                duplicate.labels.AddRange(code.labels);
+                duplicate.blocks.AddRange(code.blocks);
+                code.labels.Clear();
+                code.blocks.Clear();
+                yield return duplicate;
+                if (resultType.IsValueType) yield return new(OpCodes.Box, resultType);
+                yield return new(OpCodes.Ldarg_0);
+                yield return new(OpCodes.Call, observe);
+            }
+            yield return code;
+        }
+    }
+
+    private static void ReadDropTarget(object? result, object windows)
+    {
+        var feedback = DragFeedbacks.GetOrCreateValue(windows);
         feedback.Candidate = result is not null && Convert.ToInt32(dropKind.GetValue(result)) == 2 &&
             dropWindow.GetValue(result) is ItemOwner owner && dropSection.GetValue(result) is string section &&
             dropX.GetValue(result) is int x && dropY.GetValue(result) is int y &&
