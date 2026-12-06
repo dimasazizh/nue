@@ -24,11 +24,16 @@ public sealed partial class AvatarMod : IMod
 {
     private const string Texture = "nue:inventory-avatar";
     private static readonly string[] Labels = ["Idle", "Attack stance", "Sitting on mat", "Sleeping / lying"];
+    private static readonly string[] StandingIdles =
+        ["idle_stand_normal", "idle_stand_relax", "idle_stand_confident", "idle_stand_guard", "idle_stand_stiff"];
     private sealed class PreviewState
     {
         public readonly Stopwatch Clock = Stopwatch.StartNew();
         public int choice, background, width = 280, height = 540, framedPose = -1;
         public float yaw = .12f, zoom = 1f, framePadding, eyeHeight;
+        public SkeletonRig? idleRig;
+        public string[] idleStances = [];
+        public bool idleBreathing, idleHeadTurn;
         public bool expanded, backgroundsOpen;
         public bool showAccessories = true;
         public CharacterId subject = CharacterId.None;
@@ -152,6 +157,7 @@ public sealed partial class AvatarMod : IMod
         context.Harmony.Patch(AccessTools.Method(GameType("Ui.InventoryWindows"),"Spot"),
             prefix:new HarmonyMethod(typeof(AvatarMod),nameof(WeaponDrop)));
         InstallEquipmentDropPreview(context);
+        InstallInventoryFeedback(context);
         void After(Type type, string target, string method) => context.Harmony.Patch(AccessTools.Method(type,target),
             postfix: new HarmonyMethod(typeof(AvatarMod),method));
         foreach(string name in new[]{"PlaceCharacterWindow","PlaceBagWindow"})
@@ -861,19 +867,18 @@ public sealed partial class AvatarMod : IMod
             ClearPrimaryStack(active);
             if (dragged == active) dragHost=null; active.subject=CharacterId.None; active.openRack=null; active.expanded=active.backgroundsOpen=false; active.choice=0; return;
         }
-        if(active.subject!=c.Id) { active.publishedPainter=null; active.framePoints=null; active.subject=c.Id; active.openRack=null; ClearPrimaryStack(active); active.yaw=.12f; active.zoom=1f; dragHost=null; active.choice=0; active.expanded=active.backgroundsOpen=false; active.Clock.Restart(); }
+        if(active.subject!=c.Id) { active.publishedPainter=null; active.framePoints=null; active.idleRig=null; active.idleStances=[]; active.idleBreathing=active.idleHeadTurn=false; active.subject=c.Id; active.openRack=null; ClearPrimaryStack(active); active.yaw=.12f; active.zoom=1f; dragHost=null; active.choice=0; active.expanded=active.backgroundsOpen=false; active.Clock.Restart(); }
         float t=(float)active.Clock.Elapsed.TotalSeconds;
         var bar = Bar.Invoke(Editor.GetValue(__instance), null);
         CharacterPose StandingPose(string name) =>
             new(name, (float)ClipTime.Invoke(bar, [name, t])!, 1);
         IReadOnlyList<CharacterPose> poses = active.choice switch {
+            0 => IdlePoses(__instance, bar, look.Body?.IdleStance, t),
             2 => [new("sitting idle",t*.55f,1)],
             3 => [new("sleeponfloor",t*.1f,1)],
             _ => [StandingPose(look.Body?.IdleStance ?? "idle_stand_relax")] };
         bool drawn = false, backDrawn = false;
         var library = Library.GetValue(__instance) as AnimationLibrary;
-        if (active.choice == 0)
-            poses = WithAvatarBreathing(__instance, poses, t);
         if (active.choice == 1 && library is {} lib)
         {
             var preferred = c.BackDrawn ? WeaponShown.BackDrawn : WeaponShown.Drawn;
@@ -913,6 +918,35 @@ public sealed partial class AvatarMod : IMod
 
     private static float ClipLength(object host, string clip) =>
         (Lengths.GetValue(host) as AnimationLengths)?.Of(clip) ?? 1;
+
+    private static IReadOnlyList<CharacterPose> IdlePoses(object host, object? bar, string? preferred, float seconds)
+    {
+        const string headTurn = "idle_turnhead";
+        const float hold = 6, blend = .5f;
+        var stances = active.idleStances;
+        string fallback = string.IsNullOrWhiteSpace(preferred) || preferred.Contains("timid", StringComparison.OrdinalIgnoreCase)
+            ? "idle_stand_relax" : preferred;
+        float time = seconds % hold;
+        int start = Array.IndexOf(stances, fallback);
+        int index = stances.Length == 0 ? 0 : ((int)(seconds / hold) + Math.Max(0, start)) % stances.Length;
+        string current = stances.Length == 0 ? fallback : stances[index];
+        float mix = stances.Length > 1 ? Math.Clamp((time - (hold - blend)) / blend, 0, 1) : 0;
+        mix = mix * mix * (3 - 2 * mix);
+
+        float turnTime = time - 2.6f;
+        float turnLength = active.idleHeadTurn ? ClipLength(host, headTurn) : 0;
+        float gesture = turnLength > 0 && turnTime > 0 && turnTime < turnLength
+            ? .65f * MathF.Sin(MathF.PI * turnTime / turnLength) : 0;
+        var layers = new List<CharacterPose>(4)
+        {
+            new(current, (float)ClipTime.Invoke(bar, [current, time])!, (1 - mix) * (1 - gesture))
+        };
+        if (mix > 0)
+            layers.Add(new(stances[(index + 1) % stances.Length], 0, mix * (1 - gesture)));
+        if (gesture > 0)
+            layers.Add(new(headTurn, turnTime, gesture));
+        return active.idleBreathing ? WithAvatarBreathing(host, layers, seconds) : layers;
+    }
 
     private static IReadOnlyList<CharacterPose> WithAvatarBreathing(object host,
         IReadOnlyList<CharacterPose> poses, float seconds)

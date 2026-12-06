@@ -170,6 +170,8 @@ public sealed class UnifiedMod : IMod
             options.Hover, options.Examine, racialXp: true, publishInventoryReadouts: options.Avatar);
         HudTabs.HudTabsMod.InstallReadouts(context);
         FloorControl.Install(context);
+        CharacterWindowReveal.Install(context);
+        SquadSpeedHover.Install(context);
         if (options.Tabs) new HudTabs.HudTabsMod().Initialize(context);
         if (options.Compass) new Compass.CompassMod().Initialize(context);
         new InventoryAvatar.AvatarMod().Install(context, options.Avatar, options.ExtraInventorySlots,

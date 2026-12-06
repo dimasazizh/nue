@@ -101,7 +101,8 @@ internal static class FloorControl
         float elapsed = Pulses.TryGetValue(__instance, out var pulse)
             ? (float)Stopwatch.GetElapsedTime(pulse.Started).TotalSeconds
             : float.PositiveInfinity;
-        int textIndex = InsertIcons(controls, index + 1, iconBounds, clip, pulse?.Direction ?? 0, elapsed);
+        int currentFloor = number();
+        int textIndex = InsertIcons(controls, index + 1, iconBounds, clip, currentFloor, pulse?.Direction ?? 0, elapsed);
         var numberBounds = vertical ? bounds with { Height = bounds.Height * .51f }
             : new UiRect(bounds.X + bounds.Width * .52f, bounds.Y, bounds.Width * .40f, bounds.Height);
         var numberStyle = new Dictionary<string, string>
@@ -111,7 +112,6 @@ internal static class FloorControl
             ["FontPixels"] = Math.Max(1, (int)Math.Min(numberBounds.Height * .68f, numberBounds.Width * .72f))
                 .ToString(CultureInfo.InvariantCulture)
         };
-        int currentFloor = number();
         float offset = 0;
         if (pulse is not null && elapsed < NumberDuration &&
             pulse.TargetFloor == currentFloor && pulse.PreviousFloor != currentFloor)
@@ -131,11 +131,29 @@ internal static class FloorControl
     }
 
     private static int InsertIcons(List<UiControl> controls, int index, UiRect bounds, UiRect clip,
-        int direction, float elapsed)
+        int floor, int direction, float elapsed)
     {
         float stackAlpha = Math.Clamp((elapsed - .25f) / (IconDuration - .25f), 0, 1);
         if (stackAlpha > 0)
-            AddImage("NueFloorStack", "2 2 64 64", bounds, stackAlpha);
+        {
+            // Floor zero is the ground layer. Basement floors stack below it.
+            int layers = (int)Math.Min(1L + Math.Abs((long)floor), Math.Max(1, (int)(bounds.Height / 2)));
+            float layerHeight = bounds.Height * .58f;
+            float spacing = layers > 1 ? Math.Min(bounds.Height * .22f, (bounds.Height - layerHeight) / (layers - 1)) : 0;
+            float top = bounds.Y + (bounds.Height - layerHeight - spacing * (layers - 1)) / 2;
+            int active = floor < 0 ? layers - 1 : 0;
+            for (int layer = layers - 1; layer >= 0; layer--)
+            {
+                string sprite = (layer == 0, layer == active) switch
+                {
+                    (true, true) => "70 42 64 32",
+                    (true, false) => "2 42 64 32",
+                    (false, true) => "70 78 64 32",
+                    _ => "2 78 64 32"
+                };
+                AddImage($"NueFloorStack-{layer}", sprite, bounds with { Y = top + layer * spacing, Height = layerHeight }, stackAlpha);
+            }
+        }
         if (elapsed >= IconDuration)
             return index;
 

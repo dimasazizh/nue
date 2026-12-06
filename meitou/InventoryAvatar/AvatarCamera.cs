@@ -30,10 +30,17 @@ public sealed partial class AvatarMod
         var live = ((Array)StageFields.Instances.GetValue(__instance)!).GetValue(index)!;
         var world = (Matrix4x4)StageFields.World.GetValue(live)!;
         var asset = StageFields.Asset.GetValue(live)!;
+        var rig = (SkeletonRig)StageFields.Rig.GetValue(asset)!;
+        if (!ReferenceEquals(active.idleRig, rig))
+        {
+            active.idleRig = rig;
+            active.idleStances = StandingIdles.Where(name => rig.Clip(name) is not null).ToArray();
+            active.idleBreathing = rig.Clip("breathing noarms") is not null;
+            active.idleHeadTurn = rig.Clip("idle_turnhead") is not null;
+        }
         if (active.framePoints == null || active.framedKey != r.Key || active.framedPose != active.choice || !ReferenceEquals(asset,active.framedAsset))
         {
             var state = StageFields.State.GetValue(live);
-            var rig = (SkeletonRig)StageFields.Rig.GetValue(asset)!;
             if (state == null || StageFields.Bones.GetValue(state) is not Matrix4x4[] bones) return;
             var points = new List<Vector3>();
             foreach (var name in FrameBones)
@@ -72,20 +79,25 @@ public sealed partial class AvatarMod
         float tilt = active.choice == 3 ? r.Elevation :
             Math.Clamp(MathF.Atan2(active.eyeHeight - centre.Y, levelDistance), -.5f, .5f);
         var direction = forward * MathF.Cos(tilt) + Vector3.UnitY * MathF.Sin(tilt);
+        bool idle = active.choice == 0;
+        if (idle)
+            centre.Y -= (hi.Y - lo.Y) * .045f;
         // Fit with the actual camera angle. Keep clearance even at the closest zoom.
-        float distance = Math.Max(FitDistance(direction, .96f), FitDistance(direction, .87f) * active.zoom);
+        float distance = Math.Max(FitDistance(direction, idle ? .99f : .96f),
+            FitDistance(direction, idle ? .96f : .87f) * active.zoom);
         var pivot = world.Translation + centre;
         __result = (pivot + direction * distance, pivot);
 
         float FitDistance(Vector3 viewDirection, float frameFraction)
         {
             var up = Vector3.Cross(viewDirection, right);
+            float padding = active.framePadding * (active.choice == 0 ? .68f : 1);
             float fit = 0;
             foreach (var point in frame)
             {
                 var delta = point - centre;
-                float horizontal = (Math.Abs(Vector3.Dot(delta, right)) + active.framePadding) / (tanX * frameFraction);
-                float vertical = (Math.Abs(Vector3.Dot(delta, up)) + active.framePadding) / (tanY * frameFraction);
+                float horizontal = (Math.Abs(Vector3.Dot(delta, right)) + padding) / (tanX * frameFraction);
+                float vertical = (Math.Abs(Vector3.Dot(delta, up)) + padding) / (tanY * frameFraction);
                 fit = Math.Max(fit, Vector3.Dot(delta, viewDirection) + Math.Max(horizontal, vertical));
             }
             return fit;
