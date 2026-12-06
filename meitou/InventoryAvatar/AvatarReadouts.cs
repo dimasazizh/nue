@@ -110,9 +110,10 @@ public sealed partial class AvatarMod
             controls.Add(new(key, "Widget", row, "", "", "", true, ReadoutFace,
                 new(.13f, .10f, .08f, .85f), Pickable: false, Clip: row));
             float fill = maximum > 0 ? Math.Clamp(value / maximum, 0, 1) : 0;
-            if (fill > 0)
-                controls.Add(new(key + "Fill", "Widget", row with { Width = row.Width * fill },
-                    "", "", "", true, ReadoutFace, new(.33f, .43f, .23f, .85f), Pickable: false, Clip: row));
+            var fillStyle = new Dictionary<string, string>(ReadoutFace)
+                { ["NueMeterOwner"] = $"avatar:{owner.Id}:{name}" };
+            controls.Add(new(key + "Fill", "Widget", row with { Width = row.Width * fill },
+                "", "", "", true, fillStyle, new(.33f, .43f, .23f, .85f), Pickable: false, Clip: row));
             float inset = Math.Min(row.Width * .08f, rowHeight * .24f);
             var text = row with { X = row.X + inset, Width = row.Width - 2 * inset };
             ReadoutText(controls, key + "Name", text, name, ReadoutFace);

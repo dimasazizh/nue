@@ -184,6 +184,8 @@ public sealed class UnifiedMod : IMod
         if (options.Search || options.CraftingSearch || options.ResearchSearch || comparison != SearchCompare.SearchMod.ComparisonMode.Off)
             new SearchCompare.SearchMod().Install(context, options.Search, options.CraftingSearch, options.ResearchSearch, comparison);
         new SkillPortrait.PortraitMod().Initialize(context);
+        SquadPortraitPulse.Install(context);
+        SmoothInventoryMeters.Install(context);
         SearchCompare.SearchMod.InstallQueueCancelStyle(context);
         SkillsLayout.Install(context);
         if (options.CharacterInspector) CharacterInspector.Enable(context);

@@ -278,6 +278,9 @@ public sealed partial class AvatarMod
         var viewport = new UiRect(content.X + inset, content.Y + viewTop, content.Width - 2 * inset,
             Math.Max(1, content.Height - viewTop - footer));
         b.Positions[StockScroll] = viewport;
+        // The stock slot is visited before the scroll view. Size its backing panel before
+        // native arrangement uses its clip to build the scrollable stock canvas.
+        b.Positions[StockGrid] = viewport;
     }
 
     private static void PrepareVendorScrollView(UiBindings b, MyGuiWidget w, ref UiRect childClip)
@@ -324,17 +327,28 @@ public sealed partial class AvatarMod
     {
         var player = TradePlayer.GetValue(__instance)!;
         var screens = (MyGuiScreenHost)Screens.GetValue(player)!;
-        if (!screens.IsOpen("inventory") ||
-            controls.Find(c => c.Name == "Content") is not {} content ||
-            controls.Find(c => c.Name == StockScroll) is not {} view) return;
+        int viewIndex = controls.FindIndex(c => c.Name == StockScroll);
+        if (!screens.IsOpen("inventory") || viewIndex < 0 ||
+            controls.Find(c => c.Name == "Content") is not {} content) return;
 
+        var view = controls[viewIndex];
+        var viewport = view.Bounds.Intersect(content.Bounds);
+        // The host's wheel handler tests both Bounds and Clip on the scroll control.
+        controls[viewIndex] = view with { Clip = viewport };
         int gridIndex = controls.FindIndex(c => c.Name == StockGrid);
-        if (gridIndex >= 0 && controls.Find(c => c.Properties.GetValueOrDefault("TemplateOwner") == StockScroll &&
-            c.Properties.GetValueOrDefault("TemplatePart") == "Client") is {} client)
+        int clientIndex = controls.FindIndex(c => c.Properties.GetValueOrDefault("TemplateOwner") == StockScroll &&
+            c.Properties.GetValueOrDefault("TemplatePart") == "Client");
+        var gridViewport = viewport;
+        if (clientIndex >= 0)
         {
-            // Native trade arrangement intersects the expanded client with the old grid clip.
+            var client = controls[clientIndex];
+            gridViewport = viewport.Intersect(client.Bounds);
+            controls[clientIndex] = client with { Clip = gridViewport };
+        }
+        if (gridIndex >= 0)
+        {
             var grid = controls[gridIndex];
-            controls[gridIndex] = grid with { Clip = grid.Bounds.Intersect(client.Bounds).Intersect(view.Bounds) };
+            controls[gridIndex] = grid with { Clip = grid.Bounds.Intersect(gridViewport) };
         }
 
         if (screens.Layout("trader").Find("Content") is not {} template ||
