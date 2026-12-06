@@ -476,9 +476,6 @@
         <Widget type="Button" skin="Kenshi_CloseButtonSkin" position="320 5 31 32" align="Right Top" name="Button">
           <UserString key="Event" value="close"/>
         </Widget>
-        <Widget type="Button" skin="Kenshi_PinButtonSkin" position="288 4 31 32" align="Right Top" name="Button">
-          <UserString key="Event" value="pin"/>
-        </Widget>
         <Widget type="EditBox" skin="Kenshi_TextboxPaintedText" position="3 3 285 36" align="Stretch" name="Caption">
           <Property key="Caption" value="Caption"/>
           <Property key="TextAlign" value="Center"/>
@@ -521,9 +518,6 @@
       <Widget type="Widget" skin="Kenshi_InventoryWindowHeaderSkin" position="0 0 504 38" align="HStretch Top">
         <Widget type="Button" skin="Kenshi_CloseButtonSkin" position="468 5 31 32" align="Right Top" name="Button">
           <UserString key="Event" value="close"/>
-        </Widget>
-        <Widget type="Button" skin="Kenshi_PinButtonSkin" position="436 4 31 32" align="Right Top" name="Button">
-          <UserString key="Event" value="pin"/>
         </Widget>
         <Widget type="EditBox" skin="Kenshi_TextboxPaintedText" position="3 4 432 36" align="Stretch" name="Caption">
           <Property key="Caption" value="Caption"/>
@@ -862,9 +856,6 @@
       <Widget type="Widget" skin="Kenshi_GenericWindowHeaderSkin" position="46 0 268 38" align="HStretch Top">
         <Widget type="Button" skin="Kenshi_CloseButtonSkin" position="228 5 31 32" align="Right Top" name="Button">
           <UserString key="Event" value="close"/>
-        </Widget>
-        <Widget type="Button" skin="Kenshi_PinButtonSkin" position="196 4 31 32" align="Right Top" name="Button">
-          <UserString key="Event" value="pin"/>
         </Widget>
         <Widget type="EditBox" skin="Kenshi_TextboxPaintedText" position="3 3 193 36" align="Stretch" name="Action">
           <Property key="Caption" value="CHARACTER INFO PANEL"/>

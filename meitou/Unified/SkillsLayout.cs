@@ -30,6 +30,8 @@ internal static class SkillsLayout
     private static readonly FieldInfo StatsPlayer = AccessTools.GetDeclaredFields(Stats).Single(field => field.FieldType == Player);
     private static readonly MethodInfo Selected = AccessTools.Method(Player, "Selected");
     private static readonly MethodInfo UiScale = AccessTools.PropertyGetter(Player, "UiScale");
+    private static readonly Func<int, int> SkillLineCount =
+        AccessTools.Method(Stats, "Lines", [typeof(int)]).CreateDelegate<Func<int, int>>();
     private static readonly MethodInfo SkillTerms = AccessTools.Method(typeof(World), "SkillTermsOf");
     private static readonly MethodInfo SkillTotal = AccessTools.PropertyGetter(SkillTerms.ReturnType, "Total");
     private static readonly Func<CharacterCold, StatsEnumerated, float> WorkSkill =
@@ -59,6 +61,8 @@ internal static class SkillsLayout
             postfix: new HarmonyMethod(typeof(SkillsLayout), nameof(BindDescription)));
         context.Harmony.Patch(AccessTools.Method(Stats, "AddStatsContent"),
             postfix: new HarmonyMethod(typeof(SkillsLayout), nameof(Arrange)) { priority = Priority.Last });
+        context.Harmony.Patch(AccessTools.Method(Stats, "RowHeight", [typeof(int), typeof(UiControl)]),
+            postfix: new HarmonyMethod(typeof(SkillsLayout), nameof(FitSourceSkillRows)));
         context.Harmony.Patch(AccessTools.Method(typeof(World), "HudOf"),
             postfix: new HarmonyMethod(typeof(SkillsLayout), nameof(CaptureEffectiveValues)));
         var router = Game.GetType("Meitou.Game.Ui.ScreenRouter", true);
@@ -139,6 +143,15 @@ internal static class SkillsLayout
         // Native stats geometry overrides the container of Description1Panel.
         if (layout.Find("NueSkillsDescription") is {} description)
             bindings.RelativePositions[description] = description.Position;
+    }
+
+    private static void FitSourceSkillRows(int __0, UiControl __1, ref float __result)
+    {
+        if (__0 == 0 || __1.Bounds.Height <= 0) return;
+        int lines = SkillLineCount(__0);
+        // Emit every source row so Arrange can size the two visible columns together.
+        if (lines > 0)
+            __result = Math.Min(__result, __1.Bounds.Height / lines);
     }
 
     private static void Arrange(object __instance, List<UiControl> controls)

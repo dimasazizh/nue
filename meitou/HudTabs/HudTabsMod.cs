@@ -31,6 +31,12 @@ public sealed class HudTabsMod : IMod, IUiExtension
     static readonly MethodInfo ButtonLines = AccessTools.Method(ModButtons.PropertyType, "Lines");
     static readonly PropertyInfo UiScale = AccessTools.Property(Player, "UiScale");
     static readonly PropertyInfo StandardPixels = AccessTools.Property(Player, "StandardPixels");
+    static readonly FieldInfo? Session = AccessTools.Field(Player, "Session");
+    static readonly PropertyInfo? SessionClock = Session is null ? null : AccessTools.Property(Session.FieldType, "Clock");
+    static readonly PropertyInfo? ClockHour = FindClockProperty("HourOfDay");
+    static readonly PropertyInfo? ClockSunrise = FindClockProperty("Sunrise");
+    static readonly PropertyInfo? ClockSunset = FindClockProperty("Sunset");
+    static readonly Func<float, float, float, float>? LampDaylight = FindLampDaylight();
     static readonly PropertyInfo HudVisible = AccessTools.Property(Player, "UiVisible");
     static readonly MethodInfo ArrangeUi = AccessTools.Method(Player, "ArrangeUi");
     static readonly MethodInfo ExecuteUiAction = AccessTools.Method(Player, "ExecuteUiAction");
@@ -137,6 +143,15 @@ public sealed class HudTabsMod : IMod, IUiExtension
         for (int i = 0; i < __result.Count; i++)
         {
             var icon = __result[i];
+            if (icon.Name == "SpeedPanel")
+            {
+                // Kenshi_CharacterSpeedSet uses square 50 × 50 frames.
+                var slot = icon.Bounds;
+                float size = Math.Min(slot.Width, slot.Height);
+                __result[i] = icon with { Bounds = new UiRect(slot.X + (slot.Width - size) / 2,
+                    slot.Y + (slot.Height - size) / 2, size, size) };
+                continue;
+            }
             bool railIcon = icon.Name.StartsWith(prefix + "Shortcut", StringComparison.Ordinal) ||
                 icon.Name == prefix + "BuildButton";
             bool timeIcon = icon.Name.StartsWith(prefix + "TimeSpeedButton", StringComparison.Ordinal);
@@ -169,18 +184,8 @@ public sealed class HudTabsMod : IMod, IUiExtension
             ["tooltip_text"] = b.Text.TryGetValue("DayText", out var day) ? day : ""
         };
         controls[index] = clock with { Properties = face, Pickable = true };
-        if (clock.Caption.Length >= 2 && int.TryParse(clock.Caption.AsSpan(0, 2), NumberStyles.None,
-            CultureInfo.InvariantCulture, out int hour))
+        if (ClockPhase(player) is { } phase)
         {
-            string phase = hour switch
-            {
-                >= 5 and < 6 => "dawn",
-                >= 6 and < 7 => "sunrise",
-                >= 7 and < 11 => "morning",
-                >= 11 and < 17 => "noon",
-                >= 17 and < 20 => "sunset",
-                _ => "night"
-            };
             var row = clock.Bounds;
             float size = Math.Min(baseSize * 2.025f, row.Width * .27f);
             float squadLeft = controls.Find(c => c.Name == "SquadPanel")?.Bounds.X ?? row.X;
@@ -192,6 +197,41 @@ public sealed class HudTabsMod : IMod, IUiExtension
                 "clock_" + phase);
         }
         controls.RemoveAll(c => c.Name is "MoneyLabelText" or "MoneyAmountText" or "DayText");
+    }
+
+    static PropertyInfo? FindClockProperty(string name) =>
+        SessionClock is null ? null : AccessTools.Property(SessionClock.PropertyType, name);
+
+    static Func<float, float, float, float>? FindLampDaylight()
+    {
+        var lights = typeof(UiControl).Assembly.GetType("Meitou.Data.World.WorldLights");
+        if (lights is null)
+            return null;
+        var method = AccessTools.Method(lights, "DaylightFactor", [typeof(float), typeof(float), typeof(float)]);
+        return method is { IsStatic: true } && method.ReturnType == typeof(float)
+            ? method.CreateDelegate<Func<float, float, float, float>>()
+            : null;
+    }
+
+    static string? ClockPhase(object player)
+    {
+        if (LampDaylight is null || Session?.GetValue(player) is not { } session ||
+            SessionClock?.GetValue(session) is not { } clock ||
+            ClockHour?.GetValue(clock) is not double hour ||
+            ClockSunrise?.GetValue(clock) is not double sunrise ||
+            ClockSunset?.GetValue(clock) is not double sunset)
+            return null;
+
+        float daylight = LampDaylight((float)hour, (float)sunrise, (float)sunset);
+        // Meitou's night-controlled outdoor lights switch on at this daylight level.
+        if (daylight <= .1f)
+            return "night";
+
+        bool beforeNoon = hour < (sunrise + sunset) / 2;
+        if (beforeNoon)
+            return daylight < .25f ? "dawn" : daylight < .75f ? "sunrise" : "morning";
+
+        return daylight < 1f ? "sunset" : "noon";
     }
 
     public void Register(UiRegistration registration)
