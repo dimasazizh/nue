@@ -712,7 +712,7 @@ public sealed partial class AvatarMod : IMod
             ReferenceEquals(active.publishedPainter,painter) && painter.HasTexture(TextureName))
         {
             var avatarStyle = new Dictionary<string, string> { ["ImageTexture"] = TextureName, ["ImageFlipV"] = "true" };
-            if (active.choice == 3) avatarStyle["NueAvatarSleeping"] = "true";
+            if (active.choice == 3 || owner.Asleep) avatarStyle["NueAvatarSleeping"] = "true";
             controls.Add(new("NueAvatar","ImageBox",image,"","","",true,avatarStyle,default,Pickable:true,Clip:root));
             AddAvatarRotationButtons(controls, image);
         }

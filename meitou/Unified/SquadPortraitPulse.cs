@@ -75,6 +75,13 @@ internal static class SquadPortraitPulse
             bool critical = string.Equals(status, "Critical", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(status, "Dying", StringComparison.OrdinalIgnoreCase) ||
                 (body.Blood <= 0 && member.Hud is { BleedRate: > 0 });
+            if (!critical && member.Asleep)
+            {
+                var viewport = portrait.Bounds;
+                InventoryAvatar.AvatarMod.AddSleepLetters(controls, i + 1, portraitName, viewport,
+                    viewport.Intersect(portrait.Clip ?? viewport).Intersect(cell.Clip ?? cell.Bounds));
+                continue;
+            }
             if (!critical && !member.Down && !body.Unconscious) continue;
             double period = critical ? 1.40 : 2.30;
             double elapsed = seconds % period;
