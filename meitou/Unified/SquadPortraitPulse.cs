@@ -87,12 +87,12 @@ internal static class SquadPortraitPulse
             if (member.Selected)
             {
                 var bounds = cell.Bounds;
-                var clip = bounds.Intersect(cell.Clip ?? bounds);
-                if (clip.Width > 0 && clip.Height > 0)
+                var selectionClip = bounds.Intersect(cell.Clip ?? bounds);
+                if (selectionClip.Width > 0 && selectionClip.Height > 0)
                 {
                     controls[i] = cell with { Skin = "" };
                     controls.Insert(i + 1, new(portraitName + "-nue-selection", "Widget", bounds, "", "", "", true,
-                        SelectionBorder, default, Pickable: false, Clip: clip));
+                        SelectionBorder, default, Pickable: false, Clip: selectionClip));
                 }
             }
             if (member.Body is not { Dead: false } body) continue;
