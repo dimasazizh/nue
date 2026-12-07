@@ -250,7 +250,8 @@ public sealed class HudTabsMod : IMod, IUiExtension
             return;
 
         var screen = new UiRect(0, 0, (int)Width.GetValue(__instance)!, (int)Height.GetValue(__instance)!);
-        var dock = backdrop.Position.RelativeTo(screen, true);
+        var dock = (b.RelativePositions.TryGetValue(backdrop, out var position) ? position : backdrop.Position)
+            .RelativeTo(screen, true);
         var selection = BuildingSelection.GetValue(__instance);
         if (BuildingFocus.Invoke(selection, null) is { } focus)
         {
