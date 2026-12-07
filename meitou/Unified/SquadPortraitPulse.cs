@@ -28,18 +28,22 @@ internal static class SquadPortraitPulse
         public readonly int Frame = frame;
     }
 
-    private static readonly Dictionary<string, string> SelectionBorder = [];
+    private const int SelectionTile = 80, SelectionColumns = 20, SelectionFps = 20, SelectionLoopSeconds = 20;
     private static readonly Ink[][] InkFrames =
         [Enumerable.Range(0, 36).Select(frame => new Ink(false, frame)).ToArray(),
          Enumerable.Range(0, 36).Select(frame => new Ink(true, frame)).ToArray()];
     private static MethodInfo getPortraitBar = null!, memberOfCell = null!, flush = null!;
     private static FieldInfo overlayField = null!;
     private static string biteTexture = "";
+    private static Dictionary<string, string>[] selectionFrames = [];
+    private static Dictionary<string, string>[] combatSelectionFrames = [];
 
     internal static void Install(ModContext context)
     {
         const string atlas = "nue_portrait_bite.png";
         biteTexture = UiPainter.IconTexture(UiThemes.Asset(atlas, Path.Combine(context.Folder, "gui", "gfx", "Skimsands", atlas)));
+        selectionFrames = LoadSelectionFrames(context.Folder, "nue_portrait_selection_loop.png");
+        combatSelectionFrames = LoadSelectionFrames(context.Folder, "nue_portrait_selection_combat.png");
         var game = typeof(IMod).Assembly;
         var player = game.GetType("Meitou.Game.PlayerInterface", true)!;
         var portraitBar = game.GetType("Meitou.Game.Ui.PortraitBar", true)!;
@@ -54,10 +58,25 @@ internal static class SquadPortraitPulse
         context.Harmony.Patch(paint, prefix: new HarmonyMethod(typeof(SquadPortraitPulse), nameof(PaintStrip)));
     }
 
+    private static Dictionary<string, string>[] LoadSelectionFrames(string folder, string atlas)
+    {
+        string path = UiThemes.Asset(atlas, Path.Combine(folder, "gui", "gfx", "Skimsands", atlas));
+        if (!File.Exists(path)) return [];
+        string texture = UiPainter.IconTexture(path);
+        return Enumerable.Range(0, SelectionFps * SelectionLoopSeconds)
+            .Select(frame => new Dictionary<string, string>
+            {
+                ["ImageTexture"] = texture,
+                ["ImageRect"] = FormattableString.Invariant(
+                    $"{frame % SelectionColumns * SelectionTile} {frame / SelectionColumns * SelectionTile} {SelectionTile} {SelectionTile}")
+            }).ToArray();
+    }
+
     private static void AddStrips(object __instance, List<UiControl> controls, bool hud)
     {
         if (!hud || getPortraitBar.Invoke(__instance, null) is not {} bar) return;
         double seconds = Clock.Elapsed.TotalSeconds;
+        int selectionFrame = (int)(seconds % SelectionLoopSeconds * SelectionFps);
         HashSet<string>? replacedEatenIcons = null;
         for (int i = controls.Count - 1; i >= 0; i--)
         {
@@ -81,21 +100,29 @@ internal static class SquadPortraitPulse
             }
             const string memberPrefix = "member-";
             if (cell.Action != "meitou:member" || !cell.Name.StartsWith(memberPrefix, StringComparison.Ordinal)) continue;
-            string portraitName = "portrait-" + cell.Name[memberPrefix.Length..];
+            string memberKey = cell.Name[memberPrefix.Length..];
+            string portraitName = "portrait-" + memberKey;
             var portrait = controls.Find(c => c.Name == portraitName);
-            if (portrait is null || memberOfCell.Invoke(bar, [portrait]) is not CharacterSnapshot member) continue;
-            if (member.Selected)
+            var member = memberOfCell.Invoke(bar, [portrait ?? cell]) as CharacterSnapshot;
+            // The snapshot's selection is independent of the button's hover and pressed states.
+            bool selected = member?.Selected ?? (cell.Properties.GetValueOrDefault("Checked") is "true" or "1" ||
+                cell.Properties.GetValueOrDefault("State")?.EndsWith("_checked", StringComparison.Ordinal) == true);
+            bool combat = combatSelectionFrames.Length > 0 && controls.Exists(c =>
+                c.Name == "portrait-back-overlay-" + memberKey && c.Properties.GetValueOrDefault("ImageName") == "Combat");
+            var borderFrames = combat ? combatSelectionFrames : selectionFrames;
+            if (selected && borderFrames.Length > 0)
             {
                 var bounds = cell.Bounds;
                 var selectionClip = bounds.Intersect(cell.Clip ?? bounds);
                 if (selectionClip.Width > 0 && selectionClip.Height > 0)
                 {
-                    controls[i] = cell with { Skin = "" };
-                    controls.Insert(i + 1, new(portraitName + "-nue-selection", "Widget", bounds, "", "", "", true,
-                        SelectionBorder, default, Pickable: false, Clip: selectionClip));
+                    controls[i] = cell with { Skin = "PanelEmpty" };
+                    int portraitIndex = portrait is null ? i : controls.IndexOf(portrait);
+                    controls.Insert(Math.Max(i, portraitIndex) + 1, new(portraitName + "-nue-selection", "ImageBox", bounds, "", "", "", true,
+                        borderFrames[selectionFrame], default, Pickable: false, Clip: selectionClip));
                 }
             }
-            if (member.Body is not { Dead: false } body) continue;
+            if (portrait is null || member is null || member.Body is not { Dead: false } body) continue;
             if (body.BeingEaten)
             {
                 if (AddBite(controls, i + 1, portrait, cell, seconds))
@@ -182,21 +209,12 @@ internal static class SquadPortraitPulse
 
     private static bool PaintStrip(UiPainter __instance, UiControl c, int width, int height, object? pass)
     {
-        bool selection = ReferenceEquals(c.Properties, SelectionBorder);
-        var ink = c.Properties as Ink;
-        if (!selection && ink is null) return true;
+        if (c.Properties is not Ink ink) return true;
         if (overlayField.GetValue(__instance) is not DebugOverlay overlay || c.Clip is not {} clip) return false;
         clip = clip.Intersect(new(0, 0, width, height));
         if (clip.Width <= 0 || clip.Height <= 0) return false;
-        if (selection)
-        {
-            DrawSelection(overlay, c.Bounds, Clock.Elapsed.TotalSeconds);
-            flush.Invoke(overlay, [width, height, clip, pass]);
-            return false;
-        }
-
         var strip = c.Bounds;
-        float phase = (float)ink!.Frame / Frames;
+        float phase = (float)ink.Frame / Frames;
         float front = Math.Min(phase, 1);
         var colour = ink.Critical ? new Vector3(1, .24f, .30f) : new Vector3(.24f, .72f, 1);
         const float traceWidth = 2.8f;
@@ -230,43 +248,5 @@ internal static class SquadPortraitPulse
 
         void DrawDot(Vector2 point, float size, Vector3 rgb, float alpha) =>
             overlay.Line(point.X - .5f, point.Y, point.X + .5f, point.Y, size, new(rgb, alpha));
-    }
-
-    private static void DrawSelection(DebugOverlay overlay, UiRect bounds, double seconds)
-    {
-        float scale = Math.Min(bounds.Width, bounds.Height) / 80;
-        float inset = 3 * scale;
-        float left = bounds.X + inset, right = bounds.X + bounds.Width - inset;
-        float top = bounds.Y + inset, bottom = bounds.Y + bounds.Height - inset;
-        float horizontal = right - left, vertical = bottom - top;
-        float perimeter = 2 * (horizontal + vertical);
-        if (horizontal <= 0 || vertical <= 0) return;
-        var yellow = new Vector3(232, 189, 114) / 255f;
-        var core = Vector3.Lerp(yellow, Vector3.One, .55f);
-        const double loopSeconds = 20;
-        float head = (float)(seconds % loopSeconds / loopSeconds);
-        float distance = 0;
-        Edge(new(left, top), new(right, top), horizontal);
-        Edge(new(right, top), new(right, bottom), vertical);
-        Edge(new(right, bottom), new(left, bottom), horizontal);
-        Edge(new(left, bottom), new(left, top), vertical);
-
-        void Edge(Vector2 from, Vector2 to, float length)
-        {
-            int segments = Math.Clamp((int)MathF.Ceiling(48 * length / perimeter), 1, 48);
-            for (int i = 0; i < segments; i++)
-            {
-                float phase = head - (distance + (i + .5f) * length / segments) / perimeter;
-                // Two equally spaced leading points leave long tails around the rectangle.
-                float age = phase - .5f * MathF.Floor(phase * 2);
-                float energy = MathF.Pow(Math.Clamp(1 - age / .46f, 0, 1), 1.35f);
-                var a = Vector2.Lerp(from, to, (float)i / segments);
-                var b = Vector2.Lerp(from, to, (float)(i + 1) / segments);
-                overlay.Line(a.X, a.Y, b.X, b.Y, 6 * scale, new(yellow, .16f * energy));
-                overlay.Line(a.X, a.Y, b.X, b.Y, 3 * scale, new(yellow, .48f * energy));
-                overlay.Line(a.X, a.Y, b.X, b.Y, 1.25f * scale, new(core, .20f + .78f * energy));
-            }
-            distance += length;
-        }
     }
 }
