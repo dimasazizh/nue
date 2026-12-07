@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using System.Reflection;
@@ -15,10 +16,34 @@ public sealed class HudTabsMod : IMod, IUiExtension
 {
     public string Id => "nue.hud-tabs";
     static bool showStats;
-    static bool showDetails = true;
+    static bool showDetails;
     internal static bool ShowingStats => showStats;
     const string StatsTab = "NueHudStatsTab";
     const string HealthTab = "NueHudHealthTab";
+    static readonly ConditionalWeakTable<object, TabMotion> TabMotions = new();
+
+    sealed class TabMotion
+    {
+        long updated;
+        public float Stats { get; private set; }
+        public float Details { get; private set; }
+
+        public void Update(bool stats, bool details)
+        {
+            long now = Stopwatch.GetTimestamp();
+            float amount = updated == 0 ? 1 : 1 - MathF.Exp(-22 * (float)Stopwatch.GetElapsedTime(updated, now).TotalSeconds);
+            updated = now;
+            Stats = Move(Stats, stats);
+            Details = Move(Details, details);
+
+            float Move(float current, bool active)
+            {
+                float target = active ? 1 : 0;
+                float next = current + (target - current) * amount;
+                return Math.Abs(next - target) < .01f ? target : next;
+            }
+        }
+    }
 
     static readonly Type Player = typeof(IMod).Assembly.GetType("Meitou.Game.PlayerInterface", true)!;
     static readonly Type Panels = typeof(IMod).Assembly.GetType("Meitou.Game.Ui.HudPanels", true)!;
@@ -45,9 +70,18 @@ public sealed class HudTabsMod : IMod, IUiExtension
     static readonly FieldInfo Width = AccessTools.Field(Player, "Width");
     static readonly FieldInfo Height = AccessTools.Field(Player, "Height");
     static readonly Dictionary<string, string> Empty = [];
+    static Dictionary<string, string> detailsPin = [], detailsPinned = [];
 
     public void Initialize(ModContext context)
     {
+        const string atlas = "nue_build_commands.png";
+        string path = Path.Combine(context.Folder, "gui", "gfx", "Skimsands", atlas);
+#if NUE_UNIFIED
+        path = Nue.Unified.UiThemes.Asset(atlas, path);
+#endif
+        string texture = Meitou.Game.Rendering.Ui.UiPainter.IconTexture(path);
+        detailsPin = new() { ["ImageTexture"] = texture, ["ImageRect"] = "2 2 64 64" };
+        detailsPinned = new() { ["ImageTexture"] = texture, ["ImageRect"] = "134 2 64 64" };
         context.AddUi(this);
         HarmonyMethod Hook(string name) => new(typeof(HudTabsMod), name);
         context.Harmony.Patch(AccessTools.Method(Player, "ArrangeHud"), prefix: Hook(nameof(Position)), postfix: Hook(nameof(Tabs)));
@@ -454,13 +488,26 @@ public sealed class HudTabsMod : IMod, IUiExtension
         float cell = (dock.Height - gap) / (statsCells + healthCells);
         var stats = new UiRect(dock.X + dock.Width, dock.Y, width, cell * statsCells);
         var health = stats with { Y = stats.Y + stats.Height + gap, Height = cell * healthCells };
-        var details = new UiRect(stats.X + gap, stats.Y - width - gap, width, width);
-        __result.Add(new("NueHudDetailsToggle", "Button", details, "", "nue.hud-tabs:details", "NUE_IconOnlyButtonSurface",
-            true, Empty, default, Pickable: true));
-        AddIcon(__result, "NueHudDetailsIcon", Inset(details, width * .23f), showDetails ? "down" : "up");
         ArrangeStatus(__instance, __result);
         var inactiveTab = new List<UiControl>(showStats ? healthCells : statsCells);
         float overlap = 7 * b.TemplateScale;
+        var motion = TabMotions.GetValue(__instance, static _ => new TabMotion());
+        motion.Update(showStats, showDetails);
+        float recess = width * .20f;
+        stats = stats with { X = stats.X - recess * (1 - motion.Stats) };
+        health = health with { X = health.X - recess * motion.Stats };
+        var details = new UiRect(dock.X + dock.Width - recess * (1 - motion.Details),
+            dock.Y - width - gap, width, width);
+        var detailsTab = showDetails ? __result : new List<UiControl>(2);
+        AddTabButton(detailsTab, details, "NueHudDetailsToggle", "details", overlap, showDetails);
+        var pin = Inset(details, width * .23f);
+        detailsTab.Add(new("NueHudDetailsIcon", "ImageBox", pin, "", "", "", true,
+            showDetails ? detailsPinned : detailsPin, default, Pickable: false, Clip: pin));
+        if (!showDetails)
+        {
+            int headerIndex = __result.FindIndex(control => control.Name == "NamePanel");
+            __result.InsertRange(Math.Max(0, headerIndex), detailsTab);
+        }
         if (showStats)
         {
             AddTab(inactiveTab, health, HealthTab, healthLabel, "health", cell, overlap, false);
@@ -540,11 +587,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
     {
         var face = new Dictionary<string, string> { ["TextAlign"] = "Center", ["FontName"] = "Kenshi_PaintedTextFont_Medium",
             ["FontPixels"] = Math.Max(1, (int)(Math.Min(cell, rect.Width) * .85f)).ToString(CultureInfo.InvariantCulture) };
-        var skin = selected ? new Dictionary<string, string> { ["Checked"] = "true" } : Empty;
-        // Overlap the panel rim so draw order controls which edge appears in front.
-        var tab = rect with { X = rect.X - overlap, Width = rect.Width + overlap };
-        controls.Add(new(name, "Button", tab, "", "nue.hud-tabs:" + action, "NUE_HudTab",
-            true, skin, default, Pickable: true));
+        AddTabButton(controls, rect, name, action, overlap, selected);
         float y = rect.Y + cell / 2;
         for (int i = 0; i < label.Length; i++)
         {
@@ -552,6 +595,15 @@ public sealed class HudTabsMod : IMod, IUiExtension
             controls.Add(new(name + i, "TextBox", line, label[i].ToString(), "", "", true, face, default,
                 TextColour: selected ? new(.96f, .91f, .84f, 1) : new(.76f, .69f, .60f, 1), Pickable: false));
         }
+    }
+
+    static void AddTabButton(List<UiControl> controls, UiRect rect, string name, string action, float overlap, bool selected)
+    {
+        var skin = selected ? new Dictionary<string, string> { ["Checked"] = "true" } : Empty;
+        // Overlap the panel rim so draw order controls which edge appears in front.
+        var tab = rect with { X = rect.X - overlap, Width = rect.Width + overlap };
+        controls.Add(new(name, "Button", tab, "", "nue.hud-tabs:" + action, "NUE_HudTab",
+            true, skin, default, Pickable: true));
     }
 
     // Ask the native HUD to populate its extended rows, including equipment modifiers and tooltips.
