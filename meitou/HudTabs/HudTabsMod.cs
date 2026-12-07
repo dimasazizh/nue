@@ -20,6 +20,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
     internal static bool ShowingStats => showStats;
     const string StatsTab = "NueHudStatsTab";
     const string HealthTab = "NueHudHealthTab";
+    const string IdentityBackdrop = "NueHudIdentityBackdrop";
     static readonly ConditionalWeakTable<object, TabMotion> TabMotions = new();
 
     sealed class TabMotion
@@ -436,6 +437,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
 
     static void Tabs(object __instance, List<UiControl> __result, UiRect? __state, UiBindings b)
     {
+        RestoreIdentityBackdrop(__result, b);
         if (__state is not { } dock)
         {
             if (b.Positions.ContainsKey("MedicalPanel_Front") && b.Positions.ContainsKey("InformationPanel") &&
@@ -494,7 +496,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
         AddIcon(detailsTab, "NueHudDetailsIcon", Inset(details, width * .26f), showDetails ? "down" : "up");
         if (!showDetails)
         {
-            int headerIndex = __result.FindIndex(control => control.Name == "NamePanel");
+            int headerIndex = __result.FindIndex(control => control.Name == IdentityBackdrop);
             __result.InsertRange(Math.Max(0, headerIndex), detailsTab);
         }
         if (showStats)
@@ -510,6 +512,22 @@ public sealed class HudTabsMod : IMod, IUiExtension
         string panelName = showStats ? "StatsPanel" : "NUE_HealthBackdrop";
         int panelIndex = __result.FindIndex(control => control.Name == panelName);
         __result.InsertRange(panelIndex >= 0 ? panelIndex : 0, inactiveTab);
+    }
+
+    static void RestoreIdentityBackdrop(List<UiControl> controls, UiBindings bindings)
+    {
+        if (!bindings.Positions.TryGetValue("NamePanel", out var header)) return;
+        int first = controls.FindIndex(control => control.Name is "NamePanel" or "NameText" or "StatusPanel" or "HealthText");
+        if (first < 0) return;
+
+        int namePanel = controls.FindIndex(control => control.Name == "NamePanel");
+        if (namePanel >= 0)
+            controls[namePanel] = controls[namePanel] with { Skin = "PanelEmpty", Pickable = false };
+
+        controls.Insert(first, new(IdentityBackdrop, "Widget", header, "", "", "", true, Empty,
+            new(.12f, .10f, .085f, 1), Pickable: false, Clip: header));
+        controls.Insert(first + 1, new(IdentityBackdrop + "Skin", "Widget", header, "", "", "NUE_PanelBackground",
+            true, Empty, default, Pickable: false, Clip: header));
     }
 
     static void ArrangeStatus(object player, List<UiControl> controls)
