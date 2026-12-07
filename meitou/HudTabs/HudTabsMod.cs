@@ -268,7 +268,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
         if (beforeNoon)
             return "morning";
 
-        return hour >= sunset - 3 ? "sunset" : "noon";
+        return hour >= sunset - 1 ? "sunset" : "noon";
     }
 
     public void Register(UiRegistration registration)
@@ -459,8 +459,21 @@ public sealed class HudTabsMod : IMod, IUiExtension
             true, Empty, default, Pickable: true));
         AddIcon(__result, "NueHudDetailsIcon", Inset(details, width * .23f), showDetails ? "down" : "up");
         ArrangeStatus(__instance, __result);
-        AddTab(__result, stats, StatsTab, statsLabel, "stats", cell, 7 * b.TemplateScale, showStats);
-        AddTab(__result, health, HealthTab, healthLabel, "health", cell, 7 * b.TemplateScale, !showStats);
+        var inactiveTab = new List<UiControl>(showStats ? healthCells : statsCells);
+        float overlap = 7 * b.TemplateScale;
+        if (showStats)
+        {
+            AddTab(inactiveTab, health, HealthTab, healthLabel, "health", cell, overlap, false);
+            AddTab(__result, stats, StatsTab, statsLabel, "stats", cell, overlap, true);
+        }
+        else
+        {
+            AddTab(inactiveTab, stats, StatsTab, statsLabel, "stats", cell, overlap, false);
+            AddTab(__result, health, HealthTab, healthLabel, "health", cell, overlap, true);
+        }
+        string panelName = showStats ? "StatsPanel" : "NUE_HealthBackdrop";
+        int panelIndex = __result.FindIndex(control => control.Name == panelName);
+        __result.InsertRange(panelIndex >= 0 ? panelIndex : 0, inactiveTab);
     }
 
     static void ArrangeStatus(object player, List<UiControl> controls)
@@ -528,7 +541,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
         var face = new Dictionary<string, string> { ["TextAlign"] = "Center", ["FontName"] = "Kenshi_PaintedTextFont_Medium",
             ["FontPixels"] = Math.Max(1, (int)(Math.Min(cell, rect.Width) * .85f)).ToString(CultureInfo.InvariantCulture) };
         var skin = selected ? new Dictionary<string, string> { ["Checked"] = "true" } : Empty;
-        // Leave room for the skin to cover the panel rim in its active and pressed states.
+        // Overlap the panel rim so draw order controls which edge appears in front.
         var tab = rect with { X = rect.X - overlap, Width = rect.Width + overlap };
         controls.Add(new(name, "Button", tab, "", "nue.hud-tabs:" + action, "NUE_HudTab",
             true, skin, default, Pickable: true));
@@ -561,7 +574,9 @@ public sealed class HudTabsMod : IMod, IUiExtension
     {
         if (!showStats || !controls.Any(c => c.Name == StatsTab) ||
             controls.Find(c => c.Name == "StatsText") is not { } panel) return;
-        Nue.Unified.HudStatsRows.Arrange(controls, panel.Bounds, Owner.GetValue(__instance)!);
+        var player = Owner.GetValue(__instance)!;
+        Nue.Unified.HudStatsRows.Arrange(controls, panel.Bounds, player,
+            Painter.GetValue(player) as Meitou.Game.Rendering.Ui.UiPainter, (int)Height.GetValue(player)!);
     }
 #endif
 

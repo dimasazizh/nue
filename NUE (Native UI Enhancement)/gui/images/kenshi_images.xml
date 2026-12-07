@@ -270,7 +270,7 @@
         <Frame point="60 0" />
       </Index>
     </Group>
-    <Group name="BackOverlay" texture="nue_portrait_image_back_overlay.png" size="128 128">
+    <Group name="BackOverlay" texture="nue_portrait_background_pulse.png" size="128 128">
       <Index name="Combat" rate="0">
         <Frame point="0 0" />
       </Index>

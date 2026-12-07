@@ -751,19 +751,37 @@ public sealed partial class AvatarMod : IMod
         if (size <= 0) return;
         float inset = size * .20f;
         float bottom = viewport.Y + viewport.Height - inset - size;
-        Add("left", "‹", "Rotate avatar left", viewport.X + inset);
-        Add("right", "›", "Rotate avatar right", viewport.X + viewport.Width - inset - size);
+        const string atlas = "nue_build_commands.png";
+        string path = Path.Combine(folder, "gui", "gfx", "Skimsands", atlas);
+#if NUE_UNIFIED
+        path = Nue.Unified.UiThemes.Asset(atlas, path);
+#endif
+        string texture = UiPainter.IconTexture(path);
+        Add("left", "Rotate avatar left", viewport.X + inset, mirror: false);
+        Add("right", "Rotate avatar right", viewport.X + viewport.Width - inset - size, mirror: true);
 
-        void Add(string direction, string caption, string tooltip, float x)
+        void Add(string direction, string tooltip, float x, bool mirror)
         {
             var bounds = new UiRect(x, bottom, size, size);
-            controls.Add(new("NueAvatarRotate-" + direction, "Button", bounds, caption, "nue-rotate:" + direction,
+            string key = "NueAvatarRotate-" + direction;
+            controls.Add(new(key, "Button", bounds, "", "nue-rotate:" + direction,
                 "Kenshi_Button1Skin", true, new Dictionary<string, string>
                 {
-                    ["TextAlign"] = "Center VCenter",
                     ["tooltip_type"] = "0",
                     ["tooltip_text"] = InventoryText(tooltip)
                 }, default, Pickable: true, Clip: viewport));
+            float iconInset = size * .23f;
+            var icon = new UiRect(x + iconInset, bottom + iconInset, size - 2 * iconInset, size - 2 * iconInset);
+            var style = new Dictionary<string, string> { ["ImageTexture"] = texture };
+            if (mirror)
+            {
+                // Sample the undo sprite from right to left in the 208 × 68 command atlas.
+                style["ImageUv"] = FormattableString.Invariant($"{132f / 208} {2f / 68} {-64f / 208} {64f / 68}");
+            }
+            else
+                style["ImageRect"] = "68 2 64 64";
+            controls.Add(new(key + "Icon", "ImageBox", icon, "", "", "", true,
+                style, default, Pickable: false, Clip: viewport));
         }
     }
 

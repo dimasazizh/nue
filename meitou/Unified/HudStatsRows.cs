@@ -1,6 +1,7 @@
 using System.Globalization;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Ui;
+using Meitou.Game.Rendering.Ui;
 using Nue.HoverStats;
 using Nue.SearchCompare;
 
@@ -11,7 +12,7 @@ internal static class HudStatsRows
     private static readonly string[] BonusLabels = ["Athletics XP", "Strength XP", "Toughness XP"];
     private static readonly string[] BonusIcons = ["NUE_Stats_athletics", "NUE_Stats_weapons", "NUE_Icon_block"];
 
-    internal static void Arrange(List<UiControl> controls, UiRect area, object player)
+    internal static void Arrange(List<UiControl> controls, UiRect area, object player, UiPainter? painter, int viewportHeight)
     {
         if (area.Width <= 0 || area.Height <= 0) return;
         var rows = new List<(UiControl Label, UiControl Value, int Bonus)>();
@@ -30,32 +31,26 @@ internal static class HudStatsRows
         controls.RemoveAll(c => c.Name.StartsWith("StatsText-", StringComparison.Ordinal) ||
             c.Name.StartsWith("ExtendedStatsText-", StringComparison.Ordinal));
 
-        bool bonuses = rows.Any(r => r.Bonus >= 0);
-        int regular = rows.Count(r => r.Bonus < 0);
-        float rowHeight = area.Height / Math.Max(1, regular + (bonuses ? 1 : 0));
+        float horizontalPadding = area.Width * .04f;
+        float verticalPadding = area.Height * .035f;
+        area = new(area.X + horizontalPadding, area.Y + verticalPadding,
+            area.Width - 2 * horizontalPadding, area.Height - 2 * verticalPadding);
+        var bonuses = rows.Where(r => r.Bonus >= 0).OrderBy(r => r.Bonus).ToArray();
+        int regular = rows.Count - bonuses.Length;
+        float rowHeight = area.Height / (regular + (bonuses.Length > 0 ? 1 : 0));
+        int fontSize = Math.Max(1, (int)(rowHeight * .74f));
         var subject = StatsMod.DisplayLead(player);
         float y = area.Y;
         foreach (var (label, value, bonus) in rows)
         {
-            if (bonus >= 0)
-            {
-                float width = area.Width / BonusLabels.Length;
-                float side = Math.Min(rowHeight * .75f, width * .28f);
-                float x = area.X + bonus * width;
-                float bottom = area.Y + area.Height - rowHeight;
-                var icon = new UiRect(x + side * .12f, bottom + (rowHeight - side) / 2, side, side);
-                controls.Add(new("NueHudXpBonus-" + bonus, "Widget", icon, "", "", BonusIcons[bonus], true,
-                    new Dictionary<string, string> { ["tooltip_type"] = "0", ["tooltip_text"] = NueText.Get(BonusLabels[bonus]) },
-                    default, Pickable: true, Clip: area));
-                controls.Add(Place(value, new(icon.X + side, bottom, width - side * 1.12f, rowHeight), right: false));
-                continue;
-            }
+            if (bonus >= 0) continue;
 
             var stat = StatOf(label);
-            float pie = stat is not null && subject is not null ? rowHeight * .85f : 0;
+            float pie = stat is not null && subject is not null ? rowHeight * .76f : 0;
+            float pieGap = pie > 0 ? rowHeight * .28f : 0;
             float labelWidth = area.Width * .53f;
             controls.Add(Place(label, new(area.X, y, labelWidth, rowHeight), right: false));
-            controls.Add(Place(value, new(area.X + labelWidth, y, area.Width - labelWidth - pie, rowHeight), right: true));
+            controls.Add(Place(value, new(area.X + labelWidth, y, area.Width - labelWidth - pie - pieGap, rowHeight), right: true));
             if (stat is { } skill && subject is not null)
             {
                 float level = subject.AllSkills.ElementAtOrDefault((int)skill);
@@ -65,12 +60,42 @@ internal static class HudStatsRows
             y += rowHeight;
         }
 
+        if (bonuses.Length > 0)
+        {
+            float columnWidth = area.Width / bonuses.Length;
+            float side = Math.Min(rowHeight * .72f, columnWidth * .25f);
+            float iconGap = Math.Min(rowHeight * .18f, columnWidth * .08f);
+            float groupGap = Math.Min(rowHeight * .75f, columnWidth * .20f);
+            float maxTextWidth = columnWidth - side - iconGap - groupGap;
+            var widths = bonuses.Select(r => Math.Min(maxTextWidth, MathF.Ceiling(Measure(r.Value, fontSize)) + 1)).ToArray();
+            float totalWidth = widths.Sum() + bonuses.Length * (side + iconGap) + (bonuses.Length - 1) * groupGap;
+            float x = area.X + (area.Width - totalWidth) / 2;
+            for (int i = 0; i < bonuses.Length; i++)
+            {
+                var (_, value, bonus) = bonuses[i];
+                var icon = new UiRect(x, y + (rowHeight - side) / 2, side, side);
+                controls.Add(new("NueHudXpBonus-" + bonus, "Widget", icon, "", "", BonusIcons[bonus], true,
+                    new Dictionary<string, string> { ["tooltip_type"] = "0", ["tooltip_text"] = NueText.Get(BonusLabels[bonus]) },
+                    default, Pickable: true, Clip: area));
+                controls.Add(Place(value, new(x + side + iconGap, y, widths[i], rowHeight), right: false));
+                x += side + iconGap + widths[i] + groupGap;
+            }
+        }
+
+        float Measure(UiControl control, int pixels)
+        {
+            string font = control.Properties.GetValueOrDefault("FontName", "Kenshi_StandardFont_Medium");
+            return painter?.MeasureText(font, control.Caption, viewportHeight, 0, pixels).Width
+                ?? control.Caption.Length * pixels / 1.65f;
+        }
+
         UiControl Place(UiControl control, UiRect bounds, bool right)
         {
-            float size = Math.Max(1, Math.Min(rowHeight * .74f, bounds.Width / Math.Max(1, control.Caption.Length) * 1.65f));
+            int size = fontSize;
+            while (size > 1 && Measure(control, size) > bounds.Width) size--;
             var style = new Dictionary<string, string>(control.Properties)
             {
-                ["FontPixels"] = Math.Max(1, (int)MathF.Floor(size)).ToString(CultureInfo.InvariantCulture),
+                ["FontPixels"] = size.ToString(CultureInfo.InvariantCulture),
                 ["TextAlign"] = right ? "Right VCenter" : "Left VCenter"
             };
             return control with { Bounds = bounds, Clip = bounds.Intersect(area), Properties = style };

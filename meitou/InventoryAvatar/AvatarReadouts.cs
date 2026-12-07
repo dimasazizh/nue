@@ -10,6 +10,9 @@ namespace Nue.InventoryAvatar;
 public sealed partial class AvatarMod
 {
     private const string ToggleVitals = "nue-avatar-vitals";
+    private const string HealthFillSkin = "Kenshi_LifeBarSkin";
+    private const string RobotFillSkin = "Kenshi_LifeBarRobotSkin";
+    private const string HungerFillSkin = "Kenshi_LifeBarHealedSkin";
     private static readonly Type HudPanels = GameType("Ui.HudPanels");
     private static readonly System.Reflection.MethodInfo HudStatsLines = AccessTools.Method(HudPanels, "StatsLines"),
         HudExtendedLines = AccessTools.Method(HudPanels, "ExtendedLines"),
@@ -97,15 +100,16 @@ public sealed partial class AvatarMod
             return;
         }
 
-        var bars = new List<(string Name, float Value, float Maximum)>
-            { (hud.Robot ? "Oil" : "Blood", hud.Blood, hud.BloodCapacity) };
-        bars.AddRange(owner.HealthParts.Select(p => (p.Name, p.Flesh - p.Stun, p.Maximum)));
-        if (!hud.Robot && owner.Body is {} status) bars.Add(("Hunger", status.Hunger * 100, 300));
+        string healthSkin = hud.Robot ? RobotFillSkin : HealthFillSkin;
+        var bars = new List<(string Name, float Value, float Maximum, string Skin)>
+            { (hud.Robot ? "Oil" : "Blood", hud.Blood, hud.BloodCapacity, healthSkin) };
+        bars.AddRange(owner.HealthParts.Select(p => (p.Name, p.Flesh - p.Stun, p.Maximum, healthSkin)));
+        if (!hud.Robot && owner.Body is {} status) bars.Add(("Hunger", status.Hunger * 100, 300, HungerFillSkin));
         int rows = (bars.Count + 1) / 2;
         float rowHeight = Math.Min(body.Height / rows, headingHeight);
         for (int i = 0; i < bars.Count; i++)
         {
-            var (name, value, maximum) = bars[i];
+            var (name, value, maximum, skin) = bars[i];
             var column = i < rows ? left : right;
             var row = column with { Y = column.Y + i % rows * rowHeight, Height = rowHeight - 2 };
             string key = "NueAvatarHealth" + i;
@@ -115,7 +119,7 @@ public sealed partial class AvatarMod
             var fillStyle = new Dictionary<string, string>(ReadoutFace)
                 { ["NueMeterOwner"] = $"avatar:{owner.Id}:{name}" };
             controls.Add(new(key + "Fill", "Widget", row with { Width = row.Width * fill },
-                "", "", "", true, fillStyle, new(.33f, .43f, .23f, .85f), Pickable: false, Clip: row));
+                "", "", skin, true, fillStyle, default, Pickable: false, Clip: row));
             float inset = Math.Min(row.Width * .08f, rowHeight * .24f);
             var text = row with { X = row.X + inset, Width = row.Width - 2 * inset };
             ReadoutText(controls, key + "Name", text, name, ReadoutFace);

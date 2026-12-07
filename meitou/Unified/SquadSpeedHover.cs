@@ -47,12 +47,12 @@ internal static class SquadSpeedHover
         }
 
         var icon = controls[iconIndex];
-        var (mode, caption, cycle) = icon.Properties.GetValueOrDefault("ImageName", "Run") switch
+        var (mode, cycle) = icon.Properties.GetValueOrDefault("ImageName", "Run") switch
         {
-            "Walk" => (0, "Walk", 1.50),
-            "Jog" => (1, "Jog", 1.02),
-            "Group" => (3, "Match squad speed", .94),
-            _ => (2, "Run", .74)
+            "Walk" => (0, 1.50),
+            "Jog" => (1, 1.02),
+            "Group" => (3, .94),
+            _ => (2, .74)
         };
         if (hover.Mode != mode)
         {
@@ -77,7 +77,7 @@ internal static class SquadSpeedHover
             Properties = new Dictionary<string, string>(button.Properties)
             {
                 ["tooltip_type"] = "0",
-                ["tooltip_text"] = NueText.Get(caption) + "\n" + NueText.Get("Left-click for the next speed. Right-click for the previous speed.")
+                ["tooltip_text"] = NueText.Get("Left/right-click to cycle travel pace.")
             }
         };
     }
