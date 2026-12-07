@@ -15,35 +15,6 @@
       <State name="normal" offset="0 0 350 273"/>
     </BasisSkin>
   </Resource>
-  <Resource type="ResourceSkin" name="Kenshi_SquadPanelSkin" size="714 188" texture="nue_squad_panel.png">
-    <BasisSkin type="SubSkin" offset="0 0 42 36" align="Left Top">
-      <State name="normal" offset="0 0 42 36"/>
-    </BasisSkin>
-    <BasisSkin type="SubSkin" offset="42 0 617 36" align="HStretch Top">
-      <State name="normal" offset="42 0 617 36"/>
-    </BasisSkin>
-    <BasisSkin type="SubSkin" offset="659 0 55 36" align="Right Top">
-      <State name="normal" offset="659 0 55 36"/>
-    </BasisSkin>
-    <BasisSkin type="SubSkin" offset="659 36 55 88" align="Right VStretch">
-      <State name="normal" offset="659 36 55 88"/>
-    </BasisSkin>
-    <BasisSkin type="SubSkin" offset="659 124 55 64" align="Right Bottom">
-      <State name="normal" offset="659 124 55 64"/>
-    </BasisSkin>
-    <BasisSkin type="SubSkin" offset="42 124 617 64" align="HStretch Bottom">
-      <State name="normal" offset="42 124 617 64"/>
-    </BasisSkin>
-    <BasisSkin type="SubSkin" offset="0 124 42 64" align="Left Bottom">
-      <State name="normal" offset="0 124 42 64"/>
-    </BasisSkin>
-    <BasisSkin type="SubSkin" offset="0 36 42 88" align="Left VStretch">
-      <State name="normal" offset="0 36 42 88"/>
-    </BasisSkin>
-    <BasisSkin type="SubSkin" offset="42 36 617 88" align="Stretch">
-      <State name="normal" offset="42 36 617 88"/>
-    </BasisSkin>
-  </Resource>
   <Resource type="ResourceSkin" name="Kenshi_InventoryPanelSkin" size="74 261" texture="nue_inventory_panel.png">
     <BasisSkin type="SubSkin" offset="0 0 74 261" align="Stretch">
       <State name="normal" offset="0 0 74 261"/>
@@ -948,17 +919,6 @@
     </BasisSkin>
     <BasisSkin type="SubSkin" offset="7 7 71 12" align="Stretch">
       <State name="normal" offset="7 7 71 12"/>
-    </BasisSkin>
-  </Resource>
-  <Resource type="ResourceSkin" name="Kenshi_SquadPanelHeaderSkin" size="716 29" texture="nue_squad_panel_header.png">
-    <BasisSkin type="SubSkin" offset="685 0 31 29" align="Right VStretch">
-      <State name="normal" offset="685 0 31 29"/>
-    </BasisSkin>
-    <BasisSkin type="SubSkin" offset="0 0 28 29" align="Left VStretch">
-      <State name="normal" offset="0 0 28 29"/>
-    </BasisSkin>
-    <BasisSkin type="SubSkin" offset="28 0 657 29" align="Stretch">
-      <State name="normal" offset="28 0 657 29"/>
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="Kenshi_ListBoxItemSkin" size="43 10" texture="nue_list_box_item.png">
