@@ -296,7 +296,7 @@ public sealed partial class AvatarMod : IMod
         var partner = screens.IsOpen("loot") ? Owner.Invoke(inventories,["loot"]) as CharacterSnapshot : null;
         if (active == other)
             return TradePartner(screens.IsOpen("trader"),owner,partner);
-        if (partner == null && !StorageLinked(player) && (bool)Linked.Invoke(GetLayout.Invoke(player,null),null)!) return null;
+        if (partner == null && LinkedStockScreen(player) is null && (bool)Linked.Invoke(GetLayout.Invoke(player,null),null)!) return null;
         return owner is {Animal:false, Appearance:not null} ? owner : null;
     }
 
@@ -308,7 +308,7 @@ public sealed partial class AvatarMod : IMod
     {
         var player = LayoutPlayer.GetValue(__instance)!;
         if (Screens.GetValue(player) is MyGuiScreenHost screens && StandaloneAnimal(player, screens) != null) return false;
-        return StorageLinked(player) || Subject(player) == null;
+        return LinkedStockScreen(player) is not null || Subject(player) == null;
     }
 
     private static void SelectLayout(string id, object __instance)
@@ -413,7 +413,7 @@ public sealed partial class AvatarMod : IMod
             b.Hidden.Add("NueSearch."+id);
         }
         var origin = inspection.Roots[0].Position.RelativeTo(new(0, 0, (int)Width.GetValue(player)!, (int)Height.GetValue(player)!), true);
-        if (!paired && !StorageLinked(player))
+        if (!paired && LinkedStockScreen(player) is null)
             b.WindowPosition = new Vector2(origin.X, origin.Y) - screens.GetOffset(id);
         // The native character fitter bottom-anchors the heading for its own template.
         var title = screens.Layout(id).Find("InventoryMainTitle")!;
