@@ -198,12 +198,15 @@ public sealed partial class SearchMod : IMod
     static void Inventory(object __instance,string id,List<UiControl> controls)
     {
         string kind = (string)AccessTools.Method(Ui("InventoryWindows"),"ScreenKind").Invoke(null,[id])!;
+        var player = RouterPlayer.GetValue(__instance)!;
         bool storage = id is "storage" or "storage-own";
+#if NUE_UNIFIED
+        storage |= (id is "building" or "bench") && Nue.InventoryAvatar.AvatarMod.LinkedStockScreen(player) == id;
+#endif
         if (!storage && kind is not ("trader" or "inventory" or "bag" or "loot" or "loot-bag")) return;
         if (controls.FirstOrDefault(c=>c.Type=="Window") is not {} window) return;
         var r = window.Bounds;
 
-        var player = RouterPlayer.GetValue(__instance)!;
         var runtime = Property(player,"TooltipRuntime");
         var tips = (IDictionary)AccessTools.Field(Tips,"ItemTips").GetValue(runtime)!;
         var lookup = (Func<string,GameRecord?>?)Property(runtime,"ItemRecordOf");
@@ -231,7 +234,7 @@ public sealed partial class SearchMod : IMod
         foreach (var cell in controls.ToArray())
         {
             if (!(cell.Name.StartsWith("inventory-item-") || cell.Name.StartsWith("trade-item-") ||
-                storage && cell.Name.StartsWith("machine-item-")) || tips[cell.Name] is not {} tip) continue;
+                storage && cell.Name.StartsWith("machine-", StringComparison.Ordinal)) || tips[cell.Name] is not {} tip) continue;
             var record=lookup?.Invoke((string)Property(tip,"Record"));
             if (q.Length>0 && !Match((string)Property(tip,"Name"),q) && !Match(record?.Type.ToString() ?? "",q)
                 && !(record?.Type==FcsRecordType.Armour && Match((string)SectionOf.Invoke(null,[record])!,q)))

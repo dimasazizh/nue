@@ -447,7 +447,7 @@ internal static class SkillsLayout
         AddProgressPie(controls, value, level - MathF.Floor(level), x, y, row, clip);
     }
 
-    private static void AddProgressPie(List<UiControl> controls, UiControl value, float fraction,
+    internal static void AddProgressPie(List<UiControl> controls, UiControl value, float fraction,
         float x, float y, float row, UiRect clip)
     {
         if (pieTexture.Length == 0 || !float.IsFinite(fraction)) return;

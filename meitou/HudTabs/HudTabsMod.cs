@@ -51,7 +51,11 @@ public sealed class HudTabsMod : IMod, IUiExtension
         context.AddUi(this);
         HarmonyMethod Hook(string name) => new(typeof(HudTabsMod), name);
         context.Harmony.Patch(AccessTools.Method(Player, "ArrangeHud"), prefix: Hook(nameof(Position)), postfix: Hook(nameof(Tabs)));
-        context.Harmony.Patch(AccessTools.Method(Panels, "AddHudText"), prefix: Hook(nameof(Expand)), finalizer: Hook(nameof(Restore)));
+        context.Harmony.Patch(AccessTools.Method(Panels, "AddHudText"), prefix: Hook(nameof(Expand)),
+#if NUE_UNIFIED
+            postfix: Hook(nameof(MergeStats)),
+#endif
+            finalizer: Hook(nameof(Restore)));
         context.Harmony.Patch(AccessTools.Method(Player, "AddLines"), prefix: Hook(nameof(FitRows)),
             postfix: Hook(nameof(ArrangeNameLines)));
     }
@@ -248,15 +252,23 @@ public sealed class HudTabsMod : IMod, IUiExtension
             return null;
 
         float daylight = LampDaylight((float)hour, (float)sunrise, (float)sunset);
+        // The dawn icon originally covered the 10% to 25% part of Meitou's two-hour sunrise ramp.
+        double dawnStart = sunrise + 2 * .10 - 1;
+        double dawnEnd = sunrise + 2 * .25 - 1;
+        if (hour >= dawnStart && hour < dawnEnd)
+            return "dawn";
+        if (hour >= dawnEnd && hour < sunrise + 2 * .75)
+            return "sunrise";
+
         // Meitou's night-controlled outdoor lights switch on at this daylight level.
         if (daylight <= .1f)
             return "night";
 
         bool beforeNoon = hour < (sunrise + sunset) / 2;
         if (beforeNoon)
-            return daylight < .25f ? "dawn" : daylight < .75f ? "sunrise" : "morning";
+            return "morning";
 
-        return daylight < 1f ? "sunset" : "noon";
+        return hour >= sunset - 3 ? "sunset" : "noon";
     }
 
     public void Register(UiRegistration registration)
@@ -373,7 +385,11 @@ public sealed class HudTabsMod : IMod, IUiExtension
             b.Hidden.Add("NUE_HealthBackdrop");
             b.Hidden.Add("MedicalPanelDragAndMove");
             p["StatsPanel"] = dock;
-            p["StatsText"] = Inset(dock with { Height = dock.Height / 2 }, 3 * unit);
+            p["StatsText"] = Inset(dock with { Height = dock.Height
+#if !NUE_UNIFIED
+                / 2
+#endif
+            }, 3 * unit);
         }
         else b.Hidden.Add("StatsPanel");
     }
@@ -417,7 +433,13 @@ public sealed class HudTabsMod : IMod, IUiExtension
         float unit = dock.Height / 229f;
         if (showStats)
         {
-            var lower = Inset(dock with { Y = dock.Y + dock.Height / 2, Height = dock.Height / 2 }, 3 * unit);
+            var lower = Inset(
+#if NUE_UNIFIED
+                dock,
+#else
+                dock with { Y = dock.Y + dock.Height / 2, Height = dock.Height / 2 },
+#endif
+                3 * unit);
             __result.Add(new("ExtendedStatsText", "Widget", lower, "", "", "PanelEmpty", true, Empty, default,
                 Pickable: false, Clip: lower));
         }
@@ -533,6 +555,15 @@ public sealed class HudTabsMod : IMod, IUiExtension
     {
         if (__state.HasValue) Expanded.SetValue(Owner.GetValue(__instance), __state.Value);
     }
+
+#if NUE_UNIFIED
+    static void MergeStats(object __instance, List<UiControl> controls)
+    {
+        if (!showStats || !controls.Any(c => c.Name == StatsTab) ||
+            controls.Find(c => c.Name == "StatsText") is not { } panel) return;
+        Nue.Unified.HudStatsRows.Arrange(controls, panel.Bounds, Owner.GetValue(__instance)!);
+    }
+#endif
 
     static void FitRows(object __instance, List<UiControl> controls, string panel, object lines, ref float rowHeight,
         ref float? fontPixels, ref float? valuePixels)

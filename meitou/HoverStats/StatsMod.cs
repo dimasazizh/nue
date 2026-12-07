@@ -227,7 +227,7 @@ public sealed class StatsMod : IMod
         return null;
     }
 
-    static CharacterSnapshot? DisplayLead(object player) =>
+    internal static CharacterSnapshot? DisplayLead(object player) =>
         preview ?? HoveredCharacter(player) ?? (CharacterSnapshot?)Lead.Invoke(player,null);
 
     static void ShowXp(object __instance,List<UiControl> controls)

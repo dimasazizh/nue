@@ -36,24 +36,21 @@ public sealed partial class AvatarMod
             if (!measuringLinkedStorage) DockLinkedStorageInventory(__instance, __result);
             return;
         }
-        if (!IsStockWindow(id) || !__result.Positions.TryGetValue("Root", out var stock) ||
-            stock.Width <= 0 || stock.Height <= 0) return;
         var player = RouterPlayer.GetValue(__instance)!;
         var screens = (MyGuiScreenHost)Screens.GetValue(player)!;
-        if (id is "storage" or "storage-own")
+        bool linked = id is "storage" or "building" or "bench" && screens.IsOpen("inventory") &&
+            LinkedStockScreen(player) == id;
+        if ((!IsStockWindow(id) && !linked) || !__result.Positions.TryGetValue("Root", out var stock) ||
+            stock.Width <= 0 || stock.Height <= 0) return;
+        if (linked || id is "storage" or "storage-own")
             __result.FitWindowToViewport = true;
         if (!screens.IsRegistered("inventory")) return;
         var layout = screens.Layout(id);
-        var header = layout.Roots[0].Children.FirstOrDefault(w => w.Skin == "Kenshi_GenericWindowHeaderSkin");
-        if (header is null) return;
-
         var reference = (UiBindings)BindFaithfulScreen.Invoke(__instance, ["inventory"])!;
-        var inventory = screens.Layout("inventory");
-        var inventoryHeader = inventory.Roots[0].Children.FirstOrDefault(w => w.Skin == header.Skin);
-        if (inventoryHeader is null || !reference.Positions.TryGetValue("Root", out var inventoryRoot) ||
+        if (!reference.Positions.TryGetValue("Root", out var inventoryRoot) ||
             inventoryRoot.Width <= 0 || inventoryRoot.Height <= 0) return;
 
-        if (id == "storage" && screens.IsOpen("inventory") && StorageLinked(player))
+        if (linked)
         {
             var (width, height, gap, _, _) = TradeDimensions(player);
             stock = stock with { Width = Math.Min(stock.Width, LinkedStorageWidth(width, gap, inventoryRoot.Width)) };
@@ -64,6 +61,10 @@ public sealed partial class AvatarMod
             __result.WindowPosition = new Vector2(left + inventoryWidth + gap, top) - screens.GetOffset(id);
         }
 
+        var header = layout.Roots[0].Children.FirstOrDefault(w => w.Skin == "Kenshi_GenericWindowHeaderSkin");
+        var inventory = screens.Layout("inventory");
+        var inventoryHeader = inventory.Roots[0].Children.FirstOrDefault(w => w.Skin == "Kenshi_GenericWindowHeaderSkin");
+        if (header is null || inventoryHeader is null) return;
         var referenceHeader = BoundWithin(reference, inventoryHeader, inventoryRoot);
         if (referenceHeader.Height <= 0 || referenceHeader.Width <= 0) return;
         float titleHeight = referenceHeader.Height / stock.Height;
@@ -110,13 +111,13 @@ public sealed partial class AvatarMod
         if (!inventory.Positions.TryGetValue("Root", out var root)) return;
         var player = RouterPlayer.GetValue(router)!;
         var screens = (MyGuiScreenHost)Screens.GetValue(player)!;
-        if (!screens.IsOpen("storage") || !StorageLinked(player)) return;
+        if (LinkedStockScreen(player) is not { } id || !screens.IsOpen(id)) return;
 
         UiBindings storage;
         measuringLinkedStorage = true;
         try
         {
-            storage = (UiBindings)BindFaithfulScreen.Invoke(router, ["storage"])!;
+            storage = (UiBindings)BindFaithfulScreen.Invoke(router, [id])!;
         }
         finally
         {
@@ -182,8 +183,9 @@ public sealed partial class AvatarMod
         }
         controls[index] = button with { Bounds = bounds, Clip = bounds.Intersect(window.Bounds) };
     }
-    private static bool StorageLinked(object player) =>
-        GetLinkedMachine.Invoke(GetProduction.Invoke(player, null), null) as string == "storage";
+    internal static string? LinkedStockScreen(object player) =>
+        GetLinkedMachine.Invoke(GetProduction.Invoke(player, null), null) is string id &&
+        id is "storage" or "building" or "bench" ? id : null;
 
     private static void EndTradeOnPartnerSelection(object __instance, ref bool ____lootLinked)
     {
