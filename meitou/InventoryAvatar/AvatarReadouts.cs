@@ -16,7 +16,7 @@ public sealed partial class AvatarMod
         AddHudLines = AccessTools.Method(Player, "AddLines"),
         StatLabelColour = AccessTools.PropertyGetter(Player, "StatLabelColour"),
         SpeedUnit = AccessTools.PropertyGetter(Player, "SpeedUnit");
-    private static readonly bool HudLinesHasView = AddHudLines.GetParameters().Length == 10;
+    private static readonly int HudLinesParameterCount = AddHudLines.GetParameters().Length;
     private static readonly System.Reflection.MethodInfo? HudHealthWordWithFixDying =
         AccessTools.Method(HudPanels, "HealthWord", [typeof(CharacterSnapshot), typeof(bool)]);
     private static readonly System.Reflection.MethodInfo? HudHealthWord =
@@ -127,7 +127,13 @@ public sealed partial class AvatarMod
             float font = Math.Max(8, row * .7f);
             object?[] arguments = [controls, name, lines, row, font, "Kenshi_StandardFont_Medium",
                 "Kenshi_StandardFont_Medium", font, 0f];
-            AddHudLines.Invoke(player, HudLinesHasView ? [.. arguments, Type.Missing] : arguments);
+            int supplied = arguments.Length;
+            if (HudLinesParameterCount > supplied)
+            {
+                Array.Resize(ref arguments, HudLinesParameterCount);
+                Array.Fill(arguments, Type.Missing, supplied, arguments.Length - supplied);
+            }
+            AddHudLines.Invoke(player, arguments);
         }
     }
 

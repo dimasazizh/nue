@@ -10,6 +10,7 @@ public sealed partial class AvatarMod
     private static readonly string[] FrameBones = ["Bip01 Head","Bip01 Neck","Bip01 Pelvis",
         "Bip01 L Hand","Bip01 R Hand","Bip01 L UpperArm","Bip01 R UpperArm",
         "Bip01 L Calf","Bip01 R Calf","Bip01 L Foot","Bip01 R Foot","Bip01 L Toe0","Bip01 R Toe0"];
+    private static readonly string[] GroundBones = ["Bip01 L Foot", "Bip01 R Foot", "Bip01 L Toe0", "Bip01 R Toe0"];
     private static class StageFields
     {
         internal static readonly System.Reflection.MethodInfo Index = AccessTools.Method(Render, "StageLiveIndex");
@@ -30,11 +31,18 @@ public sealed partial class AvatarMod
         var live = ((Array)StageFields.Instances.GetValue(__instance)!).GetValue(index)!;
         var world = (Matrix4x4)StageFields.World.GetValue(live)!;
         var asset = StageFields.Asset.GetValue(live)!;
+        var rig = (SkeletonRig)StageFields.Rig.GetValue(asset)!;
+        if (!ReferenceEquals(active.idleRig, rig))
+        {
+            active.idleRig = rig;
+            active.idleStances = StandingIdles.Where(name => rig.Clip(name) is not null).ToArray();
+            active.idleBreathing = rig.Clip("breathing noarms") is not null;
+        }
+        var state = StageFields.State.GetValue(live);
+        if (state is null || StageFields.Bones.GetValue(state) is not Matrix4x4[] bones) return;
+        float? ground = active.choice == 0 ? FootHeight(rig, bones, world) : null;
         if (active.framePoints == null || active.framedKey != r.Key || active.framedPose != active.choice || !ReferenceEquals(asset,active.framedAsset))
         {
-            var state = StageFields.State.GetValue(live);
-            var rig = (SkeletonRig)StageFields.Rig.GetValue(asset)!;
-            if (state == null || StageFields.Bones.GetValue(state) is not Matrix4x4[] bones) return;
             var points = new List<Vector3>();
             foreach (var name in FrameBones)
                 if (rig.Handle(name) is int h && h < bones.Length)
@@ -56,6 +64,7 @@ public sealed partial class AvatarMod
                 active.eyeHeight = headPoint.Y + neckToHead.Y * .35f;
             }
             active.framePoints = points.ToArray();
+            active.idleFootHeight = ground;
             active.framedPose = active.choice;
             active.framedKey = r.Key;
             active.framedAsset = asset;
@@ -72,23 +81,46 @@ public sealed partial class AvatarMod
         float tilt = active.choice == 3 ? r.Elevation :
             Math.Clamp(MathF.Atan2(active.eyeHeight - centre.Y, levelDistance), -.5f, .5f);
         var direction = forward * MathF.Cos(tilt) + Vector3.UnitY * MathF.Sin(tilt);
+        bool idle = active.choice == 0;
+        if (idle)
+        {
+            // Raise the camera's aim along the screen's vertical axis so the avatar sits lower.
+            var cameraUp = Vector3.Cross(direction, right);
+            centre += cameraUp * ((hi.Y - lo.Y) * .065f);
+        }
         // Fit with the actual camera angle. Keep clearance even at the closest zoom.
-        float distance = Math.Max(FitDistance(direction, .96f), FitDistance(direction, .87f) * active.zoom);
+        float distance = Math.Max(FitDistance(direction, idle ? .99f : .96f),
+            FitDistance(direction, idle ? .96f : .87f) * active.zoom);
         var pivot = world.Translation + centre;
+        if (ground is float currentGround && active.idleFootHeight is float referenceGround)
+            pivot.Y += currentGround - referenceGround;
         __result = (pivot + direction * distance, pivot);
 
         float FitDistance(Vector3 viewDirection, float frameFraction)
         {
             var up = Vector3.Cross(viewDirection, right);
+            float padding = active.framePadding * (active.choice == 0 ? .68f : 1);
             float fit = 0;
             foreach (var point in frame)
             {
                 var delta = point - centre;
-                float horizontal = (Math.Abs(Vector3.Dot(delta, right)) + active.framePadding) / (tanX * frameFraction);
-                float vertical = (Math.Abs(Vector3.Dot(delta, up)) + active.framePadding) / (tanY * frameFraction);
+                float horizontal = (Math.Abs(Vector3.Dot(delta, right)) + padding) / (tanX * frameFraction);
+                float vertical = (Math.Abs(Vector3.Dot(delta, up)) + padding) / (tanY * frameFraction);
                 fit = Math.Max(fit, Vector3.Dot(delta, viewDirection) + Math.Max(horizontal, vertical));
             }
             return fit;
         }
+    }
+
+    private static float? FootHeight(SkeletonRig rig, Matrix4x4[] bones, Matrix4x4 world)
+    {
+        float lowest = float.PositiveInfinity;
+        foreach (string name in GroundBones)
+        {
+            if (rig.Handle(name) is not int handle || (uint)handle >= (uint)bones.Length) continue;
+            var point = Vector3.TransformNormal(Vector3.Transform(rig.BindPosition[handle], bones[handle]), world);
+            lowest = Math.Min(lowest, point.Y);
+        }
+        return float.IsFinite(lowest) ? lowest : null;
     }
 }

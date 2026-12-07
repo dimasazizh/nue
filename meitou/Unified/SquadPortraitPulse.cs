@@ -72,9 +72,8 @@ internal static class SquadPortraitPulse
 
             var face = portrait.Bounds;
             float inset = Math.Max(2, face.Width * .07f);
-            const float verticalInset = 2;
-            var strip = new UiRect(face.X + inset, face.Y + verticalInset,
-                face.Width - 2 * inset, face.Height - 2 * verticalInset);
+            var strip = new UiRect(face.X + inset, face.Y + face.Height * .25f,
+                face.Width - 2 * inset, face.Height * .5f);
             var clip = strip.Intersect(portrait.Clip ?? face).Intersect(cell.Clip ?? cell.Bounds);
             if (clip.Width <= 0 || clip.Height <= 0) continue;
             controls.Insert(i + 1, new($"nue-ecg-{portraitName}-{critical}-{frame}", "Widget", strip, "", "", "", true,
@@ -93,6 +92,8 @@ internal static class SquadPortraitPulse
         float phase = (float)ink.Frame / Frames;
         float front = Math.Min(phase, 1);
         var colour = ink.Critical ? new Vector3(1, .24f, .30f) : new Vector3(.24f, .72f, 1);
+        const float dotSpacing = 4;
+        float distanceToDot = 0;
         for (int i = 1; i < Beat.Length; i++)
         {
             var a = Beat[i - 1];
@@ -103,21 +104,37 @@ internal static class SquadPortraitPulse
             float opacity = Math.Clamp(1 - (phase - (start + end) / 2) / .48f, 0, 1);
             var from = Point(a, b, start);
             var to = Point(a, b, end);
-            overlay.Line(from.X, from.Y, to.X, to.Y, 2.8f, new(colour, opacity * .24f));
-            overlay.Line(from.X, from.Y, to.X, to.Y, 1.2f, new(colour, opacity));
+            overlay.Line(from.X, from.Y, to.X, to.Y, 1, new(colour, opacity * .38f));
+
+            float length = Vector2.Distance(from, to);
+            if (length <= 0) continue;
+            for (; distanceToDot <= length; distanceToDot += dotSpacing)
+            {
+                float fraction = distanceToDot / length;
+                float dotAge = phase - (start + (end - start) * fraction);
+                float dotOpacity = Math.Clamp(1 - dotAge / .48f, 0, 1);
+                var dot = Vector2.Lerp(from, to, fraction);
+                DrawDot(dot, 3.6f, colour, dotOpacity * .3f);
+                DrawDot(dot, 2.1f, Vector3.Lerp(colour, Vector3.One, .30f), dotOpacity);
+            }
+            distanceToDot -= length;
         }
         if (phase < 1)
         {
             int next = 1;
             while (Beat[next].X < front) next++;
             var point = Point(Beat[next - 1], Beat[next], front);
-            overlay.Line(point.X - .5f, point.Y, point.X + .5f, point.Y, 3.5f, new(colour, .8f));
-            overlay.Line(point.X - .5f, point.Y, point.X + .5f, point.Y, 1.8f, new(Vector3.Lerp(colour, Vector3.One, .72f), 1));
+            DrawDot(point, 6.5f, colour, .27f);
+            DrawDot(point, 4.4f, colour, .8f);
+            DrawDot(point, 2.6f, Vector3.Lerp(colour, Vector3.One, .80f), 1);
         }
         flush.Invoke(overlay, [width, height, clip, pass]);
         return false;
 
         Vector2 Point(Vector2 a, Vector2 b, float x) =>
             new(strip.X + x * strip.Width, strip.Y + (a.Y + (b.Y - a.Y) * (x - a.X) / (b.X - a.X)) * strip.Height);
+
+        void DrawDot(Vector2 point, float size, Vector3 rgb, float alpha) =>
+            overlay.Line(point.X - .5f, point.Y, point.X + .5f, point.Y, size, new(rgb, alpha));
     }
 }

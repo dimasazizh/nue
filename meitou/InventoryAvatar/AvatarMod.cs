@@ -24,11 +24,17 @@ public sealed partial class AvatarMod : IMod
 {
     private const string Texture = "nue:inventory-avatar";
     private static readonly string[] Labels = ["Idle", "Attack stance", "Sitting on mat", "Sleeping / lying"];
+    private static readonly string[] StandingIdles =
+        ["idle_stand_normal", "idle_stand_relax", "idle_stand_confident", "idle_stand_guard"];
     private sealed class PreviewState
     {
         public readonly Stopwatch Clock = Stopwatch.StartNew();
         public int choice, background, width = 280, height = 540, framedPose = -1;
         public float yaw = .12f, zoom = 1f, framePadding, eyeHeight;
+        public SkeletonRig? idleRig;
+        public string[] idleStances = [];
+        public bool idleBreathing;
+        public float? idleFootHeight;
         public bool expanded, backgroundsOpen;
         public bool showAccessories = true;
         public CharacterId subject = CharacterId.None;
@@ -151,6 +157,8 @@ public sealed partial class AvatarMod : IMod
             prefix: new HarmonyMethod(typeof(AvatarMod), nameof(EndTradeOnPartnerSelection)));
         context.Harmony.Patch(AccessTools.Method(GameType("Ui.InventoryWindows"),"Spot"),
             prefix:new HarmonyMethod(typeof(AvatarMod),nameof(WeaponDrop)));
+        InstallEquipmentDropPreview(context);
+        InstallInventoryFeedback(context);
         void After(Type type, string target, string method) => context.Harmony.Patch(AccessTools.Method(type,target),
             postfix: new HarmonyMethod(typeof(AvatarMod),method));
         foreach(string name in new[]{"PlaceCharacterWindow","PlaceBagWindow"})
@@ -701,8 +709,11 @@ public sealed partial class AvatarMod : IMod
             backdrop, backdrop.Count == 0 ? new Vector4(0,0,0,1) : default, Pickable:false, Clip:image));
         if (active.publishedSubject == owner.Id && Painter.GetValue(player) is UiPainter painter &&
             ReferenceEquals(active.publishedPainter,painter) && painter.HasTexture(TextureName))
+        {
             controls.Add(new("NueAvatar","ImageBox",image,"","","",true,
                 new Dictionary<string,string>{{"ImageTexture",TextureName},{"ImageFlipV","true"}},default,Pickable:true,Clip:root));
+            AddAvatarRotationButtons(controls, image);
+        }
         ArrangeEquipment(controls,root,owner,player);
         ArrangeAccessoryItems(controls, owner);
         AddAvatarReadouts(controls, player, owner);
@@ -732,6 +743,28 @@ public sealed partial class AvatarMod : IMod
         Menu("NuePoseMenu","nue-avatar:",Labels,active.choice,active.expanded);
         Menu("NueBackdropMenu","nue-background:",Backgrounds,active.background,active.backgroundsOpen);
         DrawPrimaryStack(controls, player);
+    }
+
+    private static void AddAvatarRotationButtons(List<UiControl> controls, UiRect viewport)
+    {
+        float size = Math.Min(viewport.Width * .10f, viewport.Height * .09f);
+        if (size <= 0) return;
+        float inset = size * .20f;
+        float bottom = viewport.Y + viewport.Height - inset - size;
+        Add("left", "‹", "Rotate avatar left", viewport.X + inset);
+        Add("right", "›", "Rotate avatar right", viewport.X + viewport.Width - inset - size);
+
+        void Add(string direction, string caption, string tooltip, float x)
+        {
+            var bounds = new UiRect(x, bottom, size, size);
+            controls.Add(new("NueAvatarRotate-" + direction, "Button", bounds, caption, "nue-rotate:" + direction,
+                "Kenshi_Button1Skin", true, new Dictionary<string, string>
+                {
+                    ["TextAlign"] = "Center VCenter",
+                    ["tooltip_type"] = "0",
+                    ["tooltip_text"] = InventoryText(tooltip)
+                }, default, Pickable: true, Clip: viewport));
+        }
     }
 
     private static readonly MethodInfo Raise=AccessTools.Method(typeof(MyGuiScreenHost),"Raise");
@@ -781,6 +814,12 @@ public sealed partial class AvatarMod : IMod
     private static void Click(MyGuiEvent e)
     {
         active = e.Screen == "loot" ? other : own;
+        if (e.Screen is ("inventory" or "loot") && e.Action is ("nue-rotate:left" or "nue-rotate:right"))
+        {
+            float step = MathF.PI / 12;
+            active.yaw = MathF.IEEERemainder(active.yaw + (e.Action == "nue-rotate:left" ? -step : step), MathF.Tau);
+            return;
+        }
         if (e.Screen is ("inventory" or "loot") && e.Action == "nue-toggle-accessories")
         {
             active.showAccessories = !active.showAccessories;
@@ -860,19 +899,18 @@ public sealed partial class AvatarMod : IMod
             ClearPrimaryStack(active);
             if (dragged == active) dragHost=null; active.subject=CharacterId.None; active.openRack=null; active.expanded=active.backgroundsOpen=false; active.choice=0; return;
         }
-        if(active.subject!=c.Id) { active.publishedPainter=null; active.framePoints=null; active.subject=c.Id; active.openRack=null; ClearPrimaryStack(active); active.yaw=.12f; active.zoom=1f; dragHost=null; active.choice=0; active.expanded=active.backgroundsOpen=false; active.Clock.Restart(); }
+        if(active.subject!=c.Id) { active.publishedPainter=null; active.framePoints=null; active.idleRig=null; active.idleStances=[]; active.idleBreathing=false; active.idleFootHeight=null; active.subject=c.Id; active.openRack=null; ClearPrimaryStack(active); active.yaw=.12f; active.zoom=1f; dragHost=null; active.choice=0; active.expanded=active.backgroundsOpen=false; active.Clock.Restart(); }
         float t=(float)active.Clock.Elapsed.TotalSeconds;
         var bar = Bar.Invoke(Editor.GetValue(__instance), null);
         CharacterPose StandingPose(string name) =>
             new(name, (float)ClipTime.Invoke(bar, [name, t])!, 1);
         IReadOnlyList<CharacterPose> poses = active.choice switch {
+            0 => IdlePoses(__instance, bar, look.Body?.IdleStance, t),
             2 => [new("sitting idle",t*.55f,1)],
             3 => [new("sleeponfloor",t*.1f,1)],
             _ => [StandingPose(look.Body?.IdleStance ?? "idle_stand_relax")] };
         bool drawn = false, backDrawn = false;
         var library = Library.GetValue(__instance) as AnimationLibrary;
-        if (active.choice == 0)
-            poses = WithAvatarBreathing(__instance, poses, t);
         if (active.choice == 1 && library is {} lib)
         {
             var preferred = c.BackDrawn ? WeaponShown.BackDrawn : WeaponShown.Drawn;
@@ -912,6 +950,45 @@ public sealed partial class AvatarMod : IMod
 
     private static float ClipLength(object host, string clip) =>
         (Lengths.GetValue(host) as AnimationLengths)?.Of(clip) ?? 1;
+
+    private static IReadOnlyList<CharacterPose> IdlePoses(object host, object? bar, string? preferred, float seconds)
+    {
+        const float hold = 17.5f, blend = 1.15f;
+        var stances = active.idleStances;
+        string fallback = string.IsNullOrWhiteSpace(preferred) ||
+            preferred.Contains("timid", StringComparison.OrdinalIgnoreCase) ||
+            preferred.Contains("stiff", StringComparison.OrdinalIgnoreCase)
+            ? "idle_stand_relax" : preferred;
+        var layers = new List<CharacterPose>(3);
+        if (stances.Length == 0)
+        {
+            layers.Add(new(fallback, (float)ClipTime.Invoke(bar, [fallback, seconds])!, 1));
+        }
+        else
+        {
+            // Keep stance samples fixed and the blend order stable across the cycle boundary.
+            float cycle = Math.Max(0, seconds - blend / 2);
+            int start = Math.Max(0, Array.IndexOf(stances, fallback));
+            int current = ((int)(cycle / hold) + start) % stances.Length;
+            int next = (current + 1) % stances.Length;
+            float mix = stances.Length > 1 ? Math.Clamp((cycle % hold - (hold - blend)) / blend, 0, 1) : 0;
+            mix = mix * mix * (3 - 2 * mix);
+            for (int i = 0; i < stances.Length; i++)
+            {
+                float weight = i == current ? 1 - mix : i == next ? mix : 0;
+                if (weight > 0) layers.Add(new(stances[i], 0, weight));
+            }
+        }
+        const string breath = "breathing noarms";
+        if (active.idleBreathing && (Lengths.GetValue(host) as AnimationLengths)?.Of(breath) is float duration && duration > 0)
+        {
+            // Ease through the ends of the breathing clip without jumping from the last sample to the first.
+            float phase = (seconds * .12f) % 1;
+            float sample = (.5f - .5f * MathF.Cos(phase * MathF.Tau)) * duration;
+            layers.Add(new(breath, Math.Min(sample, MathF.BitDecrement(duration)), .22f));
+        }
+        return layers;
+    }
 
     private static IReadOnlyList<CharacterPose> WithAvatarBreathing(object host,
         IReadOnlyList<CharacterPose> poses, float seconds)

@@ -142,6 +142,7 @@ public sealed class UnifiedMod : IMod
         var options = new Options();
         SearchCompare.NueText.Register(context);
         UiThemes.Register(context, options);
+        AspectFit.Install(context);
         ButtonStates.Install(context);
         var tooltipRuntime = typeof(IMod).Assembly.GetType("Meitou.Game.Ui.TooltipRuntime", true);
         if (options.TooltipDelayMode is InstantDelay or CustomDelay)
@@ -169,6 +170,9 @@ public sealed class UnifiedMod : IMod
         new StatsMod().Install(context, () => options.Hover && options.ShowOutline,
             options.Hover, options.Examine, racialXp: true, publishInventoryReadouts: options.Avatar);
         HudTabs.HudTabsMod.InstallReadouts(context);
+        FloorControl.Install(context);
+        CharacterWindowReveal.Install(context);
+        SquadSpeedHover.Install(context);
         if (options.Tabs) new HudTabs.HudTabsMod().Initialize(context);
         if (options.Compass) new Compass.CompassMod().Initialize(context);
         new InventoryAvatar.AvatarMod().Install(context, options.Avatar, options.ExtraInventorySlots,
