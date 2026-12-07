@@ -198,7 +198,8 @@ public sealed partial class SearchMod : IMod
     static void Inventory(object __instance,string id,List<UiControl> controls)
     {
         string kind = (string)AccessTools.Method(Ui("InventoryWindows"),"ScreenKind").Invoke(null,[id])!;
-        if (kind is not ("trader" or "inventory" or "bag" or "loot" or "loot-bag")) return;
+        bool storage = id is "storage" or "storage-own";
+        if (!storage && kind is not ("trader" or "inventory" or "bag" or "loot" or "loot-bag")) return;
         if (controls.FirstOrDefault(c=>c.Type=="Window") is not {} window) return;
         var r = window.Bounds;
 
@@ -206,14 +207,14 @@ public sealed partial class SearchMod : IMod
         var runtime = Property(player,"TooltipRuntime");
         var tips = (IDictionary)AccessTools.Field(Tips,"ItemTips").GetValue(runtime)!;
         var lookup = (Func<string,GameRecord?>?)Property(runtime,"ItemRecordOf");
-        string q = Installed ? AddInventorySearch(player, id, kind, controls, r) : "";
+        string q = Installed && !storage ? AddInventorySearch(player, id, kind, controls, r) : "";
         CharacterSnapshot? owner = null;
         CharacterSnapshot? squadMate = null;
         if (GearComparison != ComparisonMode.Off)
         {
             var windows = Property(player,"InventoryWindows");
             var windowCharacter = AccessTools.Method(windows.GetType(),"WindowCharacter");
-            owner = windowCharacter.Invoke(windows,[kind=="trader" ? "inventory" : id]) as CharacterSnapshot;
+            owner = windowCharacter.Invoke(windows, [storage || kind == "trader" ? "inventory" : id]) as CharacterSnapshot;
             var screens = ScreensOf(player);
             if (id is ("inventory" or "bag" or "loot" or "loot-bag") &&
                 owner is { IsPlayer: true, Animal: false } && screens.IsOpen("inventory") &&
@@ -229,7 +230,8 @@ public sealed partial class SearchMod : IMod
         if (q.Length == 0 && comparisonGrid is null) return;
         foreach (var cell in controls.ToArray())
         {
-            if (!(cell.Name.StartsWith("inventory-item-") || cell.Name.StartsWith("trade-item-")) || tips[cell.Name] is not {} tip) continue;
+            if (!(cell.Name.StartsWith("inventory-item-") || cell.Name.StartsWith("trade-item-") ||
+                storage && cell.Name.StartsWith("machine-item-")) || tips[cell.Name] is not {} tip) continue;
             var record=lookup?.Invoke((string)Property(tip,"Record"));
             if (q.Length>0 && !Match((string)Property(tip,"Name"),q) && !Match(record?.Type.ToString() ?? "",q)
                 && !(record?.Type==FcsRecordType.Armour && Match((string)SectionOf.Invoke(null,[record])!,q)))
@@ -242,7 +244,8 @@ public sealed partial class SearchMod : IMod
                 FcsRecordType.Armour or FcsRecordType.Item => (string)SectionOf.Invoke(null,[record])!,
                 _ => "" };
             if (!InventoryCommands.IsEquipmentSection(slot)) continue;
-            string? index = kind != "trader" && squadMate is null ? cell.Properties.GetValueOrDefault("InventoryItem") : null;
+            string? index = !storage && kind != "trader" && squadMate is null
+                ? cell.Properties.GetValueOrDefault("InventoryItem") : null;
             var equipped = grid.Items.Where(i => i.Index.ToString()!=index &&
                 (i.Section==slot || slot=="back" && i.Section=="hip"))
                 .OrderBy(i => i.Section!=slot).FirstOrDefault();

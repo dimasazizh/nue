@@ -59,7 +59,9 @@ public sealed partial class AvatarMod
             stock = stock with { Width = Math.Min(stock.Width, LinkedStorageWidth(width, gap, inventoryRoot.Width)) };
             __result.Positions["Root"] = stock;
             float top = StorageTradeTop(height, stock, inventoryRoot);
-            __result.WindowPosition = new Vector2(Math.Max(0, width - stock.Width), top) - screens.GetOffset(id);
+            float inventoryWidth = LinkedInventoryWidth(width, gap, stock.Width, inventoryRoot.Width);
+            float left = StorageTradeLeft(width, gap, inventoryWidth, stock.Width);
+            __result.WindowPosition = new Vector2(left + inventoryWidth + gap, top) - screens.GetOffset(id);
         }
 
         var referenceHeader = BoundWithin(reference, inventoryHeader, inventoryRoot);
@@ -123,14 +125,20 @@ public sealed partial class AvatarMod
         if (!storage.Positions.TryGetValue("Root", out var stock) || stock.Width <= 0 || stock.Height <= 0) return;
 
         var (width, height, gap, _, _) = TradeDimensions(player);
-        root = root with { Width = Math.Min(root.Width, Math.Max(1, width - stock.Width - gap)) };
+        root = root with { Width = LinkedInventoryWidth(width, gap, stock.Width, root.Width) };
         inventory.Positions["Root"] = root;
-        float x = Math.Max(0, width - stock.Width - gap - root.Width);
+        float x = StorageTradeLeft(width, gap, root.Width, stock.Width);
         inventory.WindowPosition = new Vector2(x, StorageTradeTop(height, stock, root)) - screens.GetOffset("inventory");
     }
 
     private static float LinkedStorageWidth(float width, float gap, float inventoryWidth) =>
         Math.Max(1, Math.Min(width - 24, width - gap - Math.Min(inventoryWidth, width / 2)));
+
+    private static float LinkedInventoryWidth(float width, float gap, float storageWidth, float inventoryWidth) =>
+        Math.Min(inventoryWidth, Math.Max(1, width - storageWidth - gap));
+
+    private static float StorageTradeLeft(float width, float gap, float inventoryWidth, float storageWidth) =>
+        Math.Max(0, (width - inventoryWidth - gap - storageWidth) / 2);
 
     private static float StorageTradeTop(float height, UiRect storage, UiRect inventory) =>
         Math.Max(0, (height - Math.Max(Math.Min(storage.Height, height - 24), inventory.Height)) / 2);

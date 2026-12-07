@@ -32,9 +32,12 @@ internal static class SquadPortraitPulse
          Enumerable.Range(0, 36).Select(frame => new Ink(true, frame)).ToArray()];
     private static MethodInfo getPortraitBar = null!, memberOfCell = null!, flush = null!;
     private static FieldInfo overlayField = null!;
+    private static string biteTexture = "";
 
     internal static void Install(ModContext context)
     {
+        const string atlas = "nue_portrait_bite.png";
+        biteTexture = UiPainter.IconTexture(UiThemes.Asset(atlas, Path.Combine(context.Folder, "gui", "gfx", "Skimsands", atlas)));
         var game = typeof(IMod).Assembly;
         var player = game.GetType("Meitou.Game.PlayerInterface", true)!;
         var portraitBar = game.GetType("Meitou.Game.Ui.PortraitBar", true)!;
@@ -61,9 +64,18 @@ internal static class SquadPortraitPulse
             string portraitName = "portrait-" + cell.Name[memberPrefix.Length..];
             var portrait = controls.Find(c => c.Name == portraitName);
             if (portrait is null || memberOfCell.Invoke(bar, [portrait]) is not CharacterSnapshot { Body: {} body } member ||
-                body.Dead || !(member.Down || body.Unconscious)) continue;
+                body.Dead) continue;
+            if (body.BeingEaten)
+            {
+                AddBite(controls, i + 1, portrait, cell, seconds);
+                continue;
+            }
 
-            bool critical = body.BeingEaten || (body.Blood <= 0 && member.Hud is { BleedRate: > 0 });
+            string? status = InventoryAvatar.AvatarMod.AvatarHealthStatus(member)?.Item1;
+            bool critical = string.Equals(status, "Critical", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(status, "Dying", StringComparison.OrdinalIgnoreCase) ||
+                (body.Blood <= 0 && member.Hud is { BleedRate: > 0 });
+            if (!critical && !member.Down && !body.Unconscious) continue;
             double period = critical ? 1.40 : 2.30;
             double elapsed = seconds % period;
             int frame = (int)(elapsed / (critical ? .66 : .88) * Frames);
@@ -81,6 +93,33 @@ internal static class SquadPortraitPulse
         }
     }
 
+    private static void AddBite(List<UiControl> controls, int index, UiControl portrait, UiControl cell, double seconds)
+    {
+        var face = portrait.Bounds;
+        var clip = face.Intersect(portrait.Clip ?? face).Intersect(cell.Clip ?? cell.Bounds);
+        if (clip.Width <= 0 || clip.Height <= 0) return;
+        float width = Math.Min(face.Width * .72f, face.Height * .80f);
+        float jawHeight = width * .375f;
+        float phase = (float)(seconds % 1.16 / 1.16);
+        float open = phase < .59f ? Ease(phase / .59f)
+            : phase < .83f ? 1 - Ease((phase - .59f) / .24f) : 0;
+        float gap = width * (.005f + .23f * open);
+        float x = face.X + (face.Width - width) / 2;
+        float y = face.Y + face.Height * .56f;
+        Add("upper", "2 2 64 24", y - gap * .4f - jawHeight);
+        Add("lower", "2 30 64 24", y + gap * .6f);
+
+        void Add(string jaw, string source, float top)
+        {
+            var bounds = new UiRect(x, top, width, jawHeight);
+            controls.Insert(index++, new($"{portrait.Name}-nue-bite-{jaw}", "ImageBox", bounds, "", "", "", true,
+                new Dictionary<string, string> { ["ImageTexture"] = biteTexture, ["ImageRect"] = source },
+                default, Pickable: false, Clip: clip));
+        }
+
+        static float Ease(float t) => t * t * (3 - 2 * t);
+    }
+
     private static bool PaintStrip(UiPainter __instance, UiControl c, int width, int height, object? pass)
     {
         if (c.Properties is not Ink ink) return true;
@@ -92,8 +131,7 @@ internal static class SquadPortraitPulse
         float phase = (float)ink.Frame / Frames;
         float front = Math.Min(phase, 1);
         var colour = ink.Critical ? new Vector3(1, .24f, .30f) : new Vector3(.24f, .72f, 1);
-        const float dotSpacing = 4;
-        float distanceToDot = 0;
+        const float traceWidth = 2.8f;
         for (int i = 1; i < Beat.Length; i++)
         {
             var a = Beat[i - 1];
@@ -104,20 +142,8 @@ internal static class SquadPortraitPulse
             float opacity = Math.Clamp(1 - (phase - (start + end) / 2) / .48f, 0, 1);
             var from = Point(a, b, start);
             var to = Point(a, b, end);
-            overlay.Line(from.X, from.Y, to.X, to.Y, 1, new(colour, opacity * .38f));
-
-            float length = Vector2.Distance(from, to);
-            if (length <= 0) continue;
-            for (; distanceToDot <= length; distanceToDot += dotSpacing)
-            {
-                float fraction = distanceToDot / length;
-                float dotAge = phase - (start + (end - start) * fraction);
-                float dotOpacity = Math.Clamp(1 - dotAge / .48f, 0, 1);
-                var dot = Vector2.Lerp(from, to, fraction);
-                DrawDot(dot, 3.6f, colour, dotOpacity * .3f);
-                DrawDot(dot, 2.1f, Vector3.Lerp(colour, Vector3.One, .30f), dotOpacity);
-            }
-            distanceToDot -= length;
+            overlay.Line(from.X, from.Y, to.X, to.Y, traceWidth,
+                new(Vector3.Lerp(colour, Vector3.One, .20f), opacity));
         }
         if (phase < 1)
         {

@@ -58,6 +58,8 @@ public sealed class HudTabsMod : IMod, IUiExtension
 
     internal static void InstallReadouts(ModContext context)
     {
+        context.Harmony.Patch(AccessTools.Method(Player, "AddFrameControls"),
+            postfix: new HarmonyMethod(typeof(HudTabsMod), nameof(PositionArenaMarks)));
         context.Harmony.Patch(AccessTools.Method(Player, "ArrangeHud"),
             postfix: new HarmonyMethod(typeof(HudTabsMod), nameof(ArrangeReadouts)));
         context.Harmony.Patch(AccessTools.Method(Player, "ModButtonDown"),
@@ -65,6 +67,29 @@ public sealed class HudTabsMod : IMod, IUiExtension
         var portraits = typeof(IMod).Assembly.GetType("Meitou.Game.Ui.PortraitBar", true)!;
         context.Harmony.Patch(AccessTools.Method(portraits, "AddSquadPortraits"),
             postfix: new HarmonyMethod(typeof(HudTabsMod), nameof(SpaceSquadPortraits)));
+    }
+
+    static void PositionArenaMarks(List<UiControl> controls)
+    {
+        const string marks = "proving-grounds.marks-hud.PG_MarksHUD";
+        if (controls.Find(c => c.Name == "NUE_RightHudBackdrop") is not { } hud ||
+            controls.Find(c => c.Name.EndsWith(marks, StringComparison.Ordinal)) is not { } panel)
+            return;
+
+        float dx = hud.Bounds.X + (hud.Bounds.Width - panel.Bounds.Width) / 2 - panel.Bounds.X;
+        float dy = hud.Bounds.Y - panel.Bounds.Height - 5 - panel.Bounds.Y;
+        for (int i = 0; i < controls.Count; i++)
+        {
+            var control = controls[i];
+            if (!control.Name.EndsWith(marks, StringComparison.Ordinal) &&
+                !control.Name.EndsWith(marks + "Text", StringComparison.Ordinal)) continue;
+            controls[i] = control with
+            {
+                Bounds = Shift(control.Bounds),
+                Clip = control.Clip is { } clip ? Shift(clip) : null
+            };
+        }
+        UiRect Shift(UiRect rect) => rect with { X = rect.X + dx, Y = rect.Y + dy };
     }
 
     static void SpaceSquadPortraits(List<UiControl> controls, UiRect panel)

@@ -21,6 +21,9 @@ public sealed partial class AvatarMod
         AccessTools.Method(HudPanels, "HealthWord", [typeof(CharacterSnapshot), typeof(bool)]);
     private static readonly System.Reflection.MethodInfo? HudHealthWord =
         HudHealthWordWithFixDying ?? AccessTools.Method(HudPanels, "HealthWord", [typeof(CharacterSnapshot)]);
+    internal static (string, string, string)? AvatarHealthStatus(CharacterSnapshot character) =>
+        HudHealthWord?.Invoke(null, HudHealthWordWithFixDying is null ? [character] : [character, false])
+            as ValueTuple<string, string, string>?;
     private static readonly System.Reflection.FieldInfo WorldSessionField = AccessTools.Field(Player, "Session");
     private static readonly System.Reflection.FieldInfo HudUiResources = AccessTools.Field(Player, "UiResources");
     private static readonly Dictionary<string, string> ReadoutFace = new()
@@ -69,8 +72,7 @@ public sealed partial class AvatarMod
             Pickable: true, Clip: title));
         if (owner.Hud is not {} hud) return;
         if (owner.Body.HasValue &&
-            HudHealthWord?.Invoke(null, HudHealthWordWithFixDying is null ? [owner] : [owner, false])
-                is ValueTuple<string, string, string> statusWord)
+            AvatarHealthStatus(owner) is { } statusWord)
         {
             var statusBounds = heading with { X = heading.X + title.Width, Width = heading.Width - title.Width };
             var statusFace = new Dictionary<string, string>(ReadoutValueFace) { ["FontPixels"] = headingFace["FontPixels"] };
