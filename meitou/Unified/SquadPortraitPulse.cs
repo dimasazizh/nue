@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Numerics;
 using System.Reflection;
 using HarmonyLib;
@@ -56,6 +57,7 @@ internal static class SquadPortraitPulse
     {
         if (!hud || getPortraitBar.Invoke(__instance, null) is not {} bar) return;
         double seconds = Clock.Elapsed.TotalSeconds;
+        HashSet<string>? replacedEatenIcons = null;
         for (int i = controls.Count - 1; i >= 0; i--)
         {
             var cell = controls[i];
@@ -67,7 +69,8 @@ internal static class SquadPortraitPulse
                 body.Dead) continue;
             if (body.BeingEaten)
             {
-                AddBite(controls, i + 1, portrait, cell, seconds);
+                if (AddBite(controls, i + 1, portrait, cell, seconds))
+                    (replacedEatenIcons ??= []).Add("portrait-front-overlay-" + cell.Name[memberPrefix.Length..]);
                 continue;
             }
 
@@ -98,29 +101,50 @@ internal static class SquadPortraitPulse
             controls.Insert(i + 1, new($"nue-ecg-{portraitName}-{critical}-{frame}", "Widget", strip, "", "", "", true,
                 frames[frame], default, Pickable: false, Clip: clip));
         }
+        if (replacedEatenIcons is not null)
+            controls.RemoveAll(c => replacedEatenIcons.Contains(c.Name) &&
+                c.Properties.GetValueOrDefault("ImageName") == "Eaten");
     }
 
-    private static void AddBite(List<UiControl> controls, int index, UiControl portrait, UiControl cell, double seconds)
+    private static bool AddBite(List<UiControl> controls, int index, UiControl portrait, UiControl cell, double seconds)
     {
         var face = portrait.Bounds;
         var clip = face.Intersect(portrait.Clip ?? face).Intersect(cell.Clip ?? cell.Bounds);
-        if (clip.Width <= 0 || clip.Height <= 0) return;
+        if (clip.Width <= 0 || clip.Height <= 0) return false;
         float width = Math.Min(face.Width * .72f, face.Height * .80f);
         float jawHeight = width * .375f;
         float phase = (float)(seconds % 1.16 / 1.16);
         float open = phase < .59f ? Ease(phase / .59f)
             : phase < .83f ? 1 - Ease((phase - .59f) / .24f) : 0;
-        float gap = width * (.005f + .23f * open);
+        float gap = width * (.005f + .43f * open);
         float x = face.X + (face.Width - width) / 2;
-        float y = face.Y + face.Height * .56f;
-        Add("upper", "2 2 64 24", y - gap * .4f - jawHeight);
-        Add("lower", "2 30 64 24", y + gap * .6f);
+        float y = face.Y + face.Height * .49f;
+        float lowerTop = y + gap * .55f;
+        Add("upper", "2 2 64 24", new(x, y - gap * .45f - jawHeight, width, jawHeight));
+        Add("lower", "2 30 64 24", new(x, lowerTop, width, jawHeight));
+        Drip(0, .32f, .77f, .095f);
+        Drip(1, .70f, .88f, .068f);
+        return true;
 
-        void Add(string jaw, string source, float top)
+        void Drip(int drop, float horizontal, float delay, float size)
         {
-            var bounds = new UiRect(x, top, width, jawHeight);
-            controls.Insert(index++, new($"{portrait.Name}-nue-bite-{jaw}", "ImageBox", bounds, "", "", "", true,
-                new Dictionary<string, string> { ["ImageTexture"] = biteTexture, ["ImageRect"] = source },
+            float t = ((phase + 1 - delay) % 1) / .37f;
+            if (t >= 1) return;
+            float dropHeight = width * size;
+            float start = lowerTop + jawHeight * .88f;
+            float travel = Math.Max(0, face.Y + face.Height - dropHeight - start);
+            Add("drip-" + drop, "2 58 12 18", new(x + horizontal * width, start + travel * t * t,
+                dropHeight * (2f / 3), dropHeight), Ease(Math.Min(1, t * 7)) * Ease(Math.Min(1, (1 - t) * 4)));
+        }
+
+        void Add(string part, string source, UiRect bounds, float alpha = 1)
+        {
+            controls.Insert(index++, new($"{portrait.Name}-nue-bite-{part}", "ImageBox", bounds, "", "", "", true,
+                new Dictionary<string, string>
+                {
+                    ["ImageTexture"] = biteTexture, ["ImageRect"] = source,
+                    ["Alpha"] = alpha.ToString(CultureInfo.InvariantCulture)
+                },
                 default, Pickable: false, Clip: clip));
         }
 
