@@ -67,8 +67,8 @@ internal static class SquadPortraitPulse
                 string? state = cell.Properties.GetValueOrDefault("ImageName");
                 if (state is "Combat" or "Hunger")
                 {
-                    double period = state == "Combat" ? 1.30 : 2.30;
-                    double pulse = .5 - .5 * Math.Cos(seconds * Math.Tau / period);
+                    double backgroundPeriod = state == "Combat" ? 1.30 : 2.30;
+                    double pulse = .5 - .5 * Math.Cos(seconds * Math.Tau / backgroundPeriod);
                     controls[i] = cell with
                     {
                         Properties = new Dictionary<string, string>(cell.Properties)
@@ -115,8 +115,8 @@ internal static class SquadPortraitPulse
                 continue;
             }
             if (!critical && !member.Down && !body.Unconscious) continue;
-            double period = critical ? 1.40 : 2.30;
-            double elapsed = seconds % period;
+            double ecgPeriod = critical ? 1.40 : 2.30;
+            double elapsed = seconds % ecgPeriod;
             int frame = (int)(elapsed / (critical ? .66 : .88) * Frames);
             var frames = InkFrames[critical ? 1 : 0];
             if (frame >= frames.Length) continue;
