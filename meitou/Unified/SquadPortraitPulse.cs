@@ -81,7 +81,7 @@ internal static class SquadPortraitPulse
             if (!critical && member.Asleep)
             {
                 var viewport = portrait.Bounds;
-                InventoryAvatar.AvatarMod.AddSleepLetters(controls, i + 1, portraitName, viewport,
+                PortraitSleep.AddLetters(controls, i + 1, portraitName, viewport,
                     viewport.Intersect(portrait.Clip ?? viewport).Intersect(cell.Clip ?? cell.Bounds));
                 continue;
             }

@@ -534,7 +534,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
         if (__state.HasValue) Expanded.SetValue(Owner.GetValue(__instance), __state.Value);
     }
 
-    static void FitRows(List<UiControl> controls, string panel, object lines, ref float rowHeight,
+    static void FitRows(object __instance, List<UiControl> controls, string panel, object lines, ref float rowHeight,
         ref float? fontPixels, ref float? valuePixels)
     {
         if (panel is not ("StatsText" or "ExtendedStatsText" or "StateText") || lines is not ICollection { Count: > 0 } rows
@@ -542,6 +542,12 @@ public sealed class HudTabsMod : IMod, IUiExtension
             return;
         rowHeight = Math.Min(rowHeight, host.Bounds.Height / rows.Count);
         float cap = Math.Max(8, rowHeight * .85f);
+        if (panel is "StatsText" or "ExtendedStatsText")
+        {
+            float size = Math.Min((float)StandardPixels.GetValue(__instance)!, cap);
+            fontPixels = valuePixels = size;
+            return;
+        }
         fontPixels = Math.Min(fontPixels ?? cap, cap);
         valuePixels = Math.Min(valuePixels ?? cap, cap);
     }

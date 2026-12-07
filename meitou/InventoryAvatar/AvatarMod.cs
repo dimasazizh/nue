@@ -137,7 +137,6 @@ public sealed partial class AvatarMod : IMod
         if (extraSlots) InstallAccessoryQuickEquip(context);
         if (!preview) return;
         After(Render, "StageCamera", nameof(FrameAvatar));
-        After(Player, "AddFrameControls", nameof(DrawAvatarSleep));
         context.Harmony.Patch(AccessTools.Method(GameType("Ui.ScreenRouter"), "BindFaithfulScreen"),
             prefix: new HarmonyMethod(typeof(AvatarMod), nameof(SelectLayout)),
             postfix: new HarmonyMethod(typeof(AvatarMod), nameof(BindTradeChrome)));
@@ -712,7 +711,6 @@ public sealed partial class AvatarMod : IMod
             ReferenceEquals(active.publishedPainter,painter) && painter.HasTexture(TextureName))
         {
             var avatarStyle = new Dictionary<string, string> { ["ImageTexture"] = TextureName, ["ImageFlipV"] = "true" };
-            if (active.choice == 3 || owner.Asleep) avatarStyle["NueAvatarSleeping"] = "true";
             controls.Add(new("NueAvatar","ImageBox",image,"","","",true,avatarStyle,default,Pickable:true,Clip:root));
             AddAvatarRotationButtons(controls, image);
         }
