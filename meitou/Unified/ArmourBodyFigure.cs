@@ -29,7 +29,7 @@ internal static class ArmourBodyFigure
         new(new(.79f, .46f, .36f, 1))
     ];
 
-    // Traced from the alpha contour of nue_body.png in the original skin's coordinates.
+    // Traced from the original armour inspector silhouette.
     private static readonly Vector2[] Outline = Smooth(
     [
         new(0, 101.5f), new(1, 101.5f), new(6.5f, 95), new(10, 94), new(10.5f, 93),

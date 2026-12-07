@@ -452,7 +452,6 @@ public sealed class HudTabsMod : IMod, IUiExtension
             float size = (float)StandardPixels.GetValue(player)!;
             var row = controls[statusIndex].Bounds;
             controls[statusIndex] = HeaderText(player, controls[statusIndex], row, size, 1.2f);
-            AddHeaderIcon(controls, "NueHudStatusIcon", row, size, "medic");
         }
     }
 
@@ -461,9 +460,6 @@ public sealed class HudTabsMod : IMod, IUiExtension
     static void AddIcon(List<UiControl> controls, string name, UiRect bounds, string icon) =>
         controls.Add(new(name, "Widget", bounds, "", "", "NUE_Icon_" + icon, true, Empty, default, Pickable: false));
 
-    static void AddHeaderIcon(List<UiControl> controls, string name, UiRect row, float size, string icon) =>
-        AddIcon(controls, name, new(row.X + size * .55f, row.Y + (row.Height - size) / 2, size, size), icon);
-
     static void ArrangeNameLines(object __instance, List<UiControl> controls, string panel, float? fontPixels)
     {
         if (panel != "NameText" || controls.Find(c => c.Name == panel) is not { } host) return;
@@ -471,23 +467,21 @@ public sealed class HudTabsMod : IMod, IUiExtension
         float size = fontPixels ?? area.Height / 5;
         float first = NameHeight(size);
         if (area.Height + 1 < first + SecondaryHeight(size)) return;
-        string nameIcon = controls.Any(c => c.Name == StatsTab) ? "head" : "build";
-        Arrange("label", area with { Height = first }, 1.5f, nameIcon);
-        Arrange("value", area with { Y = area.Y + first, Height = area.Height - first }, 1.2f, "squad");
+        Arrange("label", area with { Height = first }, 1.5f);
+        Arrange("value", area with { Y = area.Y + first, Height = area.Height - first }, 1.2f);
 
-        void Arrange(string side, UiRect row, float multiplier, string icon)
+        void Arrange(string side, UiRect row, float multiplier)
         {
             int index = controls.FindLastIndex(c => c.Name == $"NameText-{side}-0");
             if (index < 0 || string.IsNullOrEmpty(controls[index].Caption)) return;
             var text = controls[index];
             controls[index] = HeaderText(__instance, text, row, size, multiplier);
-            AddHeaderIcon(controls, text.Name + "-icon", row, size, icon);
         }
     }
 
     static UiControl HeaderText(object player, UiControl text, UiRect row, float size, float multiplier)
     {
-        float margin = size * 1.9f;
+        float margin = size * .55f;
         var bounds = row with { X = row.X + margin, Width = Math.Max(1, row.Width - 2 * margin) };
         const string font = "Kenshi_StandardFont_Medium";
         float pixels = size * multiplier;

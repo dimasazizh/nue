@@ -46,14 +46,9 @@ public sealed class UnifiedMod : IMod
         [Setting("Hover stats", Hint = "Show a character's stats in the HUD when you hover over them in the world. " + Restart,
             SubGroup = Core)]
         public bool Hover { get; set; } = true;
-        [Setting("↳ Show character hover outline", Hint = "Requires Hover stats and the game's hover outline.",
-            SubGroup = Core, VisibleWhen = nameof(Hover))]
-        public bool ShowOutline { get; set; } = true;
         [Setting("Hold Alt to reveal character names", Hint = "Applies when MeitouClient's Show Character Names option is off.",
             SubGroup = Core)]
         public bool AltCharacterNames { get; set; } = true;
-        public bool ContainerHighlights { get; set; }
-        public string ContainerHighlightKey { get; set; } = "";
         [Setting("Inspect", Hint = "Add Inspect to the NPC context menu so you can open their Skills window. " + Restart,
             SubGroup = Core)]
         public bool Examine { get; set; } = true;
@@ -167,8 +162,8 @@ public sealed class UnifiedMod : IMod
             context.Harmony.Patch(AccessTools.Method(tooltipLayout, "Place"),
                 postfix: new HarmonyMethod(typeof(UnifiedMod), nameof(PlaceFloatingTooltip)));
         }
-        new StatsMod().Install(context, () => options.Hover && options.ShowOutline,
-            options.Hover, options.Examine, racialXp: true, publishInventoryReadouts: options.Avatar);
+        new StatsMod().Install(context, options.Hover, options.Examine, racialXp: true,
+            publishInventoryReadouts: options.Avatar);
         HudTabs.HudTabsMod.InstallReadouts(context);
         FloorControl.Install(context);
         CharacterWindowReveal.Install(context);
