@@ -13,7 +13,7 @@ namespace Nue.Unified;
 
 internal static class SquadSpeedHover
 {
-    private const int FrameSize = 64, Frames = 8;
+    private const int FrameSize = 64, Frames = 16;
     private static readonly ConditionalWeakTable<object, Hover> Hovers = new();
     private static FieldInfo mouse = null!;
     private static string texture = "";
