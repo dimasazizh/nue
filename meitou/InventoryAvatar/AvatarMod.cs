@@ -772,14 +772,11 @@ public sealed partial class AvatarMod : IMod
                 }, default, Pickable: true, Clip: viewport));
             float iconInset = size * .23f;
             var icon = new UiRect(x + iconInset, bottom + iconInset, size - 2 * iconInset, size - 2 * iconInset);
-            var style = new Dictionary<string, string> { ["ImageTexture"] = texture };
-            if (mirror)
+            var style = new Dictionary<string, string>
             {
-                // Sample the undo sprite from right to left in the 208 × 68 command atlas.
-                style["ImageUv"] = FormattableString.Invariant($"{132f / 208} {2f / 68} {-64f / 208} {64f / 68}");
-            }
-            else
-                style["ImageRect"] = "68 2 64 64";
+                ["ImageTexture"] = texture,
+                ["ImageRect"] = mirror ? "210 2 64 64" : "68 2 64 64"
+            };
             controls.Add(new(key + "Icon", "ImageBox", icon, "", "", "", true,
                 style, default, Pickable: false, Clip: viewport));
         }

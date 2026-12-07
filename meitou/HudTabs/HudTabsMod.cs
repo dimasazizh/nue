@@ -70,18 +70,9 @@ public sealed class HudTabsMod : IMod, IUiExtension
     static readonly FieldInfo Width = AccessTools.Field(Player, "Width");
     static readonly FieldInfo Height = AccessTools.Field(Player, "Height");
     static readonly Dictionary<string, string> Empty = [];
-    static Dictionary<string, string> detailsPin = [], detailsPinned = [];
 
     public void Initialize(ModContext context)
     {
-        const string atlas = "nue_build_commands.png";
-        string path = Path.Combine(context.Folder, "gui", "gfx", "Skimsands", atlas);
-#if NUE_UNIFIED
-        path = Nue.Unified.UiThemes.Asset(atlas, path);
-#endif
-        string texture = Meitou.Game.Rendering.Ui.UiPainter.IconTexture(path);
-        detailsPin = new() { ["ImageTexture"] = texture, ["ImageRect"] = "2 2 64 64" };
-        detailsPinned = new() { ["ImageTexture"] = texture, ["ImageRect"] = "134 2 64 64" };
         context.AddUi(this);
         HarmonyMethod Hook(string name) => new(typeof(HudTabsMod), name);
         context.Harmony.Patch(AccessTools.Method(Player, "ArrangeHud"), prefix: Hook(nameof(Position)), postfix: Hook(nameof(Tabs)));
@@ -500,9 +491,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
             dock.Y - width - gap, width, width);
         var detailsTab = showDetails ? __result : new List<UiControl>(2);
         AddTabButton(detailsTab, details, "NueHudDetailsToggle", "details", overlap, showDetails);
-        var pin = Inset(details, width * .23f);
-        detailsTab.Add(new("NueHudDetailsIcon", "ImageBox", pin, "", "", "", true,
-            showDetails ? detailsPinned : detailsPin, default, Pickable: false, Clip: pin));
+        AddIcon(detailsTab, "NueHudDetailsIcon", Inset(details, width * .26f), showDetails ? "down" : "up");
         if (!showDetails)
         {
             int headerIndex = __result.FindIndex(control => control.Name == "NamePanel");

@@ -6,6 +6,7 @@ using HarmonyLib;
 using Meitou.Data.Ui;
 using Meitou.Game.Rendering.Overlays;
 using Meitou.Game.Rendering.Ui;
+using Meitou.Game.Ui;
 using Meitou.Modding;
 using Meitou.Simulation;
 
@@ -33,7 +34,7 @@ internal static class SquadPortraitPulse
         [Enumerable.Range(0, 36).Select(frame => new Ink(false, frame)).ToArray(),
          Enumerable.Range(0, 36).Select(frame => new Ink(true, frame)).ToArray()];
     private static MethodInfo getPortraitBar = null!, memberOfCell = null!, flush = null!;
-    private static FieldInfo overlayField = null!;
+    private static FieldInfo overlayField = null!, mouse = null!;
     private static string biteTexture = "";
     private static Dictionary<string, string>[] selectionFrames = [];
     private static Dictionary<string, string>[] combatSelectionFrames = [];
@@ -46,6 +47,7 @@ internal static class SquadPortraitPulse
         combatSelectionFrames = LoadSelectionFrames(context.Folder, "nue_portrait_selection_combat.png");
         var game = typeof(IMod).Assembly;
         var player = game.GetType("Meitou.Game.PlayerInterface", true)!;
+        mouse = AccessTools.Field(player, "Mouse");
         var portraitBar = game.GetType("Meitou.Game.Ui.PortraitBar", true)!;
         getPortraitBar = AccessTools.PropertyGetter(player, "PortraitBar");
         memberOfCell = AccessTools.Method(portraitBar, "MemberOfCell", [typeof(UiControl)]);
@@ -77,6 +79,10 @@ internal static class SquadPortraitPulse
         if (!hud || getPortraitBar.Invoke(__instance, null) is not {} bar) return;
         double seconds = Clock.Elapsed.TotalSeconds;
         int selectionFrame = (int)(seconds % SelectionLoopSeconds * SelectionFps);
+        const string memberPrefix = "member-";
+        string? hoveredMember = mouse.GetValue(__instance) is Vector2 pointer &&
+            MyGuiPresentation.HitTest(controls, pointer.X, pointer.Y) is { Action: "meitou:member" } hit
+            ? hit.Name : null;
         HashSet<string>? replacedEatenIcons = null;
         for (int i = controls.Count - 1; i >= 0; i--)
         {
@@ -98,8 +104,8 @@ internal static class SquadPortraitPulse
                 }
                 continue;
             }
-            const string memberPrefix = "member-";
             if (cell.Action != "meitou:member" || !cell.Name.StartsWith(memberPrefix, StringComparison.Ordinal)) continue;
+            controls[i] = cell with { Skin = "PanelEmpty" };
             string memberKey = cell.Name[memberPrefix.Length..];
             string portraitName = "portrait-" + memberKey;
             var portrait = controls.Find(c => c.Name == portraitName);
@@ -107,19 +113,32 @@ internal static class SquadPortraitPulse
             // The snapshot's selection is independent of the button's hover and pressed states.
             bool selected = member?.Selected ?? (cell.Properties.GetValueOrDefault("Checked") is "true" or "1" ||
                 cell.Properties.GetValueOrDefault("State")?.EndsWith("_checked", StringComparison.Ordinal) == true);
-            bool combat = combatSelectionFrames.Length > 0 && controls.Exists(c =>
-                c.Name == "portrait-back-overlay-" + memberKey && c.Properties.GetValueOrDefault("ImageName") == "Combat");
-            var borderFrames = combat ? combatSelectionFrames : selectionFrames;
-            if (selected && borderFrames.Length > 0)
+            bool hovered = cell.Name == hoveredMember;
+            if (selected || hovered)
             {
+                bool combat = combatSelectionFrames.Length > 0 && controls.Exists(c =>
+                    c.Name == "portrait-back-overlay-" + memberKey && c.Properties.GetValueOrDefault("ImageName") == "Combat");
+                var borderFrames = combat ? combatSelectionFrames : selectionFrames;
                 var bounds = cell.Bounds;
                 var selectionClip = bounds.Intersect(cell.Clip ?? bounds);
-                if (selectionClip.Width > 0 && selectionClip.Height > 0)
+                if (borderFrames.Length > 0 && selectionClip.Width > 0 && selectionClip.Height > 0)
                 {
-                    controls[i] = cell with { Skin = "PanelEmpty" };
                     int portraitIndex = portrait is null ? i : controls.IndexOf(portrait);
-                    controls.Insert(Math.Max(i, portraitIndex) + 1, new(portraitName + "-nue-selection", "ImageBox", bounds, "", "", "", true,
-                        borderFrames[selectionFrame], default, Pickable: false, Clip: selectionClip));
+                    int borderIndex = Math.Max(i, portraitIndex) + 1;
+                    var border = new UiControl(portraitName + "-nue-selection", "ImageBox", bounds, "", "", "", true,
+                        borderFrames[selectionFrame], default, Pickable: false, Clip: selectionClip);
+                    controls.Insert(borderIndex, border);
+                    if (hovered)
+                    {
+                        // Overlap a second copy of the same frame to widen the line toward the portrait.
+                        float inset = Math.Min(bounds.Width, bounds.Height) * .013f;
+                        controls.Insert(borderIndex + 1, border with
+                        {
+                            Name = border.Name + "-hover",
+                            Bounds = new UiRect(bounds.X + inset, bounds.Y + inset,
+                                bounds.Width - 2 * inset, bounds.Height - 2 * inset)
+                        });
+                    }
                 }
             }
             if (portrait is null || member is null || member.Body is not { Dead: false } body) continue;
