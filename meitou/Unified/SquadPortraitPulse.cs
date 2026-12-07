@@ -131,12 +131,12 @@ internal static class SquadPortraitPulse
                     if (hovered)
                     {
                         // Overlap a second copy of the same frame to widen the line toward the portrait.
-                        float inset = Math.Min(bounds.Width, bounds.Height) * .013f;
+                        float hoverInset = Math.Min(bounds.Width, bounds.Height) * .013f;
                         controls.Insert(borderIndex + 1, border with
                         {
                             Name = border.Name + "-hover",
-                            Bounds = new UiRect(bounds.X + inset, bounds.Y + inset,
-                                bounds.Width - 2 * inset, bounds.Height - 2 * inset)
+                            Bounds = new UiRect(bounds.X + hoverInset, bounds.Y + hoverInset,
+                                bounds.Width - 2 * hoverInset, bounds.Height - 2 * hoverInset)
                         });
                     }
                 }
@@ -168,9 +168,9 @@ internal static class SquadPortraitPulse
             if (frame >= frames.Length) continue;
 
             var face = portrait.Bounds;
-            float inset = Math.Max(2, face.Width * .07f);
-            var strip = new UiRect(face.X + inset, face.Y + face.Height * .25f,
-                face.Width - 2 * inset, face.Height * .5f);
+            float ecgInset = Math.Max(2, face.Width * .07f);
+            var strip = new UiRect(face.X + ecgInset, face.Y + face.Height * .25f,
+                face.Width - 2 * ecgInset, face.Height * .5f);
             var clip = strip.Intersect(portrait.Clip ?? face).Intersect(cell.Clip ?? cell.Bounds);
             if (clip.Width <= 0 || clip.Height <= 0) continue;
             controls.Insert(i + 1, new($"nue-ecg-{portraitName}-{critical}-{frame}", "Widget", strip, "", "", "", true,
