@@ -186,6 +186,8 @@ public sealed class UnifiedMod : IMod
         SquadPortraitPulse.Install(context);
         SmoothInventoryMeters.Install(context);
         SearchCompare.SearchMod.InstallQueueCancelStyle(context);
+        SearchCompare.SearchMod.InstallFactionOverview(context);
+        SearchCompare.SearchMod.InstallProductionOverview(context);
         SkillsLayout.Install(context);
         if (options.CharacterInspector) CharacterInspector.Enable(context);
         if (options.TimelightWorldMap) TimelightWorldMap.Install(context);
