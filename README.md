@@ -1,5 +1,5 @@
 # NUE | éµº
-NUE (Native UI Enhancement) is Kenshi UI modification that seeks to improve quality of life but still maintaining the vanilla UI vibes. Less interface. More Kenshi.
+NUE (Native UI Enhancement) is Kenshi UI modification that seeks to improve quality of life but still maintaining the vanilla UI vibes. Less interface. More Kenshi. Now with localizations! (German, French, Russian, Italian, Portuguese, Spanish, Chinese, Japanese, and Korean)
 
 ## NUE 2.0 native development version
 
@@ -9,7 +9,7 @@ Humanoid inventory uses three columns. The avatar, pose, background and a single
 
 The source targets **MeitouClient 0.28.0**. The [latest published package](https://github.com/dimasazizh/nue/releases/latest) may target an earlier client.
 
-In the Meitou HUD editor, use **Inspector** to choose Native, Tabbed or Detached. Tabbed starts on Health and remembers your last choice. Optional damage alerts temporarily show Health for five seconds. The **Item colour** button opens Meitou’s picker. Choose Native to clear the override.
+In the Meitou HUD editor, use **Inspector** to choose Native, Tabbed or Detached. Tabbed starts on Health and remembers your last choice. Optional damage alerts temporarily show Health for five seconds. The **Item colour** button opens Meitouï¿½s picker. Choose Native to clear the override.
 
 In the HUD editor, select **Command** and click **Layout** to cycle through Native, Integrated, Horizontal, Compact and Detached. Integrated, Horizontal and Compact put Squad and Jobs in the same space. Horizontal and Compact move navigation into a row above the orders. Switch to Native or Detached to edit the standalone squad dock. The Orders control changes button arrangements. NUE icons and active, inactive and hover colours are independent options. Use Save to keep changes or Cancel to revert the editor session.
 
@@ -115,6 +115,12 @@ Hold right-click on an NPC and release over **Inspect** to open their Skills win
 Added a search bar for item crafting and research. Item crafting also show icons for hovered items.
 
 ![Descriptive alt text](images/b.jpg)
+
+## Build Mode
+
+Adds reworked build mode.
+
+![Descriptive alt text](images/d.jpeg)
 
 ## Compatibility
 NUE must be put below these in the mod order:
