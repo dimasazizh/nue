@@ -22,6 +22,13 @@ internal static class NativeArtwork
     private static string folder = "";
     private static object? store;
     internal static void SetPlayer(object player) => store = Textures.GetValue(player);
+    internal static void Landscape(object canvas, object player, UiRect rect, bool swamp)
+    {
+        var path = Path.Combine(folder,swamp ? "Swamp.png" : "Desert.png");
+        if (Sample.Invoke(Textures.GetValue(player),["file:"+path]) is System.Runtime.CompilerServices.ITuple sample)
+            Texture.Invoke(Renderer.GetValue(canvas),[sample[0],rect,new Vector4(0,0,1,1),Vector4.One,0f,false,null,0f,0f,0f,0f]);
+    }
+
     internal static bool HasIcon(int i) => store != null && Sample.Invoke(store, [Icons[i]]) != null;
 
     internal static void Order(object canvas, int index, UiRect r, bool active, bool hovered)

@@ -12,26 +12,26 @@ using Meitou.Simulation;
 
 namespace Nue.Unified;
 
-internal static class PreviewPose
+internal class PreviewPose
 {
     private static readonly Type Host = typeof(IMod).Assembly.GetType("Meitou.Game.GameHost", true)!;
     private static readonly FieldInfo Lengths = AccessTools.Field(Host, "AnimationLengths");
     private static readonly FieldInfo Library = AccessTools.Field(Host, "AnimationLibrary");
-    private static readonly Stopwatch Clock = new();
+    private readonly Stopwatch Clock = new();
     private static readonly string[] Standing = ["idle_stand_normal", "idle_stand_relax", "idle_stand_confident", "idle_stand_guard"];
-    private static string[]? idles;
-    internal static bool Guard;
-    internal static void SetRig(SkeletonRig rig) =>
+    private string[]? idles;
+    internal bool Guard;
+    internal void SetRig(SkeletonRig rig) =>
         idles = Standing.Where(name => rig.Clip(name) != null).ToArray();
 
-    internal static void Reset()
+    internal void Reset()
     {
         idles = null;
         Guard = false;
         Clock.Restart();
     }
 
-    internal static IReadOnlyList<CharacterPose> Sample(object host, CharacterSnapshot actor, out bool drawn, out bool back)
+    internal IReadOnlyList<CharacterPose> Sample(object host, CharacterSnapshot actor, out bool drawn, out bool back)
     {
         drawn = back = false;
         var look = actor.Appearance!;

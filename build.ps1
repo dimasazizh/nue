@@ -62,7 +62,7 @@ foreach ($asset in "$mod.mod", "_$mod.img", "_$mod.info") {
 # Never deploy the legacy skin directory, layout files or shared texture atlases.
 $art = Join-Path $stage 'artwork'
 New-Item -ItemType Directory -Path $art | Out-Null
-$images = @('nue_build_menu_icons.png', 'nue_build_menu_icons_selected.png')
+$images = @('Desert.png', 'Swamp.png', 'nue_build_menu_icons.png', 'nue_build_menu_icons_selected.png')
 foreach ($command in 'block','hold','passive','jobs','ranged','taunt','sneak','rescue','medic','prospect') {
     $images += "nue_icon_$command.png"
 }

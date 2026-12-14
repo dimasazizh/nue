@@ -5,17 +5,17 @@ using Meitou.Game.Rendering.Characters;
 
 namespace Nue.Unified;
 
-internal static partial class NativeInventory
+internal sealed partial class NativeInventory
 {
     private static readonly string[] FrameBones = ["Bip01 Head","Bip01 Neck","Bip01 Pelvis",
         "Bip01 L Hand","Bip01 R Hand","Bip01 L UpperArm","Bip01 R UpperArm",
         "Bip01 L Calf","Bip01 R Calf","Bip01 L Foot","Bip01 R Foot","Bip01 L Toe0","Bip01 R Toe0"];
-    private static SkeletonRig? poseRig;
-    private static Vector3[]? framePoints;
-    private static object? framedAsset;
-    private static long framedKey;
-    private static bool framedGuard;
-    private static float framePadding, eyeHeight;
+    private SkeletonRig? poseRig;
+    private Vector3[]? framePoints;
+    private object? framedAsset;
+    private long framedKey;
+    private bool framedGuard;
+    private float framePadding, eyeHeight;
     private static class StageFields
     {
         internal static readonly System.Reflection.MethodInfo Index = AccessTools.Method(Render, "StageLiveIndex");
@@ -30,6 +30,12 @@ internal static partial class NativeInventory
     // pose envelope across animation ticks so breathing cannot move the camera.
     private static void FrameAvatar(object __instance, in EditorStageRequest r, ref (Vector3 Eye, Vector3 Pivot) __result)
     {
+        primary.Frame(__instance,r,ref __result);
+        partner.Frame(__instance,r,ref __result);
+    }
+
+    private void Frame(object __instance, EditorStageRequest r, ref (Vector3 Eye, Vector3 Pivot) __result)
+    {
         if (request != r || !ReferenceEquals(renderer,__instance)) return;
         int index = (int)StageFields.Index.Invoke(__instance,[r.Key])!;
         if (index < 0) return;
@@ -40,11 +46,11 @@ internal static partial class NativeInventory
         if (!ReferenceEquals(poseRig, rig))
         {
             poseRig = rig;
-            PreviewPose.SetRig(rig);
+            poseState.SetRig(rig);
         }
         var state = StageFields.State.GetValue(live);
         if (state is null || StageFields.Bones.GetValue(state) is not Matrix4x4[] bones) return;
-        if (framePoints == null || framedKey != r.Key || framedGuard != PreviewPose.Guard || !ReferenceEquals(asset,framedAsset))
+        if (framePoints == null || framedKey != r.Key || framedGuard != poseState.Guard || !ReferenceEquals(asset,framedAsset))
         {
             var points = new List<Vector3>();
             foreach (var name in FrameBones)
@@ -67,7 +73,7 @@ internal static partial class NativeInventory
                 eyeHeight = headPoint.Y + neckToHead.Y * .35f;
             }
             framePoints = points.ToArray();
-            framedGuard = PreviewPose.Guard;
+            framedGuard = poseState.Guard;
             framedKey = r.Key;
             framedAsset = asset;
         }
@@ -82,7 +88,7 @@ internal static partial class NativeInventory
         float levelDistance = Math.Max(1, FitDistance(forward, .87f));
         float tilt = Math.Clamp(MathF.Atan2(eyeHeight - centre.Y, levelDistance), -.5f, .5f);
         var direction = forward * MathF.Cos(tilt) + Vector3.UnitY * MathF.Sin(tilt);
-        bool idle = !PreviewPose.Guard;
+        bool idle = !poseState.Guard;
         if (idle)
         {
             // Raise the camera's aim along the screen's vertical axis so the avatar sits lower.
@@ -98,7 +104,7 @@ internal static partial class NativeInventory
         float FitDistance(Vector3 viewDirection, float frameFraction)
         {
             var up = Vector3.Cross(viewDirection, right);
-            float padding = framePadding * (!PreviewPose.Guard ? .68f : 1);
+            float padding = framePadding * (!poseState.Guard ? .68f : 1);
             float fit = 0;
             foreach (var point in frame)
             {
