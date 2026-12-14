@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using System.Reflection;
@@ -15,10 +16,35 @@ public sealed class HudTabsMod : IMod, IUiExtension
 {
     public string Id => "nue.hud-tabs";
     static bool showStats;
-    static bool showDetails = true;
+    static bool showDetails;
     internal static bool ShowingStats => showStats;
     const string StatsTab = "NueHudStatsTab";
     const string HealthTab = "NueHudHealthTab";
+    const string IdentityBackdrop = "NueHudIdentityBackdrop";
+    static readonly ConditionalWeakTable<object, TabMotion> TabMotions = new();
+
+    sealed class TabMotion
+    {
+        long updated;
+        public float Stats { get; private set; }
+        public float Details { get; private set; }
+
+        public void Update(bool stats, bool details)
+        {
+            long now = Stopwatch.GetTimestamp();
+            float amount = updated == 0 ? 1 : 1 - MathF.Exp(-22 * (float)Stopwatch.GetElapsedTime(updated, now).TotalSeconds);
+            updated = now;
+            Stats = Move(Stats, stats);
+            Details = Move(Details, details);
+
+            float Move(float current, bool active)
+            {
+                float target = active ? 1 : 0;
+                float next = current + (target - current) * amount;
+                return Math.Abs(next - target) < .01f ? target : next;
+            }
+        }
+    }
 
     static readonly Type Player = typeof(IMod).Assembly.GetType("Meitou.Game.PlayerInterface", true)!;
     static readonly Type Panels = typeof(IMod).Assembly.GetType("Meitou.Game.Ui.HudPanels", true)!;
@@ -31,8 +57,8 @@ public sealed class HudTabsMod : IMod, IUiExtension
     static readonly MethodInfo ButtonLines = AccessTools.Method(ModButtons.PropertyType, "Lines");
     static readonly PropertyInfo UiScale = AccessTools.Property(Player, "UiScale");
     static readonly PropertyInfo StandardPixels = AccessTools.Property(Player, "StandardPixels");
-    static readonly FieldInfo? Session = AccessTools.Field(Player, "Session");
-    static readonly PropertyInfo? SessionClock = Session is null ? null : AccessTools.Property(Session.FieldType, "Clock");
+    static readonly PropertyInfo? Session = AccessTools.Property(Player, "Session");
+    static readonly PropertyInfo? SessionClock = Session is null ? null : AccessTools.Property(Session.PropertyType, "Clock");
     static readonly PropertyInfo? ClockHour = FindClockProperty("HourOfDay");
     static readonly PropertyInfo? ClockSunrise = FindClockProperty("Sunrise");
     static readonly PropertyInfo? ClockSunset = FindClockProperty("Sunset");
@@ -51,13 +77,19 @@ public sealed class HudTabsMod : IMod, IUiExtension
         context.AddUi(this);
         HarmonyMethod Hook(string name) => new(typeof(HudTabsMod), name);
         context.Harmony.Patch(AccessTools.Method(Player, "ArrangeHud"), prefix: Hook(nameof(Position)), postfix: Hook(nameof(Tabs)));
-        context.Harmony.Patch(AccessTools.Method(Panels, "AddHudText"), prefix: Hook(nameof(Expand)), finalizer: Hook(nameof(Restore)));
+        context.Harmony.Patch(AccessTools.Method(Panels, "AddHudText"), prefix: Hook(nameof(Expand)),
+#if NUE_UNIFIED
+            postfix: Hook(nameof(MergeStats)),
+#endif
+            finalizer: Hook(nameof(Restore)));
         context.Harmony.Patch(AccessTools.Method(Player, "AddLines"), prefix: Hook(nameof(FitRows)),
             postfix: Hook(nameof(ArrangeNameLines)));
     }
 
     internal static void InstallReadouts(ModContext context)
     {
+        context.Harmony.Patch(AccessTools.Method(Player, "AddFrameControls"),
+            postfix: new HarmonyMethod(typeof(HudTabsMod), nameof(PositionArenaMarks)));
         context.Harmony.Patch(AccessTools.Method(Player, "ArrangeHud"),
             postfix: new HarmonyMethod(typeof(HudTabsMod), nameof(ArrangeReadouts)));
         context.Harmony.Patch(AccessTools.Method(Player, "ModButtonDown"),
@@ -65,6 +97,29 @@ public sealed class HudTabsMod : IMod, IUiExtension
         var portraits = typeof(IMod).Assembly.GetType("Meitou.Game.Ui.PortraitBar", true)!;
         context.Harmony.Patch(AccessTools.Method(portraits, "AddSquadPortraits"),
             postfix: new HarmonyMethod(typeof(HudTabsMod), nameof(SpaceSquadPortraits)));
+    }
+
+    static void PositionArenaMarks(List<UiControl> controls)
+    {
+        const string marks = "proving-grounds.marks-hud.PG_MarksHUD";
+        if (controls.Find(c => c.Name == "NUE_RightHudBackdrop") is not { } hud ||
+            controls.Find(c => c.Name.EndsWith(marks, StringComparison.Ordinal)) is not { } panel)
+            return;
+
+        float dx = hud.Bounds.X + (hud.Bounds.Width - panel.Bounds.Width) / 2 - panel.Bounds.X;
+        float dy = hud.Bounds.Y - panel.Bounds.Height - 5 - panel.Bounds.Y;
+        for (int i = 0; i < controls.Count; i++)
+        {
+            var control = controls[i];
+            if (!control.Name.EndsWith(marks, StringComparison.Ordinal) &&
+                !control.Name.EndsWith(marks + "Text", StringComparison.Ordinal)) continue;
+            controls[i] = control with
+            {
+                Bounds = Shift(control.Bounds),
+                Clip = control.Clip is { } clip ? Shift(clip) : null
+            };
+        }
+        UiRect Shift(UiRect rect) => rect with { X = rect.X + dx, Y = rect.Y + dy };
     }
 
     static void SpaceSquadPortraits(List<UiControl> controls, UiRect panel)
@@ -223,15 +278,23 @@ public sealed class HudTabsMod : IMod, IUiExtension
             return null;
 
         float daylight = LampDaylight((float)hour, (float)sunrise, (float)sunset);
+        // The dawn icon originally covered the 10% to 25% part of Meitou's two-hour sunrise ramp.
+        double dawnStart = sunrise + 2 * .10 - 1;
+        double dawnEnd = sunrise + 2 * .25 - 1;
+        if (hour >= dawnStart && hour < dawnEnd)
+            return "dawn";
+        if (hour >= dawnEnd && hour < sunrise + 2 * .75)
+            return "sunrise";
+
         // Meitou's night-controlled outdoor lights switch on at this daylight level.
         if (daylight <= .1f)
             return "night";
 
         bool beforeNoon = hour < (sunrise + sunset) / 2;
         if (beforeNoon)
-            return daylight < .25f ? "dawn" : daylight < .75f ? "sunrise" : "morning";
+            return "morning";
 
-        return daylight < 1f ? "sunset" : "noon";
+        return hour >= sunset - 1 ? "sunset" : "noon";
     }
 
     public void Register(UiRegistration registration)
@@ -348,7 +411,11 @@ public sealed class HudTabsMod : IMod, IUiExtension
             b.Hidden.Add("NUE_HealthBackdrop");
             b.Hidden.Add("MedicalPanelDragAndMove");
             p["StatsPanel"] = dock;
-            p["StatsText"] = Inset(dock with { Height = dock.Height / 2 }, 3 * unit);
+            p["StatsText"] = Inset(dock with { Height = dock.Height
+#if !NUE_UNIFIED
+                / 2
+#endif
+            }, 3 * unit);
         }
         else b.Hidden.Add("StatsPanel");
     }
@@ -370,6 +437,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
 
     static void Tabs(object __instance, List<UiControl> __result, UiRect? __state, UiBindings b)
     {
+        RestoreIdentityBackdrop(__result, b);
         if (__state is not { } dock)
         {
             if (b.Positions.ContainsKey("MedicalPanel_Front") && b.Positions.ContainsKey("InformationPanel") &&
@@ -392,7 +460,13 @@ public sealed class HudTabsMod : IMod, IUiExtension
         float unit = dock.Height / 229f;
         if (showStats)
         {
-            var lower = Inset(dock with { Y = dock.Y + dock.Height / 2, Height = dock.Height / 2 }, 3 * unit);
+            var lower = Inset(
+#if NUE_UNIFIED
+                dock,
+#else
+                dock with { Y = dock.Y + dock.Height / 2, Height = dock.Height / 2 },
+#endif
+                3 * unit);
             __result.Add(new("ExtendedStatsText", "Widget", lower, "", "", "PanelEmpty", true, Empty, default,
                 Pickable: false, Clip: lower));
         }
@@ -407,13 +481,53 @@ public sealed class HudTabsMod : IMod, IUiExtension
         float cell = (dock.Height - gap) / (statsCells + healthCells);
         var stats = new UiRect(dock.X + dock.Width, dock.Y, width, cell * statsCells);
         var health = stats with { Y = stats.Y + stats.Height + gap, Height = cell * healthCells };
-        var details = new UiRect(stats.X + gap, stats.Y - width - gap, width, width);
-        __result.Add(new("NueHudDetailsToggle", "Button", details, "", "nue.hud-tabs:details", "NUE_IconOnlyButtonSurface",
-            true, Empty, default, Pickable: true));
-        AddIcon(__result, "NueHudDetailsIcon", Inset(details, width * .23f), showDetails ? "down" : "up");
         ArrangeStatus(__instance, __result);
-        AddTab(__result, stats, StatsTab, statsLabel, "stats", cell, 7 * b.TemplateScale, showStats);
-        AddTab(__result, health, HealthTab, healthLabel, "health", cell, 7 * b.TemplateScale, !showStats);
+        var inactiveTab = new List<UiControl>(showStats ? healthCells : statsCells);
+        float overlap = 7 * b.TemplateScale;
+        var motion = TabMotions.GetValue(__instance, static _ => new TabMotion());
+        motion.Update(showStats, showDetails);
+        float recess = width * .20f;
+        stats = stats with { X = stats.X - recess * (1 - motion.Stats) };
+        health = health with { X = health.X - recess * motion.Stats };
+        var details = new UiRect(dock.X + dock.Width - recess * (1 - motion.Details),
+            dock.Y - width - gap, width, width);
+        var detailsTab = showDetails ? __result : new List<UiControl>(2);
+        AddTabButton(detailsTab, details, "NueHudDetailsToggle", "details", overlap, showDetails);
+        AddIcon(detailsTab, "NueHudDetailsIcon", Inset(details, width * .26f), showDetails ? "down" : "up");
+        if (!showDetails)
+        {
+            int headerIndex = __result.FindIndex(control => control.Name == IdentityBackdrop);
+            __result.InsertRange(Math.Max(0, headerIndex), detailsTab);
+        }
+        if (showStats)
+        {
+            AddTab(inactiveTab, health, HealthTab, healthLabel, "health", cell, overlap, false);
+            AddTab(__result, stats, StatsTab, statsLabel, "stats", cell, overlap, true);
+        }
+        else
+        {
+            AddTab(inactiveTab, stats, StatsTab, statsLabel, "stats", cell, overlap, false);
+            AddTab(__result, health, HealthTab, healthLabel, "health", cell, overlap, true);
+        }
+        string panelName = showStats ? "StatsPanel" : "NUE_HealthBackdrop";
+        int panelIndex = __result.FindIndex(control => control.Name == panelName);
+        __result.InsertRange(panelIndex >= 0 ? panelIndex : 0, inactiveTab);
+    }
+
+    static void RestoreIdentityBackdrop(List<UiControl> controls, UiBindings bindings)
+    {
+        if (!bindings.Positions.TryGetValue("NamePanel", out var header)) return;
+        int first = controls.FindIndex(control => control.Name is "NamePanel" or "NameText" or "StatusPanel" or "HealthText");
+        if (first < 0) return;
+
+        int namePanel = controls.FindIndex(control => control.Name == "NamePanel");
+        if (namePanel >= 0)
+            controls[namePanel] = controls[namePanel] with { Skin = "PanelEmpty", Pickable = false };
+
+        controls.Insert(first, new(IdentityBackdrop, "Widget", header, "", "", "", true, Empty,
+            new(.12f, .10f, .085f, 1), Pickable: false, Clip: header));
+        controls.Insert(first + 1, new(IdentityBackdrop + "Skin", "Widget", header, "", "", "NUE_PanelBackground",
+            true, Empty, default, Pickable: false, Clip: header));
     }
 
     static void ArrangeStatus(object player, List<UiControl> controls)
@@ -427,7 +541,6 @@ public sealed class HudTabsMod : IMod, IUiExtension
             float size = (float)StandardPixels.GetValue(player)!;
             var row = controls[statusIndex].Bounds;
             controls[statusIndex] = HeaderText(player, controls[statusIndex], row, size, 1.2f);
-            AddHeaderIcon(controls, "NueHudStatusIcon", row, size, "medic");
         }
     }
 
@@ -436,9 +549,6 @@ public sealed class HudTabsMod : IMod, IUiExtension
     static void AddIcon(List<UiControl> controls, string name, UiRect bounds, string icon) =>
         controls.Add(new(name, "Widget", bounds, "", "", "NUE_Icon_" + icon, true, Empty, default, Pickable: false));
 
-    static void AddHeaderIcon(List<UiControl> controls, string name, UiRect row, float size, string icon) =>
-        AddIcon(controls, name, new(row.X + size * .55f, row.Y + (row.Height - size) / 2, size, size), icon);
-
     static void ArrangeNameLines(object __instance, List<UiControl> controls, string panel, float? fontPixels)
     {
         if (panel != "NameText" || controls.Find(c => c.Name == panel) is not { } host) return;
@@ -446,23 +556,21 @@ public sealed class HudTabsMod : IMod, IUiExtension
         float size = fontPixels ?? area.Height / 5;
         float first = NameHeight(size);
         if (area.Height + 1 < first + SecondaryHeight(size)) return;
-        string nameIcon = controls.Any(c => c.Name == StatsTab) ? "head" : "build";
-        Arrange("label", area with { Height = first }, 1.5f, nameIcon);
-        Arrange("value", area with { Y = area.Y + first, Height = area.Height - first }, 1.2f, "squad");
+        Arrange("label", area with { Height = first }, 1.5f);
+        Arrange("value", area with { Y = area.Y + first, Height = area.Height - first }, 1.2f);
 
-        void Arrange(string side, UiRect row, float multiplier, string icon)
+        void Arrange(string side, UiRect row, float multiplier)
         {
             int index = controls.FindLastIndex(c => c.Name == $"NameText-{side}-0");
             if (index < 0 || string.IsNullOrEmpty(controls[index].Caption)) return;
             var text = controls[index];
             controls[index] = HeaderText(__instance, text, row, size, multiplier);
-            AddHeaderIcon(controls, text.Name + "-icon", row, size, icon);
         }
     }
 
     static UiControl HeaderText(object player, UiControl text, UiRect row, float size, float multiplier)
     {
-        float margin = size * 1.9f;
+        float margin = size * .55f;
         var bounds = row with { X = row.X + margin, Width = Math.Max(1, row.Width - 2 * margin) };
         const string font = "Kenshi_StandardFont_Medium";
         float pixels = size * multiplier;
@@ -486,11 +594,7 @@ public sealed class HudTabsMod : IMod, IUiExtension
     {
         var face = new Dictionary<string, string> { ["TextAlign"] = "Center", ["FontName"] = "Kenshi_PaintedTextFont_Medium",
             ["FontPixels"] = Math.Max(1, (int)(Math.Min(cell, rect.Width) * .85f)).ToString(CultureInfo.InvariantCulture) };
-        var skin = selected ? new Dictionary<string, string> { ["Checked"] = "true" } : Empty;
-        // Leave room for the skin to cover the panel rim in its active and pressed states.
-        var tab = rect with { X = rect.X - overlap, Width = rect.Width + overlap };
-        controls.Add(new(name, "Button", tab, "", "nue.hud-tabs:" + action, "NUE_HudTab",
-            true, skin, default, Pickable: true));
+        AddTabButton(controls, rect, name, action, overlap, selected);
         float y = rect.Y + cell / 2;
         for (int i = 0; i < label.Length; i++)
         {
@@ -498,6 +602,15 @@ public sealed class HudTabsMod : IMod, IUiExtension
             controls.Add(new(name + i, "TextBox", line, label[i].ToString(), "", "", true, face, default,
                 TextColour: selected ? new(.96f, .91f, .84f, 1) : new(.76f, .69f, .60f, 1), Pickable: false));
         }
+    }
+
+    static void AddTabButton(List<UiControl> controls, UiRect rect, string name, string action, float overlap, bool selected)
+    {
+        var skin = selected ? new Dictionary<string, string> { ["Checked"] = "true" } : Empty;
+        // Overlap the panel rim so draw order controls which edge appears in front.
+        var tab = rect with { X = rect.X - overlap, Width = rect.Width + overlap };
+        controls.Add(new(name, "Button", tab, "", "nue.hud-tabs:" + action, "NUE_HudTab",
+            true, skin, default, Pickable: true));
     }
 
     // Ask the native HUD to populate its extended rows, including equipment modifiers and tooltips.
@@ -515,7 +628,18 @@ public sealed class HudTabsMod : IMod, IUiExtension
         if (__state.HasValue) Expanded.SetValue(Owner.GetValue(__instance), __state.Value);
     }
 
-    static void FitRows(List<UiControl> controls, string panel, object lines, ref float rowHeight,
+#if NUE_UNIFIED
+    static void MergeStats(object __instance, List<UiControl> controls)
+    {
+        if (!showStats || !controls.Any(c => c.Name == StatsTab) ||
+            controls.Find(c => c.Name == "StatsText") is not { } panel) return;
+        var player = Owner.GetValue(__instance)!;
+        Nue.Unified.HudStatsRows.Arrange(controls, panel.Bounds, player,
+            Painter.GetValue(player) as Meitou.Game.Rendering.Ui.UiPainter, (int)Height.GetValue(player)!);
+    }
+#endif
+
+    static void FitRows(object __instance, List<UiControl> controls, string panel, object lines, ref float rowHeight,
         ref float? fontPixels, ref float? valuePixels)
     {
         if (panel is not ("StatsText" or "ExtendedStatsText" or "StateText") || lines is not ICollection { Count: > 0 } rows
@@ -523,6 +647,12 @@ public sealed class HudTabsMod : IMod, IUiExtension
             return;
         rowHeight = Math.Min(rowHeight, host.Bounds.Height / rows.Count);
         float cap = Math.Max(8, rowHeight * .85f);
+        if (panel is "StatsText" or "ExtendedStatsText")
+        {
+            float size = Math.Min((float)StandardPixels.GetValue(__instance)!, cap);
+            fontPixels = valuePixels = size;
+            return;
+        }
         fontPixels = Math.Min(fontPixels ?? cap, cap);
         valuePixels = Math.Min(valuePixels ?? cap, cap);
     }

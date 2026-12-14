@@ -296,7 +296,7 @@ public sealed partial class AvatarMod : IMod
         var partner = screens.IsOpen("loot") ? Owner.Invoke(inventories,["loot"]) as CharacterSnapshot : null;
         if (active == other)
             return TradePartner(screens.IsOpen("trader"),owner,partner);
-        if (partner == null && !StorageLinked(player) && (bool)Linked.Invoke(GetLayout.Invoke(player,null),null)!) return null;
+        if (partner == null && LinkedStockScreen(player) is null && (bool)Linked.Invoke(GetLayout.Invoke(player,null),null)!) return null;
         return owner is {Animal:false, Appearance:not null} ? owner : null;
     }
 
@@ -308,7 +308,7 @@ public sealed partial class AvatarMod : IMod
     {
         var player = LayoutPlayer.GetValue(__instance)!;
         if (Screens.GetValue(player) is MyGuiScreenHost screens && StandaloneAnimal(player, screens) != null) return false;
-        return StorageLinked(player) || Subject(player) == null;
+        return LinkedStockScreen(player) is not null || Subject(player) == null;
     }
 
     private static void SelectLayout(string id, object __instance)
@@ -413,7 +413,7 @@ public sealed partial class AvatarMod : IMod
             b.Hidden.Add("NueSearch."+id);
         }
         var origin = inspection.Roots[0].Position.RelativeTo(new(0, 0, (int)Width.GetValue(player)!, (int)Height.GetValue(player)!), true);
-        if (!paired && !StorageLinked(player))
+        if (!paired && LinkedStockScreen(player) is null)
             b.WindowPosition = new Vector2(origin.X, origin.Y) - screens.GetOffset(id);
         // The native character fitter bottom-anchors the heading for its own template.
         var title = screens.Layout(id).Find("InventoryMainTitle")!;
@@ -678,7 +678,13 @@ public sealed partial class AvatarMod : IMod
     private static void Controls(string id, List<UiControl> controls,object __instance)
     {
         active = id == "loot" ? other : own;
-        if (id is "inventory" or "loot" or "bag" or "loot-bag") DrawInventoryFootprints(id, controls);
+        // Native Meitou draws the fill itself, including quality borders and hover tint.
+        if (id is "inventory" or "loot" or "bag" or "loot-bag")
+        {
+            var host = RouterPlayer.GetValue(__instance);
+            if (host == null || AccessTools.Property(host.GetType(), "NativeMeitouHud")?.GetValue(host) is not true)
+                DrawInventoryFootprints(id, controls);
+        }
         if (id is not ("inventory" or "loot") || controls.Find(c => c.Name == "NuePreviewArea") is not {} preview ||
             controls.Find(c=>c.Type=="Window") is not {} window) return;
         var player = RouterPlayer.GetValue(__instance)!;
@@ -710,8 +716,8 @@ public sealed partial class AvatarMod : IMod
         if (active.publishedSubject == owner.Id && Painter.GetValue(player) is UiPainter painter &&
             ReferenceEquals(active.publishedPainter,painter) && painter.HasTexture(TextureName))
         {
-            controls.Add(new("NueAvatar","ImageBox",image,"","","",true,
-                new Dictionary<string,string>{{"ImageTexture",TextureName},{"ImageFlipV","true"}},default,Pickable:true,Clip:root));
+            var avatarStyle = new Dictionary<string, string> { ["ImageTexture"] = TextureName, ["ImageFlipV"] = "true" };
+            controls.Add(new("NueAvatar","ImageBox",image,"","","",true,avatarStyle,default,Pickable:true,Clip:root));
             AddAvatarRotationButtons(controls, image);
         }
         ArrangeEquipment(controls,root,owner,player);
@@ -751,19 +757,34 @@ public sealed partial class AvatarMod : IMod
         if (size <= 0) return;
         float inset = size * .20f;
         float bottom = viewport.Y + viewport.Height - inset - size;
-        Add("left", "‹", "Rotate avatar left", viewport.X + inset);
-        Add("right", "›", "Rotate avatar right", viewport.X + viewport.Width - inset - size);
+        const string atlas = "nue_build_commands.png";
+        string path = Path.Combine(folder, "gui", "gfx", "Skimsands", atlas);
+#if NUE_UNIFIED
+        path = Nue.Unified.UiThemes.Asset(atlas, path);
+#endif
+        string texture = UiPainter.IconTexture(path);
+        Add("left", "Rotate avatar left", viewport.X + inset, mirror: false);
+        Add("right", "Rotate avatar right", viewport.X + viewport.Width - inset - size, mirror: true);
 
-        void Add(string direction, string caption, string tooltip, float x)
+        void Add(string direction, string tooltip, float x, bool mirror)
         {
             var bounds = new UiRect(x, bottom, size, size);
-            controls.Add(new("NueAvatarRotate-" + direction, "Button", bounds, caption, "nue-rotate:" + direction,
+            string key = "NueAvatarRotate-" + direction;
+            controls.Add(new(key, "Button", bounds, "", "nue-rotate:" + direction,
                 "Kenshi_Button1Skin", true, new Dictionary<string, string>
                 {
-                    ["TextAlign"] = "Center VCenter",
                     ["tooltip_type"] = "0",
                     ["tooltip_text"] = InventoryText(tooltip)
                 }, default, Pickable: true, Clip: viewport));
+            float iconInset = size * .23f;
+            var icon = new UiRect(x + iconInset, bottom + iconInset, size - 2 * iconInset, size - 2 * iconInset);
+            var style = new Dictionary<string, string>
+            {
+                ["ImageTexture"] = texture,
+                ["ImageRect"] = mirror ? "210 2 64 64" : "68 2 64 64"
+            };
+            controls.Add(new(key + "Icon", "ImageBox", icon, "", "", "", true,
+                style, default, Pickable: false, Clip: viewport));
         }
     }
 
@@ -833,7 +854,7 @@ public sealed partial class AvatarMod : IMod
         if (e.Screen is ("loot" or "loot-bag") && e.Widget == "ArrangeButton" && ui != null &&
             Owner.Invoke(GetInventory.Invoke(ui,null), ["loot"]) is CharacterSnapshot { IsPlayer:true } member)
         {
-            var session = (Meitou.Game.Host.WorldSession)AccessTools.Field(Player,"Session").GetValue(ui)!;
+            if (AccessTools.Property(Player, "Session").GetValue(ui) is not Meitou.Game.Host.WorldSession session) return;
             AccessTools.Method(Player,"Say").Invoke(ui,[new ArrangeInventory(member.Id,e.Screen=="loot-bag") {Tick=session.World.Tick}]);
             return;
         }

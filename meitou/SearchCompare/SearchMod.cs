@@ -28,10 +28,10 @@ public sealed partial class SearchMod : IMod
     static readonly Type Router = Ui("ScreenRouter"), Production = Ui("ProductionWindows"), Tips = Ui("TooltipRuntime");
     static readonly FieldInfo RouterPlayer = AccessTools.Field(Router,"<player>P") ??
         throw new MissingFieldException(Router.FullName, "<player>P");
+    private static readonly PropertyInfo PlayerSession = AccessTools.Property(RouterPlayer.FieldType, "Session");
     private static readonly FieldInfo CraftStation = AccessTools.Field(Production, "_craftStation"),
         ProductionPlayer = AccessTools.Field(Production, "<player>P"),
         PlayerScreens = AccessTools.Field(RouterPlayer.FieldType, "FaithfulScreens"),
-        PlayerSession = AccessTools.Field(RouterPlayer.FieldType, "Session"),
         PlayerMouse = AccessTools.Field(RouterPlayer.FieldType, "Mouse"),
         PlayerWidth = AccessTools.Field(RouterPlayer.FieldType, "Width"),
         PlayerHeight = AccessTools.Field(RouterPlayer.FieldType, "Height");
@@ -86,7 +86,7 @@ public sealed partial class SearchMod : IMod
     {
         var player = RouterPlayer.GetValue(__instance)!;
         if (ProductionSearchInput(e, player)) return false;
-        if(e.Screen is ("inventory" or "loot" or "trader" or "bag" or "loot-bag") &&
+        if(e.Screen is ("inventory" or "loot" or "trader" or "bag" or "loot-bag" or "storage" or "storage-own" or "building" or "bench") &&
             e.Widget=="NueClear" && e.Action==ClearAction)
         {
             var screens=(MyGuiScreenHost)AccessTools.Field(player.GetType(),"FaithfulScreens").GetValue(player)!;
@@ -198,22 +198,26 @@ public sealed partial class SearchMod : IMod
     static void Inventory(object __instance,string id,List<UiControl> controls)
     {
         string kind = (string)AccessTools.Method(Ui("InventoryWindows"),"ScreenKind").Invoke(null,[id])!;
-        if (kind is not ("trader" or "inventory" or "bag" or "loot" or "loot-bag")) return;
+        var player = RouterPlayer.GetValue(__instance)!;
+        bool storage = id is "storage" or "storage-own";
+#if NUE_UNIFIED
+        storage |= (id is "building" or "bench") && Nue.InventoryAvatar.AvatarMod.LinkedStockScreen(player) == id;
+#endif
+        if (!storage && kind is not ("trader" or "inventory" or "bag" or "loot" or "loot-bag")) return;
         if (controls.FirstOrDefault(c=>c.Type=="Window") is not {} window) return;
         var r = window.Bounds;
 
-        var player = RouterPlayer.GetValue(__instance)!;
         var runtime = Property(player,"TooltipRuntime");
         var tips = (IDictionary)AccessTools.Field(Tips,"ItemTips").GetValue(runtime)!;
         var lookup = (Func<string,GameRecord?>?)Property(runtime,"ItemRecordOf");
-        string q = Installed ? AddInventorySearch(player, id, kind, controls, r) : "";
+        string q = Installed ? AddInventorySearch(player, id, storage ? "storage" : kind, controls, r) : "";
         CharacterSnapshot? owner = null;
         CharacterSnapshot? squadMate = null;
         if (GearComparison != ComparisonMode.Off)
         {
             var windows = Property(player,"InventoryWindows");
             var windowCharacter = AccessTools.Method(windows.GetType(),"WindowCharacter");
-            owner = windowCharacter.Invoke(windows,[kind=="trader" ? "inventory" : id]) as CharacterSnapshot;
+            owner = windowCharacter.Invoke(windows, [storage || kind == "trader" ? "inventory" : id]) as CharacterSnapshot;
             var screens = ScreensOf(player);
             if (id is ("inventory" or "bag" or "loot" or "loot-bag") &&
                 owner is { IsPlayer: true, Animal: false } && screens.IsOpen("inventory") &&
@@ -229,7 +233,8 @@ public sealed partial class SearchMod : IMod
         if (q.Length == 0 && comparisonGrid is null) return;
         foreach (var cell in controls.ToArray())
         {
-            if (!(cell.Name.StartsWith("inventory-item-") || cell.Name.StartsWith("trade-item-")) || tips[cell.Name] is not {} tip) continue;
+            if (!(cell.Name.StartsWith("inventory-item-") || cell.Name.StartsWith("trade-item-") ||
+                storage && cell.Name.StartsWith("machine-", StringComparison.Ordinal)) || tips[cell.Name] is not {} tip) continue;
             var record=lookup?.Invoke((string)Property(tip,"Record"));
             if (q.Length>0 && !Match((string)Property(tip,"Name"),q) && !Match(record?.Type.ToString() ?? "",q)
                 && !(record?.Type==FcsRecordType.Armour && Match((string)SectionOf.Invoke(null,[record])!,q)))
@@ -242,7 +247,8 @@ public sealed partial class SearchMod : IMod
                 FcsRecordType.Armour or FcsRecordType.Item => (string)SectionOf.Invoke(null,[record])!,
                 _ => "" };
             if (!InventoryCommands.IsEquipmentSection(slot)) continue;
-            string? index = kind != "trader" && squadMate is null ? cell.Properties.GetValueOrDefault("InventoryItem") : null;
+            string? index = !storage && kind != "trader" && squadMate is null
+                ? cell.Properties.GetValueOrDefault("InventoryItem") : null;
             var equipped = grid.Items.Where(i => i.Index.ToString()!=index &&
                 (i.Section==slot || slot=="back" && i.Section=="hip"))
                 .OrderBy(i => i.Section!=slot).FirstOrDefault();
@@ -263,7 +269,13 @@ public sealed partial class SearchMod : IMod
         }
         string source = id is "loot" or "loot-bag" ? "loot" : "inventory";
         bool shared=(id is "inventory" or "bag" or "loot" or "loot-bag") && screens.IsOpen(source) && screens.Layout(source).Find("NuePreviewArea")!=null;
-        if(kind=="trader") VendorSearch(controls,screens,id,r);
+        if (kind == "storage")
+        {
+            float width = Math.Min(180, r.Width * .42f);
+            if (width >= 72)
+                AddStockSearch(controls, screens, id, r, new(r.X + r.Width - width - 38, r.Y + 3, width, 23));
+        }
+        else if(kind=="trader") VendorSearch(controls,screens,id,r);
         else if(!shared) AddStockSearch(controls, screens, id, r, new(r.X+6,r.Y+4,Math.Min(160,r.Width*.35f),24));
         if (shared && id == source)
             ArrangeInventorySearch(controls, source, screens.Focus?.Widget == Prefix + source);

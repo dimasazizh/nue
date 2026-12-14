@@ -71,8 +71,8 @@ public sealed partial class SearchMod
     {
         __state = false;
         var player = ProductionPlayer.GetValue(__instance)!;
-        if (!ProductionBar(player, controls, CraftTab, 3, "QueueItemsPanel", "Search all items") ||
-            CraftStation.GetValue(__instance) is not null || Query(CraftTab).Length == 0) return;
+        if (!ProductionBar(player, controls, CraftTab, 3, "QueueItemsPanel", "Search recipes") ||
+            CraftStation.GetValue(__instance) is not null || !craftAllStations) return;
 
         // The native item list needs a live station even when the query searches all stations.
         var snapshot = SnapshotOf(player);
@@ -89,7 +89,7 @@ public sealed partial class SearchMod
 
     private static void ResearchBar(object __instance, List<UiControl> controls) =>
         ProductionBar(ProductionPlayer.GetValue(__instance)!, controls, ResearchTab, 2,
-            "BlueprintsAvailablePanel", "Search all blueprints");
+            "BlueprintsAvailablePanel", "Search blueprints");
 
     private static bool ProductionBar(object player, List<UiControl> controls, string key, int tab,
         string listName, string hint)
@@ -99,21 +99,19 @@ public sealed partial class SearchMod
             controls.Find(c => c.Type == "Window") is not {} window) return false;
         string framePrefix = key == CraftTab ? "NueCraft" : "NueResearch";
         if (controls.Find(c => c.Name == listName) is not {} list ||
-            controls.Find(c => c.Name == framePrefix + "ListFrame") is not {} listFrame ||
-            controls.Find(c => c.Name == framePrefix + "DescriptionFrame") is not {} descriptionFrame) return false;
+            controls.Find(c => c.Name == framePrefix + "ListFrame") is not {} listFrame) return false;
 
         var bounds = list.Bounds.Intersect(list.Clip ?? window.Bounds);
         float scale = (float)Property(player, "UiScale");
         float gap = Math.Max(2, 3 * scale);
-        float top = listFrame.Bounds.Y + listFrame.Bounds.Height;
-        float space = descriptionFrame.Bounds.Y - top;
-        float height = Math.Min(27 * scale, space - 2 * gap);
-        float y = top + (space - height) / 2;
+        float height = Math.Min(27 * scale, window.Bounds.Height * .031f);
+        float y = listFrame.Bounds.Y - 2 * height - 2 * gap;
         float innerWidth = bounds.Width - 2 * gap;
         if (height <= 0 || innerWidth <= gap) return false;
 
         var field = new UiRect(bounds.X + gap, y, innerWidth, height);
         AddStockSearch(controls, screens, Overview, window.Bounds, field, key, hint);
+        AddProductionScope(controls, field with { Y = y + height + gap }, key);
         return true;
     }
 
@@ -147,7 +145,7 @@ public sealed partial class SearchMod
     private static List<CraftOptionView> CraftMatches(List<CraftOptionView> local, object production)
     {
         string query = Query(CraftTab);
-        if (query.Length == 0) return local;
+        if (!craftAllStations) return query.Length == 0 ? local : local.Where(row => Match(row.Name, query)).ToList();
         var snapshot = SnapshotOf(ProductionPlayer.GetValue(production)!);
         return snapshot.Crafts.Values.SelectMany(rows => rows)
             .Where(row => Match(row.Name, query))
@@ -159,12 +157,13 @@ public sealed partial class SearchMod
         Func<ResearchOption, bool> currentCategory)
     {
         string query = Query(ResearchTab);
-        return query.Length == 0 ? rows.Where(currentCategory) : rows.Where(row => Match(row.Name, query));
+        return rows.Where(row => (!researchReadyOnly || row.Affordable && !row.BenchTooLow && !row.RequirementsUnmet) &&
+            (query.Length == 0 ? currentCategory(row) : Match(row.Name, query)));
     }
 
     private static void RouteCraftResult(object __instance, MyGuiEvent e)
     {
-        if (e.Screen != Overview || Query(CraftTab).Length == 0 || !e.Widget.StartsWith("craft-row-", StringComparison.Ordinal) ||
+        if (!craftAllStations || e.Screen != Overview || !e.Widget.StartsWith("craft-row-", StringComparison.Ordinal) ||
             !TryCraftRecipe(e.Action, out string recipe, out bool queue)) return;
         var stations = SnapshotOf(ProductionPlayer.GetValue(__instance)!).Crafts;
         var current = CraftStation.GetValue(__instance) as string;

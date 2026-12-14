@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Diagnostics;
+using System.Globalization;
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -30,6 +31,8 @@ internal static class SmoothInventoryMeters
     {
         public float Display = value, Target = value, Trail = value, FullWidth;
         public double Updated = now, LossTime = double.NegativeInfinity;
+        public double TrendAt = double.NegativeInfinity;
+        public float Trend;
     }
 
     internal static void Install(ModContext context)
@@ -90,6 +93,7 @@ internal static class SmoothInventoryMeters
     {
         double now = Clock.Elapsed.TotalSeconds;
         var set = Players.GetValue(__instance, static _ => new MeterSet());
+        var trends = new Dictionary<string, float>(StringComparer.Ordinal);
         if (now >= set.NextCleanup)
         {
             foreach (var key in set.Meters.Where(entry => now - entry.Value.Updated > 1).Select(entry => entry.Key).ToArray())
@@ -126,6 +130,20 @@ internal static class SmoothInventoryMeters
             meter.FullWidth = fullWidth;
             float delta = (float)(now - meter.Updated);
             meter.Updated = now;
+            if (health && parentName.StartsWith("LifeBar", StringComparison.Ordinal) &&
+                (fill.Name == parentName + "Green" || fill.Name == parentName + "Robot") && fullWidth > 0)
+            {
+                float change = (target - meter.Target) / fullWidth;
+                if (Math.Abs(change) > .0001f)
+                {
+                    meter.Trend = MathF.CopySign(Math.Max(Math.Abs(change),
+                        Math.Sign(change) == Math.Sign(meter.Trend) && now - meter.TrendAt < 1
+                            ? Math.Abs(meter.Trend) * .85f : 0), change);
+                    meter.TrendAt = now;
+                }
+                if (now - meter.TrendAt < 1.5)
+                    trends[parentName] = meter.Trend;
+            }
             if (meter.Target - target >= Math.Max(2, fullWidth * (health ? .025f : .12f)))
             {
                 meter.Trail = Math.Max(meter.Trail, Math.Max(meter.Display, meter.Target));
@@ -155,6 +173,53 @@ internal static class SmoothInventoryMeters
                 if (trailClip.Width > 0 && trailClip.Height > 0)
                     controls.Insert(i + 1, new(fill.Name + "-loss", "Widget", trail, "", "", "", true,
                         Empty, new Vector4(tint, fade * (health ? .94f : .60f)), Pickable: false, Clip: trailClip));
+            }
+        }
+        AnimateArrows(controls, trends, now);
+    }
+
+    private static void AnimateArrows(List<UiControl> controls, Dictionary<string, float> trends, double now)
+    {
+        const string suffix = "-arrows";
+        for (int i = controls.Count - 1; i >= 0; i--)
+        {
+            var arrow = controls[i];
+            if (!arrow.Name.StartsWith("LifeBar", StringComparison.Ordinal) ||
+                !arrow.Name.EndsWith(suffix, StringComparison.Ordinal)) continue;
+            string caption = arrow.Caption.Trim();
+            if (caption.Length == 0 || caption[0] is not ('<' or '>')) continue;
+            char direction = caption[0];
+            int nativeCount = caption.Count(c => c == direction);
+            float magnitude = Math.Abs(trends.GetValueOrDefault(arrow.Name[..^suffix.Length]));
+            int extra = Math.Clamp(Math.Max(nativeCount - 1, (int)(magnitude * 100)), 0, 4);
+            if (caption.Contains('!')) extra = Math.Max(3, extra);
+            int count = 3 + extra;
+            float step = .12f - .015f * extra;
+            float light = .26f - .023f * extra;
+            float pause = 1.40f - .28f * extra;
+            float phase = (float)(now % ((count - 1) * step + light + pause));
+            var area = arrow.Bounds;
+            var clip = area.Intersect(arrow.Clip ?? area);
+            float stride = Math.Min(area.Height * .45f, area.Width * .28f / count);
+            if (stride <= 0 || clip.Width <= 0 || clip.Height <= 0) continue;
+            controls.RemoveAt(i);
+            int insertion = i;
+            for (int order = 0; order < count; order++)
+            {
+                float t = (phase - order * step) / light;
+                if (t < 0 || t >= 1) continue;
+                int slot = direction == '<' ? count - 1 - order : order;
+                float alpha = Math.Min(1, t * 8 + .25f) * (1 - t);
+                var properties = new Dictionary<string, string>(arrow.Properties)
+                {
+                    ["TextAlign"] = "Center VCenter",
+                    ["FontPixels"] = Math.Max(1, (int)MathF.Round(Math.Min(area.Height * .9f, stride * 1.7f)))
+                        .ToString(CultureInfo.InvariantCulture),
+                    ["Alpha"] = alpha.ToString(CultureInfo.InvariantCulture)
+                };
+                var bounds = new UiRect(area.X + area.Width - (count - slot) * stride, area.Y, stride, area.Height);
+                controls.Insert(insertion++, arrow with { Name = $"{arrow.Name}-{order}", Caption = direction.ToString(),
+                    Bounds = bounds, Clip = clip, Properties = properties, Pickable = false });
             }
         }
     }

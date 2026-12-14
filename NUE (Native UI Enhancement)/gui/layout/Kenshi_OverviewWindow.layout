@@ -43,21 +43,21 @@
       <Widget type="TabItem" skin="" position_real="0 0.0501433 1 0.948424" name="FactionTab">
         <Property key="Caption" value="FACTION"/>
         <Property key="Visible" value="false"/>
-        <Widget type="ScrollView" skin="Kenshi_ScrollView" position_real="0.006757 0.0120846 0.5 0.983384" align="Stretch" name="RelationsPanel">
+        <Widget type="ScrollView" skin="Kenshi_ScrollView" position_real="0.006757 0.133 0.59 0.859" align="Stretch" name="RelationsPanel">
           <Property key="CanvasAlign" value="Left Top"/>
         </Widget>
-        <Widget type="EditBox" skin="Kenshi_EditBox" position_real="0.608108 0.0770393 0.308559 0.0543807" align="Right Top" name="FactionNameText">
+        <Widget type="EditBox" skin="Kenshi_EditBox" position_real="0.616 0.042 0.377 0.055" align="Right Top" name="FactionNameText">
           <Property key="TextAlign" value="Center"/>
         </Widget>
-        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.601352 0.0468278 0.308559 0.0256798" align="Right Top" name="lbFactionName">
+        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.616 0.011 0.377 0.027" align="Right Top" name="lbFactionName">
           <Property key="Caption" value="FACTION NAME"/>
           <Property key="TextAlign" value="Center"/>
         </Widget>
-        <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.524775 0.170695 0.468468 0.823263" align="Right VStretch">
+        <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.616 0.332 0.377 0.66" align="Right VStretch">
           <Widget type="Widget" skin="PanelEmpty" position_real="0 0.0146789 0.9375 0.965138" name="FactionInfoPanel"/>
         </Widget>
-        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.610361 0.146526 0.308559 0.0256798" align="Right Top" name="lbFactionInfo">
-          <Property key="Caption" value="INFORMATION"/>
+        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.616 0.292 0.377 0.03" align="Right Top" name="lbFactionInfo">
+          <Property key="Caption" value="EVENTS"/>
           <Property key="TextAlign" value="Center"/>
           <Property key="TextColour" value="#E8BD72"/>
         </Widget>
@@ -65,12 +65,12 @@
       <Widget type="TabItem" skin="" position_real="0 0.0501433 1 0.948424" name="ResearchTab">
         <Property key="Caption" value="RESEARCH"/>
         <Property key="Visible" value="false"/>
-        <Widget type="ListBox" skin="Kenshi_ListBoxEmpty" position_real="0.0022525 0.0407855 0.18018 0.351964" name="ResearchTypeList"/>
-        <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.1994325 0.0407855 0.3906575 0.57855" name="NueResearchListFrame">
+        <Widget type="ListBox" skin="Kenshi_ListBoxEmpty" position_real="0.0022525 0.067 0.150 0.55" name="ResearchTypeList"/>
+        <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.166 0.121 0.474 0.496" name="NueResearchListFrame">
           <Widget type="Widget" skin="PanelEmpty" position_real="0.00571429 0.0261097 0.925714 0.932115" align="Stretch" name="BlueprintsAvailablePanel"/>
         </Widget>
-        <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.6070900 0.0407855 0.3906575 0.57855">
-          <Widget type="ItemBox" skin="Kenshi_ItemBoxEmpty" position_real="0.0447761 0.0365854 0.910448 0.926829" name="ResearchQueueList"/>
+        <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.655 0.052 0.343 0.943">
+          <Widget type="ItemBox" skin="Kenshi_ItemBoxEmpty" position_real="0.0447761 0.123 0.910448 0.84" name="ResearchQueueList"/>
           <Widget type="EditBox" skin="Kenshi_WordWrapEmpty" position_real="0.0895522 0.170732 0.80597 0.231707" name="ResearchBenchMessage">
             <Property key="Caption" value="Research Bench Message"/>
             <Property key="WordWrap" value="true"/>
@@ -83,19 +83,19 @@
           <Property key="Caption" value="TYPES"/>
           <Property key="TextAlign" value="Center"/>
         </Widget>
-        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.1994325 0.0196375 0.3906575 0.0256798" name="lbResearchBlueprints">
+        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.166 0.0196375 0.474 0.0256798" name="lbResearchBlueprints">
           <Property key="Caption" value="BLUEPRINTS"/>
           <Property key="TextAlign" value="Center"/>
         </Widget>
-        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.6070900 0.0196375 0.3906575 0.0256798" name="lbResearchQueue">
+        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.655 0.0196375 0.343 0.0256798" name="lbResearchQueue">
           <Property key="Caption" value="QUEUE"/>
           <Property key="TextAlign" value="Center"/>
         </Widget>
-        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.0022525 0.643505 0.490991 0.0256798" name="lbResearchDescription">
+        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.166 0.637 0.474 0.0256798" name="lbResearchDescription">
           <Property key="Caption" value="DESCRIPTION"/>
           <Property key="TextAlign" value="Left VCenter"/>
         </Widget>
-        <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.0022525 0.664653 0.995495 0.330816" name="NueResearchDescriptionFrame">
+        <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.166 0.664653 0.474 0.330816" name="NueResearchDescriptionFrame">
           <Widget type="Widget" skin="PanelEmpty" position_real="0.00678733 0.0365297 0.479638 0.913242" name="ResearchDescriptionPanel1"/>
           <Widget type="Widget" skin="PanelEmpty" position_real="0.50905 0.0365297 0.468326 0.913242" name="ResearchDescriptionPanel2"/>
         </Widget>
@@ -103,34 +103,34 @@
       <Widget type="TabItem" skin="" position_real="0 0.0501433 1 0.948424" name="CraftTab">
         <Property key="Caption" value="CRAFTING"/>
         <Property key="Visible" value="false"/>
-        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.0022525 0.0120846 0.3204983333 0.0256798" name="lbCraftingStations">
+        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.0022525 0.0120846 0.202 0.0256798" name="lbCraftingStations">
           <Property key="Caption" value="STATIONS"/>
           <Property key="TextAlign" value="Center"/>
         </Widget>
-        <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.3397508333 0.0317221 0.3204983333 0.593656" name="NueCraftListFrame">
+        <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.218 0.113 0.434 0.505" name="NueCraftListFrame">
           <Widget type="Widget" skin="PanelEmpty" position_real="0 0.0254453 0.93617 0.931298" align="Stretch" name="QueueItemsPanel"/>
         </Widget>
-        <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.6772491666 0.0317221 0.3204983334 0.564955">
-          <Widget type="ItemBox" skin="Kenshi_ItemBoxEmpty" position_real="0.0545455 0.0375 0.909091 0.9375" name="CraftQueue"/>
+        <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.667 0.052 0.331 0.889">
+          <Widget type="ItemBox" skin="Kenshi_ItemBoxEmpty" position_real="0.0545455 0.142 0.909091 0.83" name="CraftQueue"/>
         </Widget>
-        <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.0022525 0.664653 0.995495 0.330816" name="NueCraftDescriptionFrame">
+        <Widget type="Widget" skin="Kenshi_GenericTextBoxSkin" position_real="0.218 0.664653 0.434 0.330816" name="NueCraftDescriptionFrame">
           <Widget type="Widget" skin="PanelEmpty" position_real="0.00226244 0.0365297 0.443439 0.926941" align="Stretch" name="QueueDescriptionPanel1"/>
           <Widget type="Widget" skin="PanelEmpty" position_real="0.468326 0.0365297 0.50905 0.913242" align="Stretch" name="QueueDescriptionPanel2"/>
         </Widget>
-        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.6772491666 0.0120846 0.3204983334 0.0256798" name="lbCraftingQueue">
+        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.667 0.0120846 0.331 0.0256798" name="lbCraftingQueue">
           <Property key="Caption" value="QUEUE"/>
           <Property key="TextAlign" value="Center"/>
         </Widget>
-        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.0022525 0.643505 0.644144 0.0256798" name="lbCraftingDescription">
+        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.218 0.637 0.434 0.0256798" name="lbCraftingDescription">
           <Property key="Caption" value="DESCRIPTION"/>
           <Property key="TextAlign" value="Left VCenter"/>
         </Widget>
-        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.3397508333 0.0120846 0.3204983333 0.0256798" name="lbCraftingItems">
+        <Widget type="TextBox" skin="Kenshi_TextboxPaintedText" position_real="0.218 0.0120846 0.434 0.0256798" name="lbCraftingItems">
           <Property key="Caption" value="ITEMS"/>
           <Property key="TextAlign" value="Center"/>
         </Widget>
-        <Widget type="ListBox" skin="Kenshi_ListBoxEmpty" position_real="0.0022525 0.0317221 0.3204983333 0.593656" name="CraftingStationsList"/>
-        <Widget type="Button" skin="Kenshi_TickButton1" position_real="0.6772491666 0.593656 0.3204983334 0.0317221" name="QueueRepeat">
+        <Widget type="ListBox" skin="Kenshi_ListBoxEmpty" position_real="0.0022525 0.062 0.202 0.555" name="CraftingStationsList"/>
+        <Widget type="Button" skin="Kenshi_TickButton1" position_real="0.667 0.949 0.331 0.044" name="QueueRepeat">
           <Property key="Caption" value="Repeat Queue"/>
         </Widget>
       </Widget>

@@ -22,7 +22,8 @@ public sealed partial class AvatarMod
     private const double FullFlashDuration = .18, FullFlashInterval = .25;
     private static readonly ConditionalWeakTable<World, ConcurrentDictionary<CharacterId, long>> Notices = new();
     private static MethodInfo feedbackWindow = null!, feedbackFlush = null!;
-    private static FieldInfo feedbackSession = null!, feedbackOverlay = null!;
+    private static PropertyInfo feedbackSession = null!;
+    private static FieldInfo feedbackOverlay = null!;
     private static Func<CharacterCold, CharacterId> feedbackCharacterId = null!;
     private sealed class Borders(IReadOnlyList<UiRect> rectangles, Vector4 colour, float thickness)
         : Dictionary<string, string>
@@ -36,7 +37,7 @@ public sealed partial class AvatarMod
     {
         var windows = GameType("Ui.InventoryWindows");
         feedbackWindow = AccessTools.Method(windows, "WindowOf");
-        feedbackSession = AccessTools.Field(Player, "Session");
+        feedbackSession = AccessTools.Property(Player, "Session");
         feedbackOverlay = AccessTools.Field(typeof(UiPainter), "_overlay");
         feedbackCharacterId = AccessTools.PropertyGetter(typeof(CharacterCold), "Id")
             .CreateDelegate<Func<CharacterCold, CharacterId>>();

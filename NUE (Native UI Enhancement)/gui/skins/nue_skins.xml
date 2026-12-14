@@ -616,51 +616,6 @@
       <State name="normal" offset="0 0 64 64"/>
     </BasisSkin>
   </Resource>
-  <Resource type="ResourceSkin" name="NUE_Icon_blood" size="64 64" texture="nue_icon_blood.png">
-    <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
-      <State name="normal" offset="0 0 64 64"/>
-    </BasisSkin>
-  </Resource>
-  <Resource type="ResourceSkin" name="NUE_Icon_head" size="64 64" texture="nue_icon_head.png">
-    <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
-      <State name="normal" offset="0 0 128 128"/>
-    </BasisSkin>
-  </Resource>
-  <Resource type="ResourceSkin" name="NUE_Icon_chest" size="64 64" texture="nue_icon_chest.png">
-    <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
-      <State name="normal" offset="0 0 128 128"/>
-    </BasisSkin>
-  </Resource>
-  <Resource type="ResourceSkin" name="NUE_Icon_stomach" size="64 64" texture="nue_icon_stomach.png">
-    <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
-      <State name="normal" offset="0 0 128 128"/>
-    </BasisSkin>
-  </Resource>
-  <Resource type="ResourceSkin" name="NUE_Icon_left_arm" size="64 64" texture="nue_icon_left_arm.png">
-    <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
-      <State name="normal" offset="0 0 128 128"/>
-    </BasisSkin>
-  </Resource>
-  <Resource type="ResourceSkin" name="NUE_Icon_right_arm" size="64 64" texture="nue_icon_right_arm.png">
-    <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
-      <State name="normal" offset="0 0 128 128"/>
-    </BasisSkin>
-  </Resource>
-  <Resource type="ResourceSkin" name="NUE_Icon_left_leg" size="64 64" texture="nue_icon_left_leg.png">
-    <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
-      <State name="normal" offset="0 0 128 128"/>
-    </BasisSkin>
-  </Resource>
-  <Resource type="ResourceSkin" name="NUE_Icon_right_leg" size="64 64" texture="nue_icon_right_leg.png">
-    <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
-      <State name="normal" offset="0 0 128 128"/>
-    </BasisSkin>
-  </Resource>
-  <Resource type="ResourceSkin" name="NUE_Icon_hunger" size="64 64" texture="nue_icon_hunger.png">
-    <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
-      <State name="normal" offset="0 0 64 64"/>
-    </BasisSkin>
-  </Resource>
   <Resource type="ResourceSkin" name="NUE_Stats_weapons" size="64 64" texture="nue_stats_weapons.png">
     <BasisSkin type="SubSkin" offset="0 0 64 64" align="Stretch">
       <State name="normal" offset="0 0 64 64"/>

@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Reflection;
-using System.Numerics;
 using Meitou.Game.Ui;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
@@ -17,7 +16,7 @@ public sealed class StatsMod : IMod
     static Type Game(string name) => typeof(IMod).Assembly.GetType("Meitou.Game."+name,true)!;
     static readonly Type Player = Game("PlayerInterface");
     static readonly MethodInfo Lead = AccessTools.Method(Player,"Lead");
-    static readonly FieldInfo Session = AccessTools.Field(Player,"Session");
+    static readonly PropertyInfo Session = AccessTools.Property(Player, "Session");
     static readonly Type Stats = Game("Ui.StatsWindow");
     static readonly FieldInfo StatsPlayer = Stats.GetFields(AccessTools.allDeclared).Single(f => f.FieldType == Player);
     static readonly MethodInfo Selected = AccessTools.Method(Player,"Selected");
@@ -27,7 +26,7 @@ public sealed class StatsMod : IMod
     static readonly PropertyInfo Pointer = AccessTools.Property(Player,"PointerPanel");
     static readonly MethodInfo PointerName = AccessTools.PropertyGetter(Pointer.PropertyType,"PointerName");
 
-    // Sample the native cached pick before the HUD binds. Outline rendering is optional.
+    // Sample the native cached pick before the HUD binds.
     static void BeginFrame(object __instance, bool hud, out CharacterSnapshot? __state)
     {
         __state = preview;
@@ -46,25 +45,12 @@ public sealed class StatsMod : IMod
     static void EndPanel(bool __state) => characterPanel = __state;
     static bool UseSelectedBuilding() => !characterPanel;
 
-    public class Options
-    {
-        [Setting("Show character hover outline", Hint = "Show the character under the pointer when the game’s hover outline is enabled.")]
-        public bool ShowOutline { get; set; } = true;
-    }
-
-    static Options Settings = new();
-    static Func<bool> ShowOutline = () => true;
     sealed record Examination(World World, CharacterId Id, MyGuiScreenHost Screens);
     static volatile Examination? examination;
     [ThreadStatic] static IReadOnlyList<CharacterSnapshot>? statsSelection;
     static readonly FieldInfo Screens = AccessTools.Field(Player,"FaithfulScreens");
     static readonly Type Menu = Game("Ui.ContextMenuWindow");
     static readonly FieldInfo MenuPlayer = Menu.GetFields(AccessTools.allDeclared).Single(f=>f.FieldType==Player);
-
-    static void Outline(ref (CharacterId Id, Vector4 Colour)? __result)
-    {
-        if (!ShowOutline()) __result = null;
-    }
 
     static void AddExamine(object __instance, CharacterSnapshot target, List<(string Caption,Action Give)> __result)
     {
@@ -77,7 +63,7 @@ public sealed class StatsMod : IMod
 #endif
         __result.Add((caption, () =>
         {
-            var session = (WorldSession)Session.GetValue(player)!;
+            if (Session.GetValue(player) is not WorldSession session) return;
             if (!session.CurrentSnapshot.Characters.Any(c=>c.Id==id)) return;
             var screens = (MyGuiScreenHost)Screens.GetValue(player)!;
             AccessTools.Method(Player,"Inspect").Invoke(player,[id]);
@@ -125,19 +111,16 @@ public sealed class StatsMod : IMod
 
     public void Initialize(ModContext context)
     {
-        context.AddSettings(Settings);
-        Install(context, () => Settings.ShowOutline, hover: true, examine: true, racialXp: true);
+        Install(context, hover: true, examine: true, racialXp: true);
     }
 
-    internal void Install(ModContext context, Func<bool> showOutline, bool hover, bool examine, bool racialXp,
+    internal void Install(ModContext context, bool hover, bool examine, bool racialXp,
         bool publishInventoryReadouts = false)
     {
-        ShowOutline = hover ? showOutline : () => false;
         inventoryReadouts = publishInventoryReadouts;
         HarmonyMethod Hook(string name) => new(typeof(StatsMod),name);
         void Rewrite(Type type,string method,string patch) => context.Harmony.Patch(AccessTools.Method(type,method),
             transpiler:Hook(patch));
-        context.Harmony.Patch(AccessTools.PropertyGetter(Game("Ui.PointerView"),"HoverTarget"),postfix:Hook(nameof(Outline)));
         if (examine)
         {
             context.Harmony.Patch(AccessTools.Method(Menu,"Verbs"),postfix:Hook(nameof(AddExamine)));
@@ -244,7 +227,13 @@ public sealed class StatsMod : IMod
         return null;
     }
 
-    static CharacterSnapshot? DisplayLead(object player) =>
+    internal static CharacterSnapshot? DisplayHover(object player)
+    {
+        PointerName.Invoke(Pointer.GetValue(player), null);
+        return HoveredCharacter(player);
+    }
+
+    internal static CharacterSnapshot? DisplayLead(object player) =>
         preview ?? HoveredCharacter(player) ?? (CharacterSnapshot?)Lead.Invoke(player,null);
 
     static void ShowXp(object __instance,List<UiControl> controls)

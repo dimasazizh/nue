@@ -171,6 +171,39 @@ internal sealed class WorldMapRegionMesh
         edges.Add(new(r, m, kc, ka));
     }
 
+    internal void DrawNative(object renderer, UiRect bounds, UiRect clip,
+        IReadOnlyDictionary<int, Vector3> colours, bool fill, float thickness = 1.15f)
+    {
+        var triangle = AccessTools.Method(renderer.GetType(), "Triangle")
+            .CreateDelegate<Action<Vector2, Vector2, Vector2, Vector4>>(renderer);
+        var line = AccessTools.Method(renderer.GetType(), "Line")
+            .CreateDelegate<Action<Vector2, Vector2, float, Vector4>>(renderer);
+        var origin = new Vector2(bounds.X, bounds.Y);
+        var scale = new Vector2(bounds.Width, bounds.Height);
+        bool Visible(Vector2 lo, Vector2 hi) => lo.X <= clip.X + clip.Width && lo.Y <= clip.Y + clip.Height &&
+            hi.X >= clip.X && hi.Y >= clip.Y;
+        if (fill)
+        {
+            foreach (var face in faces)
+            {
+                var a = origin + face.A * scale;
+                var b = origin + face.B * scale;
+                var c = origin + face.C * scale;
+                if (Visible(Vector2.Min(a, Vector2.Min(b,c)), Vector2.Max(a, Vector2.Max(b,c))) &&
+                    colours.TryGetValue(face.Region, out var rgb))
+                    triangle(a, b, c, new(rgb, .31f));
+            }
+        }
+        foreach (var edge in edges)
+        {
+            var a = origin + edge.A * scale;
+            var b = origin + edge.B * scale;
+            if (!Visible(Vector2.Min(a,b), Vector2.Max(a,b))) continue;
+            if (!colours.TryGetValue(edge.First, out var rgb) && !colours.TryGetValue(edge.Second, out rgb)) continue;
+            line(a, b, thickness, new(rgb, thickness > 2 ? .95f : .65f));
+        }
+    }
+
     private static bool Paint(UiPainter __instance, UiControl c, int width, int height, object? pass)
     {
         if (c.Properties is not DrawState state) return true;

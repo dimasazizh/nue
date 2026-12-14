@@ -89,7 +89,7 @@ internal static class FloorControl
         var style = new Dictionary<string, string>(button.Properties)
         {
             ["tooltip_type"] = "0",
-            ["tooltip_text"] = NueText.Get("Left-click to go up a floor. Right-click to go down.")
+            ["tooltip_text"] = NueText.Get("Left/right-click to cycle floor level.")
         };
         controls[index] = button with { Bounds = bounds, Clip = clip, Caption = "", Action = vertical ? button.Action : "meitou:floor-up",
             Skin = "NUE_FloorReadoutButton", Properties = style };

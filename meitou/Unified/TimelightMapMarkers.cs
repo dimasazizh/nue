@@ -14,7 +14,7 @@ internal static class TimelightMapMarkers
 
     internal static void Draw(object? player, List<UiControl> controls, UiRect map, UiRect clip, float extent)
     {
-        if (player is null || AccessTools.Field(player.GetType(), "Session").GetValue(player) is not WorldSession session) return;
+        if (player is null || AccessTools.Property(player.GetType(), "Session").GetValue(player) is not WorldSession session) return;
         var characters = session.CurrentSnapshot.Characters;
         float worldPerPixel = 2 * extent / map.Width;
         bool local = worldPerPixel < 90;

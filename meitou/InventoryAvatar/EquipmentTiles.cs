@@ -250,7 +250,7 @@ public sealed partial class AvatarMod
         }
         if(section is not ("back" or "hip") || !slot.Properties.ContainsKey("NueEquipmentTile")) return;
         var player=InventoryPlayer.GetValue(__instance)!;
-        var session = (Meitou.Game.Host.WorldSession)AccessTools.Field(Player,"Session").GetValue(player)!;
+        if (AccessTools.Property(Player, "Session").GetValue(player) is not Meitou.Game.Host.WorldSession session) return;
         if (session.CurrentSnapshot.Characters.FirstOrDefault(c=>c.Id==window.Character)?.ItemGrid is not {} grid) return;
         var items=grid.Items.Where(i=>i.Section==section).ToArray();
         var (cols,rows)=InventoryCommands.SectionSize(section);

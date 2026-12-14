@@ -49,7 +49,8 @@ internal static class BuildMenuLayout
         buildingImage = null!, nativeAction = null!, setBuildMode = null!;
     private static MethodInfo? shownGroups, shownGroup, shownMember, searchFilter, searchQuery, searchScope,
         categoryHit, memberHits, matches, clearSearch, searchFocused;
-    private static FieldInfo buildSession = null!, ghostYaw = null!, ghostLift = null!, ghostTilt = null!, ghostMargins = null!;
+    private static PropertyInfo buildSession = null!;
+    private static FieldInfo ghostYaw = null!, ghostLift = null!, ghostTilt = null!, ghostMargins = null!;
     private static MethodInfo containsUi = null!, liftUp = null!, liftDown = null!;
     private static string commandTexture = "";
 
@@ -139,7 +140,7 @@ internal static class BuildMenuLayout
         context.Harmony.Patch(AccessTools.Method(player, "UiScroll"),
             prefix: new HarmonyMethod(prefix, nameof(ScrollMenus)),
             postfix: new HarmonyMethod(prefix, nameof(ScrollPlacement)));
-        buildSession = AccessTools.Field(player, "Session");
+        buildSession = AccessTools.Property(player, "Session");
         containsUi = AccessTools.Method(player, "ContainsUi", [typeof(Vector2)]);
         ghostYaw = AccessTools.Field(build, "_ghostYaw");
         ghostLift = AccessTools.Field(build, "_ghostLift");
