@@ -16,66 +16,52 @@ internal sealed partial class NativeInventory
 {
     private static readonly Type Panels = NativeHud.Ui("HudPanels");
     private static readonly Type PlayerType = Game("PlayerInterface");
-    private static readonly System.Reflection.MethodInfo StatsLines = AccessTools.Method(Panels,"StatsLines"),
-        ExtendedLines = AccessTools.Method(Panels,"ExtendedLines");
+    private static readonly System.Reflection.MethodInfo StatsLines = AccessTools.Method(Panels,"StatsLines");
     private static readonly System.Reflection.PropertyInfo Session = AccessTools.Property(PlayerType,"Session"),
-        Colour = AccessTools.Property(PlayerType,"StatLabelColour"), Speed = AccessTools.Property(PlayerType,"SpeedUnit");
+        Colour = AccessTools.Property(PlayerType,"StatLabelColour");
 
-    private void Vitals(object canvas, object player, CharacterSnapshot owner, UiRect box, float s)
+    private static void Caption(object canvas,string title,UiRect rect,float size,bool paper=false)
     {
-        void Label(UiRect rect,string value)
-        {
-            var fit = Fit.Invoke(Renderer.GetValue(canvas),[value,rect.Width,13*s,0f,false]);
-            Text.Invoke(canvas,[fit,rect,13*s,new Vector4(.94f,.86f,.7f,1),0f,false]);
-        }
+        var fit=Fit.Invoke(Renderer.GetValue(canvas),[title,rect.Width,size,0f,false]);
+        Text.Invoke(canvas,[fit,rect,size,paper?new Vector4(.11f,.075f,.04f,1):new Vector4(.95f,.87f,.72f,1),0f,false]);
+    }
+
+    private static readonly System.Reflection.MethodInfo Burden=AccessTools.Method(NativeHud.Ui("InventoryLayout"),"BurdenText");
+    private void Vitals(object canvas,object player,CharacterSnapshot owner,UiRect box,float s)
+    {
+        UiRect Header(float x,float w)=>new(box.X+x*s,box.Y+6*s,w*s,25*s);
         if (Session.GetValue(player) is WorldSession session)
-            Label(box with {Height=30*s},$"Money     c.{session.World.Player.Money:N0}");
-        if (owner.Hud is not {} hud) return;
-        var tab=box with {Y=box.Y+(EquipmentLayout.PreviewHeight+104)*s,Height=26*s};
-        if (InventoryButton(canvas,Id+13,tab,stats ? "Stats" : "Health",false)) stats=!stats;
-        float columnWidth=box.Width/2-2*s;
-        void Column(int column,List<string> lines)
+            Caption(canvas,$"c.{session.World.Player.Money:N0}",Header(180,110),13*s,true);
+        if (owner.ItemGrid is {} grid)
         {
-            float height=165*s/Math.Max(5,lines.Count);
-            var row=new UiRect(box.X+column*box.Width/2,tab.Y+29*s,columnWidth,height);
-            foreach(var line in lines)
-            {
-                Label(row,line);
-                row=row with {Y=row.Y+height};
-            }
+            var burden=((string,string?))Burden.Invoke(null,[owner.Hud?.Encumbrance ?? grid.Burden])!;
+            Caption(canvas,$"{grid.TotalWeight:0}/{grid.CarryCapacity:0}  {burden.Item1}",Header(290,225),13*s,true);
         }
+        string disguise=owner.Disguise?.Faction ?? "";
+        Caption(canvas,"Disguise: "+(disguise.Length==0?"None":disguise),Header(515,210),13*s,true);
+        if (owner.Hud is not {} hud) return;
+        var tab=new UiRect(box.X+12*s,box.Y+681*s,87*s,36*s);
+        if (InventoryButton(canvas,Id+13,tab,stats?"Stats":"Health",false)) stats=!stats;
+        var lines=new List<string>();
         if (stats)
         {
-            List<string> Lines(System.Reflection.MethodInfo method,object? arg)
+            foreach(var line in (Array)StatsLines.Invoke(null,[owner,Colour.GetValue(player)])!)
             {
-                var result=new List<string>();
-                foreach(var line in (Array)method.Invoke(null,[owner,arg])!)
-                {
-                    if (line==null) continue;
-                    var type=line.GetType();
-                    result.Add($"{AccessTools.Property(type,"Label").GetValue(line)}   {AccessTools.Property(type,"Value").GetValue(line)}");
-                }
-                return result;
+                if (line==null) continue;
+                var type=line.GetType();
+                lines.Add($"{AccessTools.Property(type,"Label").GetValue(line)} {AccessTools.Property(type,"Value").GetValue(line)}");
             }
-            Column(0,Lines(StatsLines,Colour.GetValue(player)));
-            Column(1,Lines(ExtendedLines,Speed.GetValue(player)));
-            return;
         }
-        var health=new List<(string Label,float Value,float Max)>
-            {(hud.Robot?"Oil":"Blood",hud.Blood,hud.BloodCapacity)};
-        health.AddRange(owner.HealthParts.Select(p=>(p.Name,p.Flesh-p.Stun,p.Maximum)));
-        if (!hud.Robot && owner.Body is {} status) health.Add(("Hunger",status.Hunger*100,300));
-        int rows=(health.Count+1)/2;
-        for(int i=0;i<health.Count;i++)
+        else
         {
-            var bar=health[i];
-            float step=165*s/rows;
-            var rect=new UiRect(box.X+(i/rows)*box.Width/2,tab.Y+29*s+(i%rows)*step,columnWidth,step-2*s);
-            float fill=Math.Clamp(bar.Value/Math.Max(1,bar.Max),0,1);
-            Meter.Invoke(Renderer.GetValue(canvas),[rect with {Width=rect.Width*fill},
-                new Vector4(.27f,.36f,.16f,.88f),0f,null,1f,0f]);
-            Label(rect,$"{bar.Label}   {bar.Value:0}");
+            lines.Add($"{(hud.Robot?"Oil":"Blood")} {hud.Blood:0}");
+            lines.AddRange(owner.HealthParts.Select(p=>$"{p.Name} {p.Flesh-p.Stun:0}"));
+            if (!hud.Robot && owner.Body is {} status) lines.Add($"Hunger {status.Hunger*100:0}");
         }
+        int cols=Math.Max(1,lines.Count>5 ? (lines.Count+1)/2 : lines.Count);
+        float w=574*s/cols;
+        for (int i=0;i<lines.Count;i++)
+            Caption(canvas,lines[i],new UiRect(box.X+103*s+(i%cols)*w,box.Y+(lines.Count>5?678+21*(i/cols):688)*s,w-3*s,20*s),12*s);
     }
 
     private static GameDatabase? data;

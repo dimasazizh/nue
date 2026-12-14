@@ -1,5 +1,6 @@
 using System.Numerics;
 using HarmonyLib;
+using Meitou.Simulation;
 using Meitou.Data.Characters;
 using Meitou.Game.Rendering.Characters;
 
@@ -7,6 +8,18 @@ namespace Nue.Unified;
 
 internal sealed partial class NativeInventory
 {
+    private readonly Vector2?[] anchors=new Vector2?[4];
+    internal static Vector2 LimbCentre(CharacterId owner,int index)
+    {
+        var panel=partner.lastOwner==owner ? partner : primary;
+        bool arm=index<2;
+        float sign=index%2==0 ? 1 : -1;
+        var point=panel.anchors[index] ?? new Vector2(114+sign*(arm?54:25),arm?116:239);
+        // Keep the left/right drop areas disjoint even on narrow or asymmetric rigs.
+        return new Vector2(114+sign*Math.Clamp(sign*(point.X-114),25,88),
+            arm ? Math.Clamp(point.Y,60,134) : Math.Clamp(point.Y,240,286));
+    }
+
     private static readonly string[] FrameBones = ["Bip01 Head","Bip01 Neck","Bip01 Pelvis",
         "Bip01 L Hand","Bip01 R Hand","Bip01 L UpperArm","Bip01 R UpperArm",
         "Bip01 L Calf","Bip01 R Calf","Bip01 L Foot","Bip01 R Foot","Bip01 L Toe0","Bip01 R Toe0"];
@@ -100,6 +113,26 @@ internal sealed partial class NativeInventory
             FitDistance(direction, idle ? .96f : .87f) * zoom);
         var pivot = world.Translation + centre;
         __result = (pivot + direction * distance, pivot);
+
+        if (limbMode)
+        {
+            var up=Vector3.Cross(direction,right);
+            // Project the middle of each posed arm and shin through the same camera
+            // as the preview. Missing bones use the neutral layout in LimbCentre.
+            for(int i=0;i<4;i++)
+            {
+                string side=i%2==0 ? "Bip01 L " : "Bip01 R ";
+                if (rig.Handle(side+(i<2?"UpperArm":"Calf")) is not int a ||
+                    rig.Handle(side+(i<2?"Hand":"Foot")) is not int b ||
+                    (uint)a>=bones.Length || (uint)b>=bones.Length) continue;
+                Vector3 Bone(int h)=>Vector3.TransformNormal(Vector3.Transform(rig.BindPosition[h],bones[h]),world);
+                var delta=(Bone(a)+Bone(b))*.5f-centre;
+                float z=distance-Vector3.Dot(delta,direction);
+                if (z<=0) continue;
+                float nx=Vector3.Dot(delta,right)/(z*tanX), ny=Vector3.Dot(delta,up)/(z*tanY);
+                if (float.IsFinite(nx) && float.IsFinite(ny)) anchors[i]=new Vector2(114*(1+nx),170*(1-ny));
+            }
+        }
 
         float FitDistance(Vector3 viewDirection, float frameFraction)
         {

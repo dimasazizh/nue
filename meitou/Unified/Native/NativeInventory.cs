@@ -40,7 +40,30 @@ internal sealed partial class NativeInventory
     private static readonly Dictionary<string,UiRect> windows = [];
     private readonly PreviewPose poseState = new();
     private bool swamp, stats;
-    private int page;
+    private bool inspecting,limbMode;
+    private (float Yaw,float Zoom,bool Guard) savedPose;
+    internal static bool Inspecting(bool right,CharacterId id)
+    {
+        var panel=right ? partner : primary;
+        return panel.lastOwner==id && panel.inspecting;
+    }
+
+    private void SetLimbs(bool active)
+    {
+        if (active==limbMode) return;
+        limbMode=active;
+        poseState.Fitting=active;
+        Array.Clear(anchors);
+        if (active)
+        {
+            savedPose=(yaw,zoom,poseState.Guard);
+            yaw=0;
+            zoom=1;
+            poseState.Guard=false;
+        }
+        else (yaw,zoom,poseState.Guard)=savedPose;
+        framePoints=null;
+    }
     private string query = "";
     private ulong Id => ReferenceEquals(this,primary) ? 0x4e554550UL : 0x4e555550UL;
     private CharacterId? lastOwner;
@@ -76,12 +99,20 @@ internal sealed partial class NativeInventory
         return NativeHud.Tab(canvas,id,rect,label,selected);
     }
 
-    private static void Begin() => windows.Clear();
-
-    private static void ObserveBounds(string screenId, IReadOnlyList<UiControl> controls)
+    private static readonly Dictionary<string,IReadOnlyList<UiControl>> frames=[];
+    private static void Begin()
     {
-        if (controls.FirstOrDefault(c=>c.Type=="Window") is {} root)
-            windows[screenId]=root.Bounds;
+        frames.Clear();
+        windows.Clear();
+    }
+
+    private static bool ObserveBounds(string screenId, IReadOnlyList<UiControl> controls)
+    {
+        if (controls.FirstOrDefault(c=>c.Type=="Window") is not {} root) return true;
+        frames[screenId]=controls;
+        windows[screenId]=root.Bounds;
+        // Keep the native limb screen for hit tests, paint its contents over the model.
+        return screenId!="limbs";
     }
 
     private static void Panel(object canvas, object player)
@@ -97,7 +128,8 @@ internal sealed partial class NativeInventory
             Owner.Invoke(Inventory.GetValue(player),[screen]) is not CharacterSnapshot owner)
         {
             query = "";
-            page = 0;
+            inspecting=false;
+            SetLimbs(false);
             image = null;
             return;
         }
@@ -107,7 +139,8 @@ internal sealed partial class NativeInventory
             lastOwner = owner.Id;
             selectedPart=null;
             query="";
-            page=0;
+            inspecting=false;
+            SetLimbs(false);
             poseRig = null;
             framePoints = null;
             poseState.Reset();
@@ -121,42 +154,59 @@ internal sealed partial class NativeInventory
             {
                 float a=area.Height/EquipmentLayout.WindowHeight;
                 var search=new UiRect(area.X,area.Y,area.Width*.62f,38*a);
-                var results=new UiRect(area.X+area.Width*.67f,area.Y+area.Height*.51f,area.Width*.33f,area.Height*.48f);
-                Equipment(canvas,player,owner,results,search,a,false);
+                Search(canvas,player,owner,search,a,right);
             }
             return;
         }
         float s=inventory.Width/EquipmentLayout.WindowWidth;
-        float x=inventory.X+(right ? EquipmentLayout.WindowWidth-380 : 12)*s, y=inventory.Y, w=368*s;
-        var box=new UiRect(x,y+44*s,w,inventory.Height-55*s);
-        var field=new UiRect(inventory.X+(right ? 360 : 395)*s,y+47*s,(EquipmentLayout.InfoX-415)*s,30*s);
-        var info=new UiRect(inventory.X+(right ? 14 : EquipmentLayout.InfoX)*s,y+208*s,340*s,EquipmentLayout.InfoHeight*s);
+        float x=inventory.X+EquipmentLayout.BodyX(right)*s, y=inventory.Y;
+        float storage=inventory.X+EquipmentLayout.StorageX(right)*s;
+        bool overlay=frames.ContainsKey("limbs") &&
+            Owner.Invoke(Inventory.GetValue(player),["limbs"]) is CharacterSnapshot current && current.Id==owner.Id;
+        SetLimbs(overlay);
+        if (overlay) inspecting=false;
+        Search(canvas,player,owner,new(storage+12*s,y+48*s,384*s,30*s),s,right);
         bool bag=windows.ContainsKey(right ? "loot-bag" : "bag");
-        if (owner.ItemGrid is {BagWidth:>0,BagHeight:>0} &&
-            InventoryButton(canvas,Id+15,info with {Y=y+(EquipmentLayout.WindowHeight-41)*s,Height=29*s},bag?"Character inspector":"Open bag",false))
+        if (!bag && owner.ItemGrid is {BagWidth:>0,BagHeight:>0} &&
+            InventoryButton(canvas,Id+15,new(storage+12*s,y+389*s,384*s,30*s),"Open backpack",false))
             EquipmentLayout.ToggleBag.Invoke(Inventory.GetValue(player),[owner]);
-        bool searching=Equipment(canvas,player,owner,info,field,s,bag);
-        Vitals(canvas,player,owner,box,s);
-        if (searching) return;
-        subject = owner;
-        var mode=new UiRect(x,y+77*s,w/3-2*s,27*s);
-        if (InventoryButton(canvas,Id+10,mode,"Idle",!poseState.Guard)) poseState.Guard=false;
-        if (InventoryButton(canvas,Id+11,mode with {X=x+w/3},"Stance",poseState.Guard)) poseState.Guard=true;
-        if (InventoryButton(canvas,Id+12,mode with {X=x+2*w/3},swamp?"Swamp":"Desert",false)) swamp=!swamp;
-        var view=new UiRect(x,y+110*s,w,EquipmentLayout.PreviewHeight*s);
-        Orbit(canvas,view);
+
+        Vitals(canvas,player,owner,inventory,s);
+        if (!overlay && InventoryButton(canvas,Id+17,new(inventory.X+682*s,y+681*s,112*s,36*s),
+                inspecting?"Equipment":"Inspector",inspecting)) inspecting=!inspecting;
+        if (inspecting)
+        {
+            Inspector(canvas,owner,new(x+13*s,y+55*s,374*s,590*s),1.1f*s,
+                (title,rect,size)=>Caption(canvas,title,rect,size*s));
+            return;
+        }
+        subject=owner;
+        if (!overlay)
+        {
+            if (InventoryButton(canvas,Id+10,new(x+15*s,y+48*s,182*s,30*s),poseState.Guard?"Stance":"Idle",false))
+                poseState.Guard=!poseState.Guard;
+            if (InventoryButton(canvas,Id+12,new(x+203*s,y+48*s,182*s,30*s),swamp?"Swamp":"Desert",false))
+                swamp=!swamp;
+        }
+        else Caption(canvas,"Drop a prosthetic onto a compatible limb",new(x+10*s,y+48*s,380*s,30*s),13*s);
+        var view=EquipmentLayout.Preview(x,y,s);
+        if (!overlay) Orbit(canvas,view);
         NativeArtwork.Landscape(canvas,player,view,swamp);
-        pixelWidth = Math.Clamp((int)view.Width,64,768);
-        pixelHeight = Math.Clamp((int)view.Height,128,1536);
+        pixelWidth=Math.Clamp((int)view.Width,64,768);
+        pixelHeight=Math.Clamp((int)view.Height,128,1536);
         if (image is {} sampled)
-            Texture.Invoke(Renderer.GetValue(canvas), [sampled, view, new Vector4(0,0,1,1), Vector4.One, 0f, true, null, 0f, 0f, 0f, 0f]);
-        float step = (w-10*s)/4;
+            Texture.Invoke(Renderer.GetValue(canvas), [sampled,view,new Vector4(0,0,1,1),Vector4.One,0f,true,null,0f,0f,0f,0f]);
+        if (overlay)
+        {
+            DrawLimbs(canvas,player,owner,frames["limbs"],s);
+            return;
+        }
         bool Button(int i,string label) => InventoryButton(canvas,Id+(ulong)i,
-            new(box.X+5*s+step*i,y+(114+EquipmentLayout.PreviewHeight)*s,step-2*s,29*s),label,false);
-        if (Button(0,"<")) yaw -= MathF.PI/8;
-        if (Button(1,"-")) zoom = Math.Min(1.4f,zoom+.1f);
-        if (Button(2,"+")) zoom = Math.Max(.55f,zoom-.1f);
-        if (Button(3,">")) yaw += MathF.PI/8;
+            new(x+(15+46*i)*s,y+626*s,42*s,30*s),label,false);
+        if (Button(0,"<")) yaw-=MathF.PI/8;
+        if (Button(1,"-")) zoom=Math.Min(1.4f,zoom+.1f);
+        if (Button(2,"+")) zoom=Math.Max(.55f,zoom-.1f);
+        if (Button(3,">")) yaw+=MathF.PI/8;
     }
 
     private static readonly MethodInfo Interact=AccessTools.Method(Input.PropertyType,"Interact"),
@@ -183,7 +233,7 @@ internal sealed partial class NativeInventory
         yaw=dragYaw+(now.X-start.X)*MathF.Tau/view.Width;
     }
 
-    private bool Equipment(object canvas, object player, CharacterSnapshot owner, UiRect box, UiRect field, float s, bool bag)
+    private void Search(object canvas, object player, CharacterSnapshot owner, UiRect field, float s, bool right)
     {
         ulong search = Id+6;
         var input = Input.GetValue(canvas);
@@ -205,42 +255,22 @@ internal sealed partial class NativeInventory
             AccessTools.Method(Input.PropertyType,"CancelEdit").Invoke(input,null);
             query = match = "";
         }
-        if (editing) page = 0;
-        if (match.Length==0)
+        if (string.IsNullOrWhiteSpace(match) || owner.ItemGrid is not {} grid) return;
+        var names=new HashSet<string>();
+        foreach (var item in grid.Items)
         {
-            if (!bag && !owner.Animal) Inspector(canvas,owner,box,s,Label);
-            return false;
+            string name=(string?)ItemName.Invoke(player,[item.Record,item.Name,item.ModTag]) ?? item.Name;
+            if (name.Contains(match,StringComparison.OrdinalIgnoreCase) ||
+                item.Section.Replace('_',' ').Contains(match,StringComparison.OrdinalIgnoreCase))
+                names.Add($"inventory-item-{owner.Id}-{item.Index}");
         }
-        var rows = new List<(string Name,string Slot)>();
-        if (owner.ItemGrid is {} grid)
+        foreach(var frame in frames)
         {
-            foreach (var item in grid.Items)
-            {
-                string name = (string?)ItemName.Invoke(player,[item.Record,item.Name,item.ModTag]) ?? item.Name;
-                string slot = item.Section.Replace('_',' ');
-                if (name.Contains(match,StringComparison.OrdinalIgnoreCase) || slot.Contains(match,StringComparison.OrdinalIgnoreCase))
-                    rows.Add((name,slot + (item.Quantity > 1 ? $" x{item.Quantity}" : "")));
-            }
+            if (frame.Key!=(right?"loot":"inventory") && frame.Key!=(right?"loot-bag":"bag")) continue;
+            foreach(var control in frame.Value)
+                if (names.Contains(control.Name))
+                    Meter.Invoke(Renderer.GetValue(canvas),[control.Bounds,new Vector4(1,.72f,.2f,.16f),1f,new Vector4(1,.78f,.3f,1),2*s,0f]);
         }
-        if (bag) box=new UiRect(field.X+(this==primary ? -383 : EquipmentLayout.WindowWidth-740)*s,field.Y+63*s,368*s,EquipmentLayout.PreviewHeight*s);
-        NativeHud.Panel(canvas,box);
-        Label("Search results",box with {Height=42*s},14);
-        int count = Math.Max(1,(int)((box.Height/s-107)/40));
-        int pages = Math.Max(1,(rows.Count+count-1)/count);
-        page = Math.Clamp(page,0,pages-1);
-        var row = new UiRect(box.X+5*s,box.Y+65*s,box.Width-10*s,19*s);
-        if (rows.Count == 0) Label(match.Length == 0 ? "No equipment" : "No matches",row,11);
-        foreach (var item in rows.Skip(page*count).Take(count))
-        {
-            Label(item.Name,row,12);
-            Label(item.Slot,row with { Y = row.Y+18*s },10);
-            row = row with { Y = row.Y+40*s };
-        }
-        var prev = new UiRect(box.X+5*s,box.Y+box.Height-35*s,28*s,28*s);
-        if (InventoryButton(canvas,Id+8,prev,"<",false)) page = (page+pages-1)%pages;
-        if (InventoryButton(canvas,Id+9,prev with { X = box.X+box.Width-33*s },">",false)) page = (page+1)%pages;
-        Label($"{page+1}/{pages}",prev with { X = box.X+34*s, Width = box.Width-68*s },11);
-        return bag;
     }
 
     private static void Prepare(object __instance, CharacterDrawList list)

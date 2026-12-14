@@ -20,7 +20,7 @@ internal class PreviewPose
     private readonly Stopwatch Clock = new();
     private static readonly string[] Standing = ["idle_stand_normal", "idle_stand_relax", "idle_stand_confident", "idle_stand_guard"];
     private string[]? idles;
-    internal bool Guard;
+    internal bool Guard, Fitting;
     internal void SetRig(SkeletonRig rig) =>
         idles = Standing.Where(name => rig.Clip(name) != null).ToArray();
 
@@ -36,7 +36,7 @@ internal class PreviewPose
         drawn = back = false;
         var look = actor.Appearance!;
         var lengths = Lengths.GetValue(host) as AnimationLengths;
-        double seconds = Clock.Elapsed.TotalSeconds;
+        double seconds = Fitting ? 0 : Clock.Elapsed.TotalSeconds;
         var poses = new List<CharacterPose>(4);
         if (Guard && Library.GetValue(host) is AnimationLibrary library)
         {
