@@ -15,7 +15,7 @@ public sealed class CompassMod : IMod
     const float Reach = 4608; // One world zone.
     const float HalfArc = MathF.PI / 3;
     static readonly Type Player = typeof(IMod).Assembly.GetType("Meitou.Game.PlayerInterface", true)!;
-    static readonly FieldInfo Session = AccessTools.Field(Player,"Session");
+    static readonly PropertyInfo Session = AccessTools.Property(Player, "Session");
     static readonly FieldInfo Width = AccessTools.Field(Player,"Width"), Height = AccessTools.Field(Player,"Height");
     static readonly PropertyInfo Map = AccessTools.Property(Player,"WorldMap");
     static readonly PropertyInfo Towns = AccessTools.Property(Map.PropertyType,"MapTowns");
@@ -24,14 +24,20 @@ public sealed class CompassMod : IMod
     static readonly Dictionary<string,string> Face = new() { ["TextAlign"]="Center", ["FontName"]="Kenshi_PaintedTextFont_Medium" };
     static readonly Vector4 Gold = new(.93f,.77f,.49f,1);
     public void Initialize(ModContext context) =>
-        context.Harmony.Patch(AccessTools.Method(Player,"AddFrameControls"),prefix:new HarmonyMethod(typeof(CompassMod),nameof(Draw)));
+        context.Harmony.Patch(AccessTools.Method(Player,"AddFrameControls"),prefix:new HarmonyMethod(typeof(CompassMod),nameof(LegacyDraw)));
 
     static float Offset(float bearing,float heading) => MathF.IEEERemainder(bearing-heading, MathF.Tau);
 
-    static void Draw(object __instance,List<UiControl> controls,bool hud)
+    private static readonly PropertyInfo Native = AccessTools.Property(Player, "NativeMeitouHud");
+    static void LegacyDraw(object __instance, List<UiControl> controls, bool hud)
+    {
+        if (Native?.GetValue(__instance) is not true) Draw(__instance, controls, hud);
+    }
+
+    internal static void Draw(object __instance,List<UiControl> controls,bool hud)
     {
         if (!hud) return;
-        var session = (WorldSession)Session.GetValue(__instance)!;
+        if (Session.GetValue(__instance) is not WorldSession session) return;
         var camera = session.CameraAt();
         float heading = -camera.Yaw;
         var origin = camera.IsFree ? camera.Eye : camera.Target;

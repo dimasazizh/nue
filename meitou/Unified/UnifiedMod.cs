@@ -21,18 +21,17 @@ public sealed class UnifiedMod : IMod
     {
         private const string Restart = "(requires restart)";
         private const string Core = "Core Features";
-        private const string ItemBackground = "Item Background Colour Picker";
-        [Setting("Theme", Hint = "Choose the HUD and window graphics. " + Restart, SubGroup = "Appearance",
-            Options = new[] { UiThemes.Default })]
-        public string Theme { get; set; } = UiThemes.Default;
+        private const string ItemBackground = "Inventory appearance";
+        [Setting("Hold Alt to highlight characters", Hint = Restart, SubGroup = Core)]
+        public bool AltHighlights { get; set; } = true;
         [Setting("Transparency", Min = 0, Max = 100, Step = 1,
             Hint = "At 0% the background is solid, and at 100% it is invisible.", SubGroup = ItemBackground)]
         public int ItemBackgroundTransparency { get; set; }
-        [Setting(ItemBackgroundPreview.Red, Min = 0, Max = 255, Step = 1, SubGroup = ItemBackground)]
+        [Setting("Classic UI red", Min = 0, Max = 255, Step = 1, SubGroup = ItemBackground)]
         public int ItemBackgroundRed { get; set; } = 64;
-        [Setting(ItemBackgroundPreview.Green, Min = 0, Max = 255, Step = 1, SubGroup = ItemBackground)]
+        [Setting("Classic UI green", Min = 0, Max = 255, Step = 1, SubGroup = ItemBackground)]
         public int ItemBackgroundGreen { get; set; } = 54;
-        [Setting(ItemBackgroundPreview.Blue, Min = 0, Max = 255, Step = 1, SubGroup = ItemBackground)]
+        [Setting("Classic UI blue", Min = 0, Max = 255, Step = 1, SubGroup = ItemBackground)]
         public int ItemBackgroundBlue { get; set; } = 41;
         [Setting("Tooltips follow the cursor", Hint = Restart, SubGroup = Core)] public bool CursorTooltips { get; set; } = true;
         [Setting("Tooltip delay", Hint = Restart, SubGroup = Core, Options = new[] { GameDefaultDelay, InstantDelay, CustomDelay })]
@@ -42,7 +41,7 @@ public sealed class UnifiedMod : IMod
             VisibleWhen = nameof(UsesCustomTooltipDelay))]
         public int TooltipDelayMilliseconds { get; set; } = 400;
         [Setting("HUD compass", Hint = Restart, SubGroup = Core)] public bool Compass { get; set; } = true;
-        [Setting("Health and Stats tabs and building panel", Hint = Restart, SubGroup = Core)] public bool Tabs { get; set; } = true;
+        [Setting("Enable inspector layouts", Hint = Restart, SubGroup = Core)] public bool Tabs { get; set; } = true;
         [Setting("Hover stats", Hint = "Show a character's stats in the HUD when you hover over them in the world. " + Restart,
             SubGroup = Core)]
         public bool Hover { get; set; } = true;
@@ -136,7 +135,9 @@ public sealed class UnifiedMod : IMod
     {
         var options = new Options();
         SearchCompare.NueText.Register(context);
-        UiThemes.Register(context, options);
+        context.AddSettings(options);
+        NativeHud.Install(context, options);
+        if (options.AltHighlights) CharacterNameReveal.InstallHighlights(context);
         AspectFit.Install(context);
         ButtonStates.Install(context);
         var tooltipRuntime = typeof(IMod).Assembly.GetType("Meitou.Game.Ui.TooltipRuntime", true);
@@ -152,7 +153,6 @@ public sealed class UnifiedMod : IMod
             Math.Clamp(options.ItemBackgroundGreen, 0, 255) / 255f,
             Math.Clamp(options.ItemBackgroundBlue, 0, 255) / 255f,
             1 - Math.Clamp(options.ItemBackgroundTransparency, 0, 100) / 100f);
-        ItemBackgroundPreview.Install(context);
         CharacterNameReveal.Install(context, options);
         if (options.CursorTooltips)
         {
@@ -165,10 +165,8 @@ public sealed class UnifiedMod : IMod
         new StatsMod().Install(context, options.Hover, options.Examine, racialXp: true,
             publishInventoryReadouts: options.Avatar);
         HudTabs.HudTabsMod.InstallReadouts(context);
-        FloorControl.Install(context);
         CharacterWindowReveal.Install(context);
         SquadSpeedHover.Install(context);
-        if (options.Tabs) new HudTabs.HudTabsMod().Initialize(context);
         if (options.Compass) new Compass.CompassMod().Initialize(context);
         new InventoryAvatar.AvatarMod().Install(context, options.Avatar, options.ExtraInventorySlots,
             options.ExtraSlotLayout == Options.TallEyeSlot);
@@ -182,13 +180,11 @@ public sealed class UnifiedMod : IMod
         };
         if (options.Search || options.CraftingSearch || options.ResearchSearch || comparison != SearchCompare.SearchMod.ComparisonMode.Off)
             new SearchCompare.SearchMod().Install(context, options.Search, options.CraftingSearch, options.ResearchSearch, comparison);
-        new SkillPortrait.PortraitMod().Initialize(context);
         SquadPortraitPulse.Install(context);
         SmoothInventoryMeters.Install(context);
         SearchCompare.SearchMod.InstallQueueCancelStyle(context);
         SearchCompare.SearchMod.InstallFactionOverview(context);
         SearchCompare.SearchMod.InstallProductionOverview(context);
-        SkillsLayout.Install(context);
         if (options.CharacterInspector) CharacterInspector.Enable(context);
         if (options.TimelightWorldMap) TimelightWorldMap.Install(context);
         WorldMapRegions.Install(context);

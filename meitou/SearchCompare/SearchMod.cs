@@ -28,10 +28,10 @@ public sealed partial class SearchMod : IMod
     static readonly Type Router = Ui("ScreenRouter"), Production = Ui("ProductionWindows"), Tips = Ui("TooltipRuntime");
     static readonly FieldInfo RouterPlayer = AccessTools.Field(Router,"<player>P") ??
         throw new MissingFieldException(Router.FullName, "<player>P");
+    private static readonly PropertyInfo PlayerSession = AccessTools.Property(RouterPlayer.FieldType, "Session");
     private static readonly FieldInfo CraftStation = AccessTools.Field(Production, "_craftStation"),
         ProductionPlayer = AccessTools.Field(Production, "<player>P"),
         PlayerScreens = AccessTools.Field(RouterPlayer.FieldType, "FaithfulScreens"),
-        PlayerSession = AccessTools.Field(RouterPlayer.FieldType, "Session"),
         PlayerMouse = AccessTools.Field(RouterPlayer.FieldType, "Mouse"),
         PlayerWidth = AccessTools.Field(RouterPlayer.FieldType, "Width"),
         PlayerHeight = AccessTools.Field(RouterPlayer.FieldType, "Height");
@@ -86,7 +86,7 @@ public sealed partial class SearchMod : IMod
     {
         var player = RouterPlayer.GetValue(__instance)!;
         if (ProductionSearchInput(e, player)) return false;
-        if(e.Screen is ("inventory" or "loot" or "trader" or "bag" or "loot-bag") &&
+        if(e.Screen is ("inventory" or "loot" or "trader" or "bag" or "loot-bag" or "storage" or "storage-own" or "building" or "bench") &&
             e.Widget=="NueClear" && e.Action==ClearAction)
         {
             var screens=(MyGuiScreenHost)AccessTools.Field(player.GetType(),"FaithfulScreens").GetValue(player)!;
@@ -210,7 +210,7 @@ public sealed partial class SearchMod : IMod
         var runtime = Property(player,"TooltipRuntime");
         var tips = (IDictionary)AccessTools.Field(Tips,"ItemTips").GetValue(runtime)!;
         var lookup = (Func<string,GameRecord?>?)Property(runtime,"ItemRecordOf");
-        string q = Installed && !storage ? AddInventorySearch(player, id, kind, controls, r) : "";
+        string q = Installed ? AddInventorySearch(player, id, storage ? "storage" : kind, controls, r) : "";
         CharacterSnapshot? owner = null;
         CharacterSnapshot? squadMate = null;
         if (GearComparison != ComparisonMode.Off)
@@ -269,7 +269,13 @@ public sealed partial class SearchMod : IMod
         }
         string source = id is "loot" or "loot-bag" ? "loot" : "inventory";
         bool shared=(id is "inventory" or "bag" or "loot" or "loot-bag") && screens.IsOpen(source) && screens.Layout(source).Find("NuePreviewArea")!=null;
-        if(kind=="trader") VendorSearch(controls,screens,id,r);
+        if (kind == "storage")
+        {
+            float width = Math.Min(180, r.Width * .42f);
+            if (width >= 72)
+                AddStockSearch(controls, screens, id, r, new(r.X + r.Width - width - 38, r.Y + 3, width, 23));
+        }
+        else if(kind=="trader") VendorSearch(controls,screens,id,r);
         else if(!shared) AddStockSearch(controls, screens, id, r, new(r.X+6,r.Y+4,Math.Min(160,r.Width*.35f),24));
         if (shared && id == source)
             ArrangeInventorySearch(controls, source, screens.Focus?.Widget == Prefix + source);

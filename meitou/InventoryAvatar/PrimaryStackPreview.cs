@@ -21,7 +21,7 @@ public sealed partial class AvatarMod
     }
 
     private static readonly FieldInfo StackMouse = AccessTools.Field(Player, "Mouse");
-    private static readonly FieldInfo StackSession = AccessTools.Field(Player, "Session");
+    private static readonly PropertyInfo StackSession = AccessTools.Property(Player, "Session");
     private static readonly FieldInfo StackUiInput = AccessTools.Field(Player, "UiInput");
     private static readonly Type StackInventoryWindows = GameType("Ui.InventoryWindows");
 

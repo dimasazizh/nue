@@ -18,7 +18,8 @@ internal static class WorldMapRegions
 {
     private const int Cells = 64;
     private const string Prefix = "nue-map-layer:";
-    private static FieldInfo player = null!, routerPlayer = null!, session = null!, mouse = null!, uiBaseKey = null!, mapViewport = null!;
+    private static PropertyInfo session = null!;
+    private static FieldInfo player = null!, routerPlayer = null!, mouse = null!, uiBaseKey = null!, mapViewport = null!;
     private static MethodInfo population = null!;
     private static float extent;
     private static string layer = "elevation";
@@ -34,7 +35,8 @@ internal static class WorldMapRegions
         public Dictionary<int, LegendEntry> Entries = [];
         public KeyValuePair<int, LegendEntry>[] Legend = [];
         public Dictionary<int, Vector3> Colours = [];
-        public WorldMapRegionMesh? Mesh;
+        public WorldMapRegionMesh? Mesh, Borders;
+        public Dictionary<int, Vector3> BorderColours = [];
         public string? Layer;
         public long RefreshAt;
     }
@@ -43,7 +45,15 @@ internal static class WorldMapRegions
 
     internal static void Install(ModContext context)
     {
+        layer = Preferences.Current.Map;
+        names = Preferences.Current.Labels;
+        showFill = Preferences.Current.Fill;
         WorldMapRegionMesh.Install(context);
+        var tab = NativeHud.Ui("Hud.OverviewMapTab");
+        context.Harmony.Patch(AccessTools.Method(tab, "Draw"),
+            prefix: new HarmonyMethod(typeof(WorldMapRegions), nameof(NativeToolbar)));
+        context.Harmony.Patch(AccessTools.Method(tab, "DrawMapSurface"),
+            postfix: new HarmonyMethod(typeof(WorldMapRegions), nameof(NativeLayers)));
         var game = typeof(IMod).Assembly;
         var map = game.GetType("Meitou.Game.Ui.WorldMap", true)!;
         player = AccessTools.Field(map, "<player>P");
@@ -52,7 +62,7 @@ internal static class WorldMapRegions
         var router = game.GetType("Meitou.Game.Ui.ScreenRouter", true)!;
         routerPlayer = AccessTools.Field(router, "<player>P");
         uiBaseKey = AccessTools.Field(playerType, "_uiBaseKey");
-        session = AccessTools.Field(playerType, "Session");
+        session = AccessTools.Property(playerType, "Session");
         mouse = AccessTools.Field(player.FieldType, "Mouse");
         population = AccessTools.Method(typeof(World), "SystemOf", Type.EmptyTypes, [typeof(PopulationSystem)]);
         extent = Convert.ToSingle(AccessTools.Field(map, "MapExtent").GetRawConstantValue());
@@ -68,13 +78,76 @@ internal static class WorldMapRegions
     {
         if (e.Screen != "overview" || !e.Action.StartsWith(Prefix, StringComparison.Ordinal)) return true;
         string action = e.Action[Prefix.Length..];
-        if (action == "names") names = !names;
-        else if (action == "fill") showFill = !showFill;
-        else if (action == "page") page++;
-        else { layer = action; page = 0; }
+        Choose(action);
         // The overlay settings are external to the native base-layout cache key.
         uiBaseKey.SetValue(routerPlayer.GetValue(__instance), null);
         return false;
+    }
+
+    private static void Choose(string action)
+    {
+        if (action == "names") names = !names;
+        else if (action == "fill") showFill = !showFill;
+        else if (action == "page") page++;
+        else
+        {
+            layer = action switch
+            {
+                "biomes" when layer == "political" => "combined",
+                "political" when layer == "biomes" => "combined",
+                "biomes" when layer == "combined" => "political",
+                "political" when layer == "combined" => "biomes",
+                "biomes" or "political" when action == layer => "elevation",
+                _ => action
+            };
+            page = 0;
+        }
+        Preferences.Current.Map = layer;
+        Preferences.Current.Labels = names;
+        Preferences.Current.Fill = showFill;
+        if (action != "page") Preferences.Save();
+    }
+
+    private static UiRect viewport;
+    private static readonly PropertyInfo Renderer = AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"), "Renderer");
+    private static readonly MethodInfo Text = AccessTools.Method(NativeHud.Ui("Kit.KitCanvas"), "DrawCenteredText");
+
+    private static void NativeToolbar(object canvas, ref UiRect r, float s)
+    {
+        float w = Math.Min(122*s, r.Width/5);
+        var button = new UiRect(r.X, r.Y, w - 3*s, 27*s);
+        void Toggle(int index, string key, string label, bool on)
+        {
+            if (NativeHud.Tab(canvas, 0x4e554520UL + (ulong)index, button with { X = button.X + index*w }, label, on))
+                Choose(key);
+        }
+        Toggle(0, "elevation", "Default", layer == "elevation");
+        Toggle(1, "biomes", "Biomes", layer is "biomes" or "combined");
+        Toggle(2, "political", "Political", layer is "political" or "combined");
+        Toggle(3, "names", "Labels", names);
+        Toggle(4, "fill", "Fill", showFill);
+        r = r with { Y = r.Y + 32*s, Height = r.Height - 32*s };
+        viewport = new(r.X + 3*s, r.Y + 3*s, r.Width - 6*s, r.Height - 48*s);
+    }
+
+    // The native map has already established its zoom transform and clip here.
+    // Draw below the game's markers, pins and input handlers.
+    private static void NativeLayers(object canvas, object player, UiRect imageBounds)
+    {
+        var clip = viewport.Intersect(imageBounds);
+        if (layer == "elevation" || clip.Width <= 0 || clip.Height <= 0 || State(player) is not {} state) return;
+        var renderer = Renderer.GetValue(canvas)!;
+        state.Mesh!.DrawNative(renderer, imageBounds, clip, state.Colours, showFill);
+        state.Borders?.DrawNative(renderer, imageBounds, clip, state.BorderColours, false, 2.5f);
+        if (!names) return;
+        var labels = new List<UiControl>();
+        DrawNames(labels, state, imageBounds, clip);
+        foreach (var label in labels)
+        {
+            var box = label.Bounds;
+            Text.Invoke(canvas, [label.Caption, box with { X = box.X+1, Y = box.Y+1 }, 12f, Vector4.UnitW, 0f, false]);
+            Text.Invoke(canvas, [label.Caption, box, 12f, Vector4.One, 0f, false]);
+        }
     }
 
     private static void BuildMapControls(object __instance, string id, List<UiControl> controls)
@@ -94,12 +167,23 @@ internal static class WorldMapRegions
             new(bar.X + 4 * width, bar.Y, width, bar.Height));
 
         var owner = player.GetValue(__instance);
+        if (State(owner) is not {} state) return;
+        var clip = map.Bounds.Intersect(map.Clip ?? map.Bounds);
+        if (clip.Width <= 0 || clip.Height <= 0) return;
+        if (names) DrawNames(controls, state, map.Bounds, clip);
+        if (controls.Find(c => c.Name == "NueMapLegend") is {} legend)
+            DrawLegend(controls, state.Legend, legend.Bounds);
+    }
+
+    private static OverlayState? State(object? owner)
+    {
         if (session.GetValue(owner) is not WorldSession current ||
-            population.Invoke(current.World, null) is not PopulationSystem system || system.Data.Biomes is not {} biomes) return;
+            population.Invoke(current.World, null) is not PopulationSystem system || system.Data.Biomes is not {} biomes) return null;
         var state = Worlds.GetValue(current.World, _ => new OverlayState(biomes));
         bool political = layer == "political";
         bool repaint = state.Mesh is null || state.Layer != layer;
-        if (political && (repaint || Stopwatch.GetTimestamp() >= state.RefreshAt))
+        bool combined = layer == "combined";
+        if ((political || combined) && (repaint || Stopwatch.GetTimestamp() >= state.RefreshAt))
         {
             var owners = ReadOwners(system.Data, biomes.Groups.Count, state.Regions);
             repaint |= !owners.AsSpan().SequenceEqual(state.Owners);
@@ -108,22 +192,28 @@ internal static class WorldMapRegions
         }
         if (repaint)
         {
+            state.Borders = null;
+            if (combined)
+            {
+                var factions = state.Regions.Select(region => region < 0 ? -1 : state.Owners[region]).ToArray();
+                state.Borders = new WorldMapRegionMesh(factions, Cells);
+                state.BorderColours = factions.Where(f => f >= 0).Distinct().ToDictionary(f => f, Colour);
+            }
             state.DisplayCells = political
                 ? state.Regions.Select(region => region < 0 ? -1 : state.Owners[region]).ToArray()
                 : state.Regions;
             state.Entries = state.DisplayCells.Where(key => key >= 0).Distinct().ToDictionary(key => key, key =>
-                new LegendEntry(political ? system.Data.ShownFactionName(key, null) : biomes.Groups[key].Name, Colour(key)));
+                new LegendEntry(political ? system.Data.ShownFactionName(key, null) :
+                    combined && state.Owners[key] >= 0
+                        ? $"{biomes.Groups[key].Name} / {system.Data.ShownFactionName(state.Owners[key], null)}"
+                        : biomes.Groups[key].Name, Colour(key)));
             state.Legend = state.Entries.OrderBy(pair => pair.Value.Label, StringComparer.CurrentCultureIgnoreCase).ToArray();
             state.Colours = state.Entries.ToDictionary(pair => pair.Key, pair => pair.Value.Colour);
             state.Mesh = new WorldMapRegionMesh(state.DisplayCells, Cells);
             state.Layer = layer;
         }
 
-        var clip = map.Bounds.Intersect(map.Clip ?? map.Bounds);
-        if (clip.Width <= 0 || clip.Height <= 0) return;
-        if (names) DrawNames(controls, state, map.Bounds, clip);
-        if (controls.Find(c => c.Name == "NueMapLegend") is {} legend)
-            DrawLegend(controls, state.Legend, legend.Bounds);
+        return state;
     }
 
     private static void FillMapMargins(object worldMap, List<UiControl> controls, UiControl map)
@@ -175,6 +265,8 @@ internal static class WorldMapRegions
         int index = controls.FindLastIndex(c => c.Name.StartsWith("nue:timelight-world-map", StringComparison.Ordinal));
         if (index < 0) index = controls.IndexOf(map);
         controls.Insert(index + 1, state.Mesh.Control(map.Bounds, clip, state.Colours, -1, showFill));
+        if (state.Borders != null)
+            controls.Insert(index + 2, state.Borders.Control(map.Bounds, clip, state.BorderColours, -1, false));
         if (names || mouse.GetValue(__instance) is not Vector2 pointer) return;
         int hovered = state.Mesh.HoveredRegion(map.Bounds, clip, pointer);
         if (state.Entries.TryGetValue(hovered, out var region))
@@ -244,7 +336,7 @@ internal static class WorldMapRegions
     private static void Button(List<UiControl> controls, string action, string label, UiRect bounds) =>
         controls.Add(new(Prefix + action, "Button", bounds, NueText.Get(label), Prefix + action, "Kenshi_Button1Skin",
             true, new Dictionary<string, string> { ["TextAlign"] = "Center VCenter",
-                ["Checked"] = (action == layer || action == "names" && names || action == "fill" && showFill) ? "true" : "false" }, default,
+                ["Checked"] = (action == layer || layer == "combined" && (action is "biomes" or "political") || action == "names" && names || action == "fill" && showFill) ? "true" : "false" }, default,
             Pickable: true, Clip: bounds));
 
     private static void Caption(List<UiControl> controls, string name, string text, UiRect bounds, UiRect clip,

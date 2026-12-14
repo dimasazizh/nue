@@ -27,7 +27,7 @@ public sealed partial class AvatarMod
     internal static (string, string, string)? AvatarHealthStatus(CharacterSnapshot character) =>
         HudHealthWord?.Invoke(null, HudHealthWordWithFixDying is null ? [character] : [character, false])
             as ValueTuple<string, string, string>?;
-    private static readonly System.Reflection.FieldInfo WorldSessionField = AccessTools.Field(Player, "Session");
+    private static readonly System.Reflection.PropertyInfo WorldSessionField = AccessTools.Property(Player, "Session");
     private static readonly System.Reflection.FieldInfo HudUiResources = AccessTools.Field(Player, "UiResources");
     private static readonly Dictionary<string, string> ReadoutFace = new()
         { ["TextAlign"] = "Left VCenter", ["FontName"] = "Kenshi_StandardFont_Medium" };
@@ -38,7 +38,7 @@ public sealed partial class AvatarMod
     {
         bool mainShowsStats = false;
 #if NUE_UNIFIED
-        mainShowsStats = Nue.HudTabs.HudTabsMod.ShowingStats;
+        mainShowsStats = Nue.Unified.NativeHud.ShowingStats;
 #endif
         if (view.mainHudShowsStats != mainShowsStats)
         {

@@ -16,7 +16,7 @@ public sealed class StatsMod : IMod
     static Type Game(string name) => typeof(IMod).Assembly.GetType("Meitou.Game."+name,true)!;
     static readonly Type Player = Game("PlayerInterface");
     static readonly MethodInfo Lead = AccessTools.Method(Player,"Lead");
-    static readonly FieldInfo Session = AccessTools.Field(Player,"Session");
+    static readonly PropertyInfo Session = AccessTools.Property(Player, "Session");
     static readonly Type Stats = Game("Ui.StatsWindow");
     static readonly FieldInfo StatsPlayer = Stats.GetFields(AccessTools.allDeclared).Single(f => f.FieldType == Player);
     static readonly MethodInfo Selected = AccessTools.Method(Player,"Selected");
@@ -63,7 +63,7 @@ public sealed class StatsMod : IMod
 #endif
         __result.Add((caption, () =>
         {
-            var session = (WorldSession)Session.GetValue(player)!;
+            if (Session.GetValue(player) is not WorldSession session) return;
             if (!session.CurrentSnapshot.Characters.Any(c=>c.Id==id)) return;
             var screens = (MyGuiScreenHost)Screens.GetValue(player)!;
             AccessTools.Method(Player,"Inspect").Invoke(player,[id]);
@@ -225,6 +225,12 @@ public sealed class StatsMod : IMod
             session.CurrentSnapshot.Characters.FirstOrDefault(c=>c.Id==id && c.Hud!=null) is {} character)
             return character;
         return null;
+    }
+
+    internal static CharacterSnapshot? DisplayHover(object player)
+    {
+        PointerName.Invoke(Pointer.GetValue(player), null);
+        return HoveredCharacter(player);
     }
 
     internal static CharacterSnapshot? DisplayLead(object player) =>

@@ -678,7 +678,13 @@ public sealed partial class AvatarMod : IMod
     private static void Controls(string id, List<UiControl> controls,object __instance)
     {
         active = id == "loot" ? other : own;
-        if (id is "inventory" or "loot" or "bag" or "loot-bag") DrawInventoryFootprints(id, controls);
+        // Native Meitou draws the fill itself, including quality borders and hover tint.
+        if (id is "inventory" or "loot" or "bag" or "loot-bag")
+        {
+            var host = RouterPlayer.GetValue(__instance);
+            if (host == null || AccessTools.Property(host.GetType(), "NativeMeitouHud")?.GetValue(host) is not true)
+                DrawInventoryFootprints(id, controls);
+        }
         if (id is not ("inventory" or "loot") || controls.Find(c => c.Name == "NuePreviewArea") is not {} preview ||
             controls.Find(c=>c.Type=="Window") is not {} window) return;
         var player = RouterPlayer.GetValue(__instance)!;
@@ -848,7 +854,7 @@ public sealed partial class AvatarMod : IMod
         if (e.Screen is ("loot" or "loot-bag") && e.Widget == "ArrangeButton" && ui != null &&
             Owner.Invoke(GetInventory.Invoke(ui,null), ["loot"]) is CharacterSnapshot { IsPlayer:true } member)
         {
-            var session = (Meitou.Game.Host.WorldSession)AccessTools.Field(Player,"Session").GetValue(ui)!;
+            if (AccessTools.Property(Player, "Session").GetValue(ui) is not Meitou.Game.Host.WorldSession session) return;
             AccessTools.Method(Player,"Say").Invoke(ui,[new ArrangeInventory(member.Id,e.Screen=="loot-bag") {Tick=session.World.Tick}]);
             return;
         }

@@ -2,13 +2,14 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <AssemblyName>Nue.Unified</AssemblyName>
-    <Version>0.1.5</Version>
+    <Version>2.0.0</Version>
     <ImplicitUsings>enable</ImplicitUsings>
     <DefineConstants>$(DefineConstants);NUE_UNIFIED</DefineConstants>
     <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Compass/*.cs;../HoverStats/*.cs;../HudTabs/*.cs;../InventoryAvatar/*.cs;../SearchCompare/*.cs;../SkillPortrait/*.cs"/>
+    <Compile Include="Native/*.cs" />
     <Reference Include="MeitouClient;Meitou.Core;Meitou.Simulation;Meitou.Data;0Harmony">
       <HintPath>$(MeitouDir)/%(Identity).dll</HintPath>
       <Private>false</Private>

@@ -1,0 +1,82 @@
+name: Build NUE mod
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Mod version for this ZIP (blank uses meitou/Unified/meitou.json)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Fetch Meitou build references
+        id: meitou
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }
+          $manifest = Get-Content -LiteralPath 'meitou/Unified/meitou.json' -Raw | ConvertFrom-Json
+          if ($manifest.gameVersion -notmatch '^>=(\d+\.\d+\.\d+)$') { throw 'Invalid gameVersion.' }
+          $clientVersion = $Matches[1]
+          $release = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/VlcekM/MeitouClient/releases/tags/v$clientVersion"
+          $asset = "Meitou-$clientVersion-win-x64.zip"
+          $releaseAssets = @($release.assets | Where-Object name -CEQ $asset)
+          if ($releaseAssets.Count -ne 1) { throw "Expected exactly one $asset on release v$clientVersion." }
+          $published = $releaseAssets[0]
+          if ($published.digest -notmatch '^sha256:(?<hash>[a-f0-9]{64})$') {
+            throw "GitHub did not publish a SHA-256 digest for $asset."
+          }
+          $expectedHash = $Matches.hash
+          $archive = Join-Path $env:RUNNER_TEMP $asset
+          $url = "https://github.com/VlcekM/MeitouClient/releases/download/v$clientVersion/$asset"
+          curl.exe --fail --location --silent --show-error --retry 3 --output $archive $url
+          if ($LASTEXITCODE -ne 0) { throw "Could not download $asset." }
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expectedHash) {
+            throw "SHA-256 mismatch for $asset."
+          }
+          $expanded = Join-Path $env:RUNNER_TEMP 'meitou-references'
+          Expand-Archive -LiteralPath $archive -DestinationPath $expanded
+          $clients = @(Get-ChildItem -LiteralPath $expanded -Filter MeitouClient.dll -File -Recurse)
+          if ($clients.Count -ne 1) { throw "Expected exactly one MeitouClient.dll in $asset." }
+          $references = $clients[0].Directory.FullName
+          foreach ($dll in 'MeitouClient.dll','Meitou.Core.dll','Meitou.Simulation.dll','Meitou.Data.dll','0Harmony.dll') {
+            if (!(Test-Path -LiteralPath (Join-Path $references $dll) -PathType Leaf)) { throw "Missing $dll." }
+          }
+          "directory=$references" >> $env:GITHUB_OUTPUT
+          "version=$clientVersion" >> $env:GITHUB_OUTPUT
+
+      - name: Build and verify the mod ZIP
+        id: package
+        shell: pwsh
+        env:
+          MEITOU_DIR: ${{ steps.meitou.outputs.directory }}
+          MEITOU_VERSION: ${{ steps.meitou.outputs.version }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./build.ps1 -Version "$env:REQUESTED_VERSION" -MeitouDir $env:MEITOU_DIR -Zip
+          "Built NUE for MeitouClient $env:MEITOU_VERSION" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload the installable ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.package.outputs.path }}
+          archive: false
+          if-no-files-found: error

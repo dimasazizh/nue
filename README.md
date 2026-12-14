@@ -1,20 +1,57 @@
 # NUE | 鵺
 NUE (Native UI Enhancement) is Kenshi UI modification that seeks to improve quality of life but still maintaining the vanilla UI vibes. Less interface. More Kenshi.
 
-Unified package: **0.2.6** for **MeitouClient 0.27.0**
+## NUE 2.0 native development version
 
-[Download Latest Version](https://github.com/dimasazizh/nue/releases/latest/download/NUE-Unified-0.1.16.zip)
+Only files under `meitou/Unified/Native` are compiled. The package contains no skin or layout overrides. For a manual upgrade, move the previous NUE folder out of the mods directory before extracting the ZIP. The PowerShell deploy command moves the old GUI folder and inventory layout to `NUE-backups` beside the mods directory.
+
+Inventory and barter use Meitou�s own windows. The old custom avatar, search, comparison and extra equipment slots are excluded. Back up existing saves before testing, especially if characters use NUE-only slots.
+
+The source targets **MeitouClient 0.28.0**. The [latest published package](https://github.com/dimasazizh/nue/releases/latest) may target an earlier client.
+
+In the Meitou HUD editor, use **Inspector** to choose Native, Tabbed or Detached. Tabbed starts on Health and remembers your last choice. Optional damage alerts temporarily show Health for five seconds. The **Item colour** button opens Meitou�s picker. Choose Native to clear the override.
+
+Under **Command**, choose Native, Integrated, Compact or Detached. Integrated and Compact put Squad and Jobs in the same space. Switch to Native or Detached to edit the standalone squad dock. The Orders control changes button arrangements. NUE icons and active, inactive and hover colours are independent options. Use Save to keep changes or Cancel to revert the editor session.
+
+In the world map, toggle Biomes and Political independently. Selecting both shows biome fills with faction borders and joint labels. Ownership is estimated from the most common non-player town faction in each region. Default clears both overlays.
+
+NUE saves its choices in `%LOCALAPPDATA%\NUE\ui.json`. Meitou stores dock positions and scales in its HUD layout.
 
 ![Descriptive alt text](images/c.jpg)
 ![Descriptive alt text](images/a(5).jpeg)
 
+## Build with PowerShell
+
+Use the .NET 11 SDK. From the repository root, run one of these commands.
+
+```powershell
+.\build.ps1                         # Local Release folder
+.\build.ps1 -Zip                    # Also create the installable ZIP
+.\build.ps1 -Version 2.0.1 -Zip     # Override the package version for this run
+.\build.ps1 -Zip -Deploy            # Also update the installed mod
+```
+
+The default version comes from `meitou/Unified/meitou.json`. Output goes to `bin/Release/<version>/NUE (Native UI Enhancement)`. Rebuilding replaces that generated folder. ZIPs go to `# beta dlls build/NUE-Unified-<version>.zip`.
+
+The script reads Meitou references from `C:\Portable\MeitouKenshi\versions\0.28.0` by default. Override with `-MeitouDir` or `MEITOU_DIR`. Close the game before using `-Deploy`. It copies the mod into `C:\Portable\Kenshi\mods` or the folder passed to `-ModsDir`, replacing matching files.
+
+Run this from the NUE repository root to bypass the execution policy for this command only.
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Zip -Deploy  
+Alternatively, enable scripts for your current PowerShell session:  
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass  
+Then run normally:  
+.\build.ps1 -Zip -Deploy  
+
+
 ## Build with GitHub Actions
 
-Once the workflow is on the default branch, open **Actions → Build NUE mod → Run workflow**. Select the source branch and optionally enter a mod version, such as `0.1.8`. A blank version uses `meitou/Unified/meitou.json`.
+Once the workflow is on the default branch, open **Actions → Build NUE mod → Run workflow**. Select the source branch and optionally enter a mod version, such as `2.0.0`. A blank version uses `meitou/Unified/meitou.json`.
 
 The workflow verifies and builds against the oldest supported MeitouClient version, then creates `# beta dlls build/NUE-Unified-<version>.zip` on the runner. Download the installable ZIP from the run's **Artifacts** section. The build uses the repository's standard GitHub Actions access and requires no additional secrets.
 
-In **Settings → Mods → NUE**, switch each features on or off, then restart MeitouClient. All six start enabled, with the options to toggle them individually on/off. The base GUI skin stays active. The inventory toggle controls the inspection UI; pocket geometry and accessory registrations stay active for save compatibility.
+In **Settings → Mods → NUE**, switch individual features on or off, then restart MeitouClient.
+
+## Legacy NUE features (not included in the native version)
 
 In the unified inventory, personal storage uses the vanilla 8×10 grid. Two 2×4 arm slots and two 2×5 leg slots appear beside it. An equipped bag opens by default, with its toggle below the bag. The shared search field above the equipment matches item names and types across equipment, pockets, prosthetics, and the open bag. Use × to clear it. The avatar viewport is 80% of its previous width and height. Equipped weapon icons point up and right. Hover tooltips follow your cursor and have their own mod setting.
 

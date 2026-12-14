@@ -57,8 +57,8 @@ public sealed class HudTabsMod : IMod, IUiExtension
     static readonly MethodInfo ButtonLines = AccessTools.Method(ModButtons.PropertyType, "Lines");
     static readonly PropertyInfo UiScale = AccessTools.Property(Player, "UiScale");
     static readonly PropertyInfo StandardPixels = AccessTools.Property(Player, "StandardPixels");
-    static readonly FieldInfo? Session = AccessTools.Field(Player, "Session");
-    static readonly PropertyInfo? SessionClock = Session is null ? null : AccessTools.Property(Session.FieldType, "Clock");
+    static readonly PropertyInfo? Session = AccessTools.Property(Player, "Session");
+    static readonly PropertyInfo? SessionClock = Session is null ? null : AccessTools.Property(Session.PropertyType, "Clock");
     static readonly PropertyInfo? ClockHour = FindClockProperty("HourOfDay");
     static readonly PropertyInfo? ClockSunrise = FindClockProperty("Sunrise");
     static readonly PropertyInfo? ClockSunset = FindClockProperty("Sunset");
