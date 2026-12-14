@@ -8,6 +8,7 @@ public sealed class UnifiedMod : IMod
     {
         [Setting("Inspector layouts")] public bool Tabs { get; set; } = true;
         [Setting("Hover inspection")] public bool Hover { get; set; } = true;
+        [Setting("Inventory preview and equipment (restart)")] public bool Inventory { get; set; } = true;
         [Setting("Compass")] public bool Compass { get; set; } = true;
         [Setting("Alt names")] public bool AltCharacterNames { get; set; } = true;
         [Setting("Alt highlights")] public bool AltHighlights { get; set; } = true;
@@ -19,6 +20,7 @@ public sealed class UnifiedMod : IMod
         var options = new Options();
         context.AddSettings(options);
         NativeHud.Install(context, options);
+        if (options.Inventory) NativeInventory.Install(context);
         if (options.AltCharacterNames) CharacterNameReveal.Install(context, options);
         if (options.AltHighlights) CharacterNameReveal.InstallHighlights(context);
         if (options.Map) WorldMapRegions.Install(context);

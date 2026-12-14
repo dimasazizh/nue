@@ -25,7 +25,7 @@ internal static class NativeHud
     private static readonly MethodInfo Hit = AccessTools.Method(Input.PropertyType, "RegisterHitArea");
     private static readonly PropertyInfo Pointer = AccessTools.Property(Input.PropertyType, "Pointer");
     private static bool stats, jobs, tabs, integrated;
-    private static UiRect inspector, command, squad, actions;
+    private static UiRect inspector, command, squad;
     private static float commandScale;
     private static readonly Dictionary<string, (UiRect Bounds, HudDockPlacement Placement)> detached = new();
     private static bool Separate => Settings.Command == "Detached";
@@ -52,9 +52,9 @@ internal static class NativeHud
                 () => Settings.BottomTabs, value => Settings.BottomTabs = value, isVisible: () => Settings.Inspector == "Tabbed"));
         }
         api.AddHudDockOption("right-command", MeitouDockOption.Cycle("nue-command", "Command layout",
-            () => Settings.Command, () => Settings.Command = Next(Settings.Command, "Native", "Integrated", "Compact", "Detached")));
+            () => "Layout: " + Settings.Command, CycleLayout));
         api.AddHudDockOption("right-command", MeitouDockOption.Cycle("nue-orders", "Order buttons",
-            () => "Orders " + Settings.Orders, () => Settings.Orders = Next(Settings.Orders, "Native", "Grid", "Short")));
+            () => "Orders: " + OrderMode, CycleOrders));
         api.AddHudDockOption("right-command", MeitouDockOption.Toggle("nue-icons", "NUE icons",
             "Use the original NUE command icons", () => Settings.Icons, value => Settings.Icons = value));
         api.AddHudDockOption("squad", MeitouDockOption.Toggle("nue-status", "Portrait status", "Show resting, unconscious and dead squad members",
@@ -88,7 +88,7 @@ internal static class NativeHud
         }
         Hook("Hud.CommandDock", "Draw", nameof(CommandCache), rewrite: nameof(CommandSize));
         Hook("Hud.CommandDock", "DrawCommandBody", nameof(Command));
-        Hook("Hud.CommandDock", "DrawJobsAndActionsColumn", nameof(Jobs));
+        Hook("Hud.CommandDock", "DrawJobsAndActionsColumn", nameof(Jobs), rewrite: nameof(JobList));
         Hook("Hud.CommandDock", "DrawNavColumn", nameof(Navigation));
         Hook("Hud.CommandDock", "DrawRunSpeedControl", nameof(Run));
         Hook("Hud.CommandDock", "DrawFloorPill", nameof(Floor));
@@ -102,6 +102,21 @@ internal static class NativeHud
 
     private static string Next(string value, params string[] choices) =>
         choices[(Array.IndexOf(choices, value) + 1) % choices.Length];
+
+    private static string OrderMode => Settings.Command == "Compact" && Settings.Orders == "Native"
+        ? "Grid" : Settings.Orders;
+
+    private static void CycleOrders()
+    {
+        Settings.Orders = Next(OrderMode, "Native", "Grid", "Column", "Short");
+        if (snapshot == null) Preferences.Save();
+    }
+
+    private static void CycleLayout()
+    {
+        Settings.Command = Next(Settings.Command, "Native", "Integrated", "Horizontal", "Compact", "Detached");
+        if (snapshot == null) Preferences.Save();
+    }
 
     private static void BeginEdit() => snapshot = Settings with { };
     private static void CancelEdit()
@@ -118,7 +133,7 @@ internal static class NativeHud
         height = __3;
         detached.Clear();
         integrated = false;
-        command = actions = default;
+        command = default;
     }
 
     // Draw the command plate before the portrait tiles so it cannot cover them.
@@ -142,11 +157,17 @@ internal static class NativeHud
         foreach (var op in instructions)
         {
             yield return op;
+            if (op.opcode == OpCodes.Ldc_R4 && op.operand is 248f or 204f)
+            {
+                yield return new(OpCodes.Call, AccessTools.Method(typeof(NativeHud), nameof(WithNavigationRow)));
+            }
             if (op.opcode == OpCodes.Ldc_R4 && op.operand is 498f)
                 yield return new(OpCodes.Call, AccessTools.Method(typeof(NativeHud), nameof(CommandWidth)));
         }
     }
 
+    private static bool Horizontal => Settings.Command is "Horizontal" or "Compact";
+    private static float WithNavigationRow(float height) => height + (Horizontal ? 30 : 0);
     private static float CommandWidth(float original) => Settings.Command == "Compact" ? 432 : original;
 
     private static IEnumerable<CodeInstruction> InspectorSize(IEnumerable<CodeInstruction> instructions)
@@ -267,20 +288,22 @@ internal static class NativeHud
     private static void CommandCache(float baseScale, ref bool cacheAllowed)
     {
         scale = baseScale;
-        if (Settings.Command != "Native" || Settings.Orders != "Native") cacheAllowed = false;
+        cacheAllowed = false;
     }
 
     private static void Command(object canvas, object player, ref UiRect r, float s)
     {
         NativeArtwork.SetPlayer(player);
+        float offset = WithNavigationRow(0)*s;
+        r = r with { Y = r.Y + offset, Height = r.Height - offset };
         command = r;
         commandScale = s;
-        integrated = Settings.Command is "Integrated" or "Compact";
+        integrated = Settings.Command == "Integrated" || Horizontal;
         if (Separate)
         {
             var orderBounds = new UiRect(0, 0, 116 * s, 172 * s);
             orderScale = s;
-            showOrders = Move("Orders", canvas, ref orderBounds, ref orderScale, 116, 172, -359, -246);
+            showOrders = Move("Orders", canvas, ref orderBounds, ref orderScale, 116, 172, -348, -50);
             orders = orderBounds;
             // All three columns have their own plates and hit areas in detached mode.
             r = r with { X = -10000 };
@@ -293,8 +316,8 @@ internal static class NativeHud
         {
             if (!Move("Jobs", canvas, ref r, ref s, 324, 204, -18, -18)) return false;
         }
-        actions = r;
-        actionScale = s;
+        if (Horizontal) r = r with { X = r.X - 58*s, Width = r.Width + 58*s };
+
         if (!integrated) return true;
         float h = 26 * s;
         var tab = new UiRect(r.X + 8*s, r.Y + 3*s, r.Width/2 - 9*s, h - 3*s);
@@ -303,10 +326,31 @@ internal static class NativeHud
         r = r with { Y = r.Y + h, Height = r.Height - h };
         if (jobs) return true;
         squad = new(r.X + 6*s, r.Y + 2*s, r.Width - 12*s, r.Height - (Grid ? 4 : 43)*s);
-        // The bottom three field actions share this method with the scrolling job list.
-        // Keep those callbacks alive while moving the inactive scroll well out of hit range.
-        r = r with { X = -10000 };
         return true;
+    }
+
+    private static bool ShowSquad() => integrated && !jobs;
+
+    // Skip only the scrollable job list. Keep the native field actions and their input handlers.
+    private static IEnumerable<CodeInstruction> JobList(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
+    {
+        var code = instructions.ToList();
+        // Both Selected() and Lead() converge at the character store. Branch
+        // immediately afterwards, before the job count is left on the stack
+        // across Scroll(). The field actions still need the stored character.
+        int lead = code.FindIndex(op => op.operand is MethodInfo { Name: "Lead" });
+        int start = lead + 2;
+        int bar = code.FindIndex(op => op.operand is MethodInfo { Name: "Scrollbar" });
+        if (lead < 0 || bar <= start || bar+1 >= code.Count || !code[start-1].IsStloc() ||
+            !code[start].IsLdloc() || !Equals(code[start-1].operand, code[start].operand) ||
+            code[bar].operand is not MethodInfo scrollbar || scrollbar.ReturnType != typeof(void)) return code;
+        var end = generator.DefineLabel();
+        code[bar+1].labels.Add(end);
+        code.InsertRange(start, new CodeInstruction[] {
+            new(OpCodes.Call, AccessTools.Method(typeof(NativeHud), nameof(ShowSquad))),
+            new(OpCodes.Brtrue, end)
+        });
+        return code;
     }
 
     private static void Squad(object __instance, ref HudDockPlacement placement, ref bool cacheAllowed,
@@ -328,22 +372,28 @@ internal static class NativeHud
         if (jobs) AccessTools.Property(__instance.GetType(), "LastBounds").SetValue(__instance, default(UiRect));
     }
 
-    private static bool Grid => Settings.Command == "Compact" || Settings.Orders == "Grid";
+    private static bool Grid => OrderMode is "Grid" or "Column";
     private static UiRect orders;
-    private static float orderScale, actionScale;
+    private static float orderScale;
     private static bool showOrders;
     private static readonly string[] Short = ["BLK","HLD","PSV","JOB","RNG","TNT","SNK","RSC","MED","PRP"];
-    private static ulong Id(uint scope, int index) =>
-        unchecked((((14695981039346656037UL ^ scope) * 1099511628211UL) ^ (uint)index) * 1099511628211UL * 1099511628211UL);
+    private static readonly MethodInfo KitId = AccessTools.Method(Ui("Kit.KitMotion"), "Id",
+        [typeof(uint), typeof(int), typeof(int)]);
+    private static ulong Id(uint scope, int index) => (ulong)KitId.Invoke(null, [scope, index, 0])!;
+    private static readonly Dictionary<ulong,int> NavIds = Enumerable.Range(0,6).ToDictionary(i => Id(816,i));
     private static readonly Dictionary<ulong,int> OrderIds = Enumerable.Range(0,10)
         .ToDictionary(i => i < 7 ? Id(832,i) : Id(928,i-7));
 
     private static bool Stance(ulong id, ref UiRect r, ref string label) => Arrange(id, ref r, ref label);
     private static bool ActionButton(ulong id, ref UiRect r, ref string label)
     {
+        if (Horizontal && command.Width > 0 && NavIds.TryGetValue(id, out int nav))
+        {
+            float w = command.Width/6;
+            r = new(command.X + nav*w, command.Y - 30*commandScale, w - 2*commandScale, 26*commandScale);
+            return true;
+        }
         if (!OrderIds.TryGetValue(id, out int index) || index < 7) return true;
-        if (integrated && !jobs)
-            r = r with { X = actions.X + 10*actionScale + (index-7)*(r.Width + 6*actionScale) };
         return Arrange(id, ref r, ref label);
     }
 
@@ -351,13 +401,15 @@ internal static class NativeHud
     {
         if (command.Width <= 0 || !OrderIds.TryGetValue(id, out int i)) return true;
         if (Settings.Icons && NativeArtwork.HasIcon(i)) label = "";
-        else if (Grid || Settings.Orders == "Short") label = Short[i];
+        else if (OrderMode is "Grid" or "Short") label = Short[i];
         float s = Separate ? orderScale : commandScale;
-        float x = Separate ? orders.X : command.X + 58*s;
+        float x = Separate ? orders.X : command.X + (Horizontal ? 0 : 58*s);
         float y = Separate ? orders.Y : command.Y;
-        if (Grid)
+        if (OrderMode == "Column")
+            r = new(x+6*s, y+(2+i*16.5f)*s, 104*s, 16*s);
+        else if (Grid)
             r = new(x + (4 + i%2*55)*s, y + (6 + i/2*32)*s, 53*s, 29*s);
-        else if (Separate && i < 7)
+        else if ((Separate || Horizontal) && i < 7)
             r = new(x + 8*s, y + (8 + i*23)*s, 100*s, 20*s);
         return !Separate || showOrders || (!Grid && i >= 7);
     }
@@ -370,9 +422,12 @@ internal static class NativeHud
     }
 
     private static bool Navigation(object canvas, ref UiRect r, ref float s) =>
-        !Separate || Move("Navigation", canvas, ref r, ref s, 58, 204, -425, -18);
-    private static bool Run(object canvas, ref UiRect runR, ref float s) =>
-        !Separate || Move("Run", canvas, ref runR, ref s, 116, 28, -359, -30);
+        !Separate || Move("Navigation", canvas, ref r, ref s, 58, 204, -470, -18);
+    private static bool Run(object canvas, ref UiRect runR, ref float s)
+    {
+        if (Horizontal) runR = runR with { X = runR.X - 58*s };
+        return !Separate || Move("Run", canvas, ref runR, ref s, 116, 28, -348, -18);
+    }
     private static bool Floor(object canvas, ref UiRect r, ref float s) =>
         !Separate || Move("Floor", canvas, ref r, ref s, r.Width/s, r.Height/s, -414, -300);
     private static bool Time(object canvas, ref UiRect r, ref float s) =>

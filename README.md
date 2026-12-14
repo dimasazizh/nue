@@ -5,13 +5,13 @@ NUE (Native UI Enhancement) is Kenshi UI modification that seeks to improve qual
 
 Only files under `meitou/Unified/Native` are compiled. The package contains no skin or layout overrides. For a manual upgrade, move the previous NUE folder out of the mods directory before extracting the ZIP. The PowerShell deploy command moves the old GUI folder and inventory layout to `NUE-backups` beside the mods directory.
 
-Inventory and barter use Meitou’s own windows. The old custom avatar, search, comparison and extra equipment slots are excluded. Back up existing saves before testing, especially if characters use NUE-only slots.
+Humanoid inventory uses NUE's weapon and clothing rows, five accessory slots and the original storage grid. Limbs and equipped bags open automatically. Intact limb slots remain disabled. Use **Idle** or **Stance** in the 3D panel to switch the preview pose. Use the arrows to rotate and **- / +** to zoom. The **Gear** tab lists equipment and searches stored items. The preview needs 120 logical pixels of free space on one side. Gear comparison is still pending.
 
 The source targets **MeitouClient 0.28.0**. The [latest published package](https://github.com/dimasazizh/nue/releases/latest) may target an earlier client.
 
 In the Meitou HUD editor, use **Inspector** to choose Native, Tabbed or Detached. Tabbed starts on Health and remembers your last choice. Optional damage alerts temporarily show Health for five seconds. The **Item colour** button opens Meitou’s picker. Choose Native to clear the override.
 
-Under **Command**, choose Native, Integrated, Compact or Detached. Integrated and Compact put Squad and Jobs in the same space. Switch to Native or Detached to edit the standalone squad dock. The Orders control changes button arrangements. NUE icons and active, inactive and hover colours are independent options. Use Save to keep changes or Cancel to revert the editor session.
+In the HUD editor, select **Command** and click **Layout** to cycle through Native, Integrated, Horizontal, Compact and Detached. Integrated, Horizontal and Compact put Squad and Jobs in the same space. Horizontal and Compact move navigation into a row above the orders. Switch to Native or Detached to edit the standalone squad dock. The Orders control changes button arrangements. NUE icons and active, inactive and hover colours are independent options. Use Save to keep changes or Cancel to revert the editor session.
 
 In the world map, toggle Biomes and Political independently. Selecting both shows biome fills with faction borders and joint labels. Ownership is estimated from the most common non-player town faction in each region. Default clears both overlays.
 
