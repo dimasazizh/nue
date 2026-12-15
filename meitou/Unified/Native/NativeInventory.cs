@@ -99,24 +99,47 @@ internal sealed partial class NativeInventory
         return NativeHud.Tab(canvas,id,rect,label,selected);
     }
 
+    private static readonly MethodInfo DrawScreenMethod = AccessTools.Method(NativeHud.Ui("Hud.MeitouInventoryWindows"), "DrawScreen");
     private static readonly Dictionary<string,IReadOnlyList<UiControl>> frames=[];
+    private static readonly List<(object Instance, object[] Args)> deferredBags = [];
+    private static bool replayingBag;
     private static void Begin()
     {
         frames.Clear();
         windows.Clear();
+        deferredBags.Clear();
     }
 
-    private static bool ObserveBounds(string screenId, IReadOnlyList<UiControl> controls)
+    private static bool ObserveBounds(object __instance, string screenId, IReadOnlyList<UiControl> controls, object[] __args)
     {
         if (controls.FirstOrDefault(c=>c.Type=="Window") is not {} root) return true;
         frames[screenId]=controls;
         windows[screenId]=root.Bounds;
+        if (!replayingBag && screenId is "bag" or "loot-bag")
+        {
+            deferredBags.Add((__instance, __args));
+            return false;
+        }
         // Keep the native limb screen for hit tests, paint its contents over the model.
         return screenId!="limbs";
     }
 
     private static void Panel(object canvas, object player)
     {
+        if (deferredBags.Count > 0)
+        {
+            replayingBag = true;
+            try
+            {
+                foreach (var (instance, args) in deferredBags)
+                    DrawScreenMethod.Invoke(instance, args);
+            }
+            finally
+            {
+                replayingBag = false;
+                deferredBags.Clear();
+            }
+        }
         primary.Show(canvas,player,"inventory");
         partner.Show(canvas,player,"loot");
     }
@@ -171,8 +194,7 @@ internal sealed partial class NativeInventory
             InventoryButton(canvas,Id+15,new(storage+12*s,y+389*s,384*s,30*s),"Open backpack",false))
             EquipmentLayout.ToggleBag.Invoke(Inventory.GetValue(player),[owner]);
 
-        Vitals(canvas,player,owner,inventory,s);
-        if (!overlay && InventoryButton(canvas,Id+17,new(inventory.X+682*s,y+681*s,112*s,36*s),
+        if (!overlay && InventoryButton(canvas,Id+17,new(inventory.X+796*s,y+736*s,112*s,36*s),
                 inspecting?"Equipment":"Inspector",inspecting)) inspecting=!inspecting;
         if (inspecting)
         {
@@ -190,7 +212,8 @@ internal sealed partial class NativeInventory
         }
         else Caption(canvas,"Drop a prosthetic onto a compatible limb",new(x+10*s,y+48*s,380*s,30*s),13*s);
         var view=EquipmentLayout.Preview(x,y,s);
-        if (!overlay) Orbit(canvas,view);
+        float barY=view.Y+view.Height-36*s;
+        if (!overlay) Orbit(canvas,view with { Height = view.Height - 40*s });
         NativeArtwork.Landscape(canvas,player,view,swamp);
         pixelWidth=Math.Clamp((int)view.Width,64,768);
         pixelHeight=Math.Clamp((int)view.Height,128,1536);
@@ -201,12 +224,22 @@ internal sealed partial class NativeInventory
             DrawLimbs(canvas,player,owner,frames["limbs"],s);
             return;
         }
-        bool Button(int i,string label) => InventoryButton(canvas,Id+(ulong)i,
-            new(x+(15+46*i)*s,y+626*s,42*s,30*s),label,false);
-        if (Button(0,"<")) yaw-=MathF.PI/8;
-        if (Button(1,"-")) zoom=Math.Min(1.4f,zoom+.1f);
-        if (Button(2,"+")) zoom=Math.Max(.55f,zoom-.1f);
-        if (Button(3,">")) yaw+=MathF.PI/8;
+        if (InventoryButton(canvas,Id,new(view.X+8*s,barY,32*s,28*s),"<",false)) yaw-=MathF.PI/8;
+        if (InventoryButton(canvas,Id+3,new(view.X+view.Width-40*s,barY,32*s,28*s),">",false)) yaw+=MathF.PI/8;
+        var sliderHit=new UiRect(view.X+48*s,barY,view.Width-96*s,28*s);
+        var track=new UiRect(sliderHit.X,barY+10*s,sliderHit.Width,8*s);
+        NativeHud.Panel(canvas,track);
+        var input=Input.GetValue(canvas);
+        RegisterOverlay.Invoke(input,[sliderHit]);
+        Interact.Invoke(input,[Id+1,sliderHit,"Zoom",false,true]);
+        if (ActiveId.GetValue(input) is ulong active && active==Id+1)
+        {
+            var now=(Vector2)Pointer.GetValue(input)!;
+            float t=Math.Clamp((now.X-track.X)/track.Width,0f,1f);
+            zoom=1.4f-t*(1.4f-.55f);
+        }
+        float norm=Math.Clamp((1.4f-zoom)/(1.4f-.55f),0f,1f);
+        NativeHud.Panel(canvas,new(track.X+norm*(track.Width-14*s),barY+4*s,14*s,20*s));
     }
 
     private static readonly MethodInfo Interact=AccessTools.Method(Input.PropertyType,"Interact"),

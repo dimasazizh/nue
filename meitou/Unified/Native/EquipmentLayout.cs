@@ -10,10 +10,10 @@ namespace Nue.Unified;
 
 internal static class EquipmentLayout
 {
-    internal const float WindowWidth=808, WindowHeight=732;
+    internal const float WindowWidth=922, WindowHeight=788;
     internal static float BodyX(bool right) => right ? 408 : 0;
-    internal static float StorageX(bool right) => right ? 0 : 400;
-    internal static UiRect Preview(float x,float y,float s) => new(x+86*s,y+178*s,228*s,340*s);
+    internal static float StorageX(bool right) => right ? 0 : 514;
+    internal static UiRect Preview(float x,float y,float s) => new(x+86*s,y+178*s,342*s,510*s);
     private static readonly Type Geometry = NativeHud.Ui("InventoryGeometry");
     private static readonly Type Node = AccessTools.Inner(Geometry,"Node");
     private static readonly FieldInfo Named = AccessTools.Field(Geometry,"_named");
@@ -111,10 +111,10 @@ internal static class EquipmentLayout
             Place(tile.Label,tile.X,tile.Y-19,60,18);
         }
         Place("OpenBagButton",0,0,0,0);
-        Place("LimbsButton",247,593,125,28);
-        Place("InventoryMainTitle",412,47,228,28);
-        Place("main",497,81,grid.Width/s,grid.Height/s);
-        Place("ArrangeButton",666,47,108,28);
+        Place("LimbsButton",304,704,125,28);
+        Place("InventoryMainTitle",526,47,228,28);
+        Place("main",611,81,grid.Width/s,grid.Height/s);
+        Place("ArrangeButton",780,47,108,28);
         if (named["datapanel"] is {} data && Parent(content,data) is {} card && card != content)
         {
             Bounds.SetValue(card,new UiRect(0,0,0,0));
@@ -123,13 +123,14 @@ internal static class EquipmentLayout
     }
 
     private static readonly (string Key,string Label,string Title,int X,int Y)[] Tiles=[
-        ("eyes_hats","eyes_hatsLabel","Extra hat",96,108),("head","lbHead","Head",170,108),
-        ("eyes_eyes","eyes_eyesLabel","Eyes",244,108),
-        ("back","lbWeapon1","Primary",15,192),("hip","lbWeapon2","Secondary",15,278),
-        ("shirt","lbShirt","Shirt",15,364),("armour","lbArmor","Body armour",15,450),
-        ("backpack_attach","lbBackpack","Backpack",325,192),("neck","neckLabel","Neck",325,278),
-        ("gloves","glovesLabel","Hands",325,364),("eyes_belts","eyes_beltsLabel","Extra belt",325,450),
-        ("belt","lbBelt","Belt",96,546),("legs","lbPants","Pants",170,546),("boots","lbBoots","Boots",244,546)
+        ("eyes_hats","eyes_hatsLabel","Extra hat",153,108),("head","lbHead","Head",227,108),
+        ("eyes_eyes","eyes_eyesLabel","Eyes",301,108),
+        ("back","lbWeapon1","Primary I",15,192),("hip","lbWeapon2","Secondary",15,364),
+        ("shirt","lbShirt","Shirt",15,450),("gloves","glovesLabel","Hands",15,536),
+        ("belt","lbBelt","Belt",15,622),
+        ("backpack_attach","lbBackpack","Backpack",439,192),("neck","neckLabel","Neck",439,278),
+        ("armour","lbArmor","Body armour",439,364),("eyes_belts","eyes_beltsLabel","Extra belt",439,450),
+        ("legs","lbPants","Pants",439,536),("boots","lbBoots","Boots",439,622)
     ];
 
     private static readonly FieldInfo Player = AccessTools.Field(NativeHud.Ui("ScreenRouter"),"<player>P");
@@ -143,6 +144,8 @@ internal static class EquipmentLayout
         Trade=AccessTools.Property(Interface,"TradeWindows");
     private static readonly MethodInfo Linked=AccessTools.Method(Production.PropertyType,"LinkedScreen");
     private static readonly FieldInfo Trading=AccessTools.Field(Trade.PropertyType,"_tradeLinked");
+
+    private static readonly Dictionary<string, UiRect> dockedWindows = [];
 
     // Move every native item, caption, clip and hit rectangle together after item cells exist.
     private static void Dock(object __instance, string id, List<UiControl> controls)
@@ -166,21 +169,28 @@ internal static class EquipmentLayout
         if (!external && id is not ("inventory" or "loot" or "bag" or "loot-bag" or "limbs")) return;
         bool pair = loot != null || linked!=null;
         float second = loot?.Animal == true ? 774 : WindowWidth;
-        float total = pair ? 824+second : WindowWidth;
+        float total = pair ? 938+second : WindowWidth;
         float scale = Math.Min(Convert.ToSingle(Scale.GetValue(player)),Math.Min((sw-12)/total,(sh-12)/WindowHeight));
         if (scale<=0) return;
         float unit = scale;
-        float x = (sw-total*scale)/2+(right ? 824*scale : 0);
-        float y = (sh-WindowHeight*unit)/2;
+        float x = origin.X;
+        float y = origin.Y;
         float factor = unit*WindowWidth/origin.Width;
         bool character=!owner.Animal && id is ("inventory" or "loot");
-        if (external)
+        if (character)
+        {
+            dockedWindows[id] = new UiRect(x, y, WindowWidth*unit, WindowHeight*unit);
+        }
+        else if (external)
         {
             factor=Math.Min(second*scale/origin.Width,WindowHeight*unit/origin.Height);
-            x+=824*scale;
+            x=(sw-total*scale)/2+938*scale;
+            y=(sh-WindowHeight*unit)/2;
         }
         else if (owner.Animal)
         {
+            x=(sw-total*scale)/2+(right ? 938*scale : 0);
+            y=(sh-WindowHeight*unit)/2;
             float area=(right ? second : WindowWidth)*scale;
             bool animalBag=id is "bag" or "loot-bag";
             float available=animalBag ? area*.65f : area*.33f;
@@ -188,27 +198,29 @@ internal static class EquipmentLayout
             if (!animalBag) x+=area*.67f;
             y+=52*unit;
             NativeInventory.AnimalAreas[right ? "loot" : "inventory"]=new UiRect(
-                (sw-total*scale)/2+(right ? 824*scale : 0),(sh-WindowHeight*unit)/2,area,WindowHeight*unit);
+                (sw-total*scale)/2+(right ? 938*scale : 0),(sh-WindowHeight*unit)/2,area,WindowHeight*unit);
         }
         else if (id=="limbs")
         {
             // Keep the native screen ID for prosthetic drag/drop and disabled states.
-            LimbColumn(controls,owner,Preview(x+BodyX(right)*unit,y,unit),unit);
+            var inv = dockedWindows.TryGetValue(right ? "loot" : "inventory", out var b) ? b : new UiRect(x, y, WindowWidth*unit, WindowHeight*unit);
+            LimbColumn(controls,owner,Preview(inv.X+BodyX(right)*unit,inv.Y,unit),unit);
             return;
         }
         else if (id is "bag" or "loot-bag")
         {
+            var inv = dockedWindows.TryGetValue(right ? "loot" : "inventory", out var b) ? b : new UiRect((sw-total*scale)/2+(right ? 938*scale : 0), (sh-WindowHeight*unit)/2, WindowWidth*unit, WindowHeight*unit);
             float w=384*unit, h=286*unit;
             factor = Math.Min(w/origin.Width,h/origin.Height);
-            x += (StorageX(right)+12)*unit+(w-origin.Width*factor)/2;
-            y += 380*unit;
+            x = inv.X + (StorageX(right)+12)*unit+(w-origin.Width*factor)/2;
+            y = inv.Y + 380*unit;
         }
         for(int i=0;i<controls.Count;i++)
         {
             var c=controls[i];
             var r=c.Bounds;
-            float shift=character && right && r.Width*factor<400*unit && r.X-origin.X>=400*unit/factor ? -400*unit : 0;
-            UiRect Map(UiRect b) => new(x+(b.X-origin.X)*factor+(b.Width*factor>400*unit ? 0 : shift),
+            float shift=character && right && r.Width*factor<514*unit && r.X-origin.X>=514*unit/factor ? -514*unit : 0;
+            UiRect Map(UiRect b) => new(x+(b.X-origin.X)*factor+(b.Width*factor>514*unit ? 0 : shift),
                 y+(b.Y-origin.Y)*factor,b.Width*factor,b.Height*factor);
             var props=c.Properties;
             if (props.TryGetValue("TileSize",out var tile))
@@ -229,23 +241,61 @@ internal static class EquipmentLayout
         {
             var area=new UiRect(body+tile.X*unit,y+tile.Y*unit,60*unit,60*unit);
             Position(controls,tile.Key,area,area.Width);
+            int eye=controls.FindIndex(c=>c.Name=="slot-vis-"+tile.Key);
+            if (eye>=0)
+            {
+                var eb=controls[eye].Bounds;
+                float ew=eb.Width>0 ? eb.Width : 16*unit;
+                float eh=eb.Height>0 ? eb.Height : 16*unit;
+                var eyeRect=new UiRect(area.X+area.Width-ew-2*unit,area.Y+2*unit,ew,eh);
+                controls[eye]=controls[eye] with {Bounds=eyeRect,Clip=eyeRect};
+            }
+            int veil=controls.FindIndex(c=>c.Name=="slot-hidden-veil-"+tile.Key);
+            if (veil>=0) controls[veil]=controls[veil] with {Bounds=area,Clip=area};
             int label=controls.FindIndex(c=>c.Name==tile.Label);
             if (label<0) continue;
             var caption=new UiRect(area.X-13*unit,area.Y-19*unit,86*unit,18*unit);
             controls[label]=controls[label] with {Bounds=caption,Clip=caption,Caption=tile.Title};
+        }
+        bool twoTall=owner.ItemGrid?.Items.Any(i=>i.Section=="back" && i.Height>=2)==true;
+        int backIdx=controls.FindIndex(c=>c.Name=="back");
+        if (backIdx>=0)
+        {
+            var backCtrl=controls[backIdx];
+            var area2=new UiRect(body+15*unit,y+278*unit,60*unit,60*unit);
+            controls.Insert(backIdx+1,backCtrl with
+            {
+                Name="back_2", Bounds=area2, Clip=area2, Enabled=!twoTall,
+                Properties=new Dictionary<string,string>(backCtrl.Properties)
+                {
+                    ["TileSize"]=FormattableString.Invariant($"{area2.Width} {area2.Width}")
+                }
+            });
+        }
+        int lblIdx=controls.FindIndex(c=>c.Name=="lbWeapon1");
+        if (lblIdx>=0)
+        {
+            var cap2=new UiRect(body+2*unit,y+259*unit,86*unit,18*unit);
+            controls.Insert(lblIdx+1,controls[lblIdx] with
+            {
+                Name="lbWeapon1_2", Bounds=cap2, Clip=cap2, Caption="Primary II", Enabled=!twoTall
+            });
         }
         void Move(string key,UiRect rect,string caption)
         {
             int i=controls.FindIndex(c=>c.Name==key);
             if (i>=0) controls[i]=controls[i] with {Bounds=rect,Clip=rect,Caption=caption};
         }
-        Move("LimbsButton",new(body+258*unit,y+626*unit,127*unit,30*unit),"Limbs");
+        Move("LimbsButton",new(body+304*unit,y+704*unit,125*unit,28*unit),"Limbs");
         Move("InventoryMainTitle",new(storage+12*unit,y+85*unit,244*unit,28*unit),"Personal inventory");
         Move("ArrangeButton",new(storage+282*unit,y+85*unit,114*unit,28*unit),"Arrange");
         FitItems(controls,owner);
         if (inspect)
         {
-            controls.RemoveAll(c=>c.Name=="LimbsButton" || Tiles.Any(t=>t.Key==c.Name || t.Label==c.Name));
+            controls.RemoveAll(c=>c.Name is "LimbsButton" or "back_2" or "lbWeapon1_2" ||
+                c.Name.StartsWith("slot-vis-",StringComparison.Ordinal) ||
+                c.Name.StartsWith("slot-hidden-veil-",StringComparison.Ordinal) ||
+                Tiles.Any(t=>t.Key==c.Name || t.Label==c.Name));
             if (owner.ItemGrid is {} gear)
                 foreach (var item in gear.Items.Where(i=>Tiles.Any(t=>t.Key==i.Section)))
                 {
@@ -293,7 +343,8 @@ internal static class EquipmentLayout
         foreach (var item in grid.Items)
         {
             if (!Limbs.Contains(item.Section) && !Tiles.Any(t=>t.Key==item.Section)) continue;
-            if (controls.Find(c=>c.Name==item.Section) is not {} slot) continue;
+            string slotKey = item.Section=="back" && item.Height==1 && item.Y>=1 ? "back_2" : item.Section;
+            if (controls.Find(c=>c.Name==slotKey) is not {} slot) continue;
             string name=$"inventory-item-{owner.Id}-{item.Index}";
             var area=slot.Bounds;
             // Hands can hold four separate items. Preserve their grid coordinates.
@@ -304,7 +355,7 @@ internal static class EquipmentLayout
             }
             // Shared weapon sections may contain more than one item. Keep each
             // item's own hit rectangle in that case instead of stacking them.
-            if (item.Section is "back" or "hip" && grid.Items.Any(other=>other.Section==item.Section && other.Index!=item.Index))
+            if (item.Section=="hip" && grid.Items.Any(other=>other.Section==item.Section && other.Index!=item.Index))
             {
                 var (columns,rows)=InventoryCommands.SectionSize(item.Section);
                 float dx=area.Width/columns, dy=area.Height/rows;

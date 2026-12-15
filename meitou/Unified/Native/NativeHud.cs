@@ -468,6 +468,6 @@ internal static class NativeHud
         if (!normal) return;
         foreach (var (name, dock) in detached)
             list.Add(Activator.CreateInstance(Editable, "nue-" + name, name, dock.Bounds, dock.Placement,
-                null, false, 120f, 1280f, 72f, 420f));
+                null, false, 120f, 1280f, 72f, 420f, false));
     }
 }

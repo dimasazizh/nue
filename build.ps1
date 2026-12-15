@@ -17,7 +17,15 @@ if ($Version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
 if ($manifest.gameVersion -notmatch '^>=(\d+\.\d+\.\d+)$') { throw 'Expected a minimum MeitouClient version in meitou.json.' }
 $baseline = $Matches[1]
 if ([string]::IsNullOrWhiteSpace($MeitouDir)) {
-    $MeitouDir = Join-Path 'C:\Portable\MeitouKenshi\versions' $baseline
+    $versionsRoot = 'C:\Portable\MeitouKenshi\versions'
+    $MeitouDir = Join-Path $versionsRoot $baseline
+    if (!(Test-Path -LiteralPath $MeitouDir -PathType Container) -and (Test-Path -LiteralPath $versionsRoot -PathType Container)) {
+        $candidate = Get-ChildItem -LiteralPath $versionsRoot -Directory |
+            Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' -and [version]$_.Name -ge [version]$baseline } |
+            Sort-Object { [version]$_.Name } -Descending |
+            Select-Object -First 1
+        if ($candidate) { $MeitouDir = $candidate.FullName }
+    }
 }
 foreach ($file in 'MeitouClient.dll','Meitou.Core.dll','Meitou.Simulation.dll','Meitou.Data.dll','0Harmony.dll') {
     if (!(Test-Path -LiteralPath (Join-Path $MeitouDir $file) -PathType Leaf)) {
@@ -80,21 +88,21 @@ if ($Zip) {
     $archive = Join-Path $beta "NUE-Unified-$Version.zip"
     $zipPath = Join-Path $release ("package-" + [guid]::NewGuid().ToString('N') + '.zip')
     [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zipPath, [IO.Compression.CompressionLevel]::Optimal, $true)
-    $zip = [IO.Compression.ZipFile]::OpenRead($zipPath)
+    $archiveZip = [IO.Compression.ZipFile]::OpenRead($zipPath)
     try {
       # Windows PowerShell and PowerShell 7 can use different ZIP path separators.
       $entries = @{}
-      foreach ($entry in $zip.Entries) { $entries[$entry.FullName.Replace('\','/')] = $true }
+      foreach ($entry in $archiveZip.Entries) { $entries[$entry.FullName.Replace('\','/')] = $true }
       $required = @("$mod.mod", 'meitou.json', 'Nue.Unified.dll', "_$mod.info", "_$mod.img")
       foreach ($image in $images) { $required += "artwork/$image" }
       foreach ($file in $required) {
           if (!$entries.ContainsKey("$mod/$file")) { throw "The package is missing $file." }
       }
       if ($entries.Count -ne $required.Count) { throw 'Unexpected files in native package.' }
-      $assemblies = @($zip.Entries | Where-Object Name -Like '*.dll')
+      $assemblies = @($archiveZip.Entries | Where-Object Name -Like '*.dll')
       if ($assemblies.Count -ne 1) { throw 'The ZIP should contain only the NUE assembly.' }
     } finally {
-      $zip.Dispose()
+      $archiveZip.Dispose()
     }
     Move-Item -LiteralPath $zipPath -Destination $archive -Force
     $digest = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
