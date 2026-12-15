@@ -1,3 +1,3 @@
 ## Dev rules
 - Never build, always code only unless told to.
-- Put new build zip inside folder "# beta dlls build".
+- No intro, no recap, max 3 sentences
