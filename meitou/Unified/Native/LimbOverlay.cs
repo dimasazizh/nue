@@ -37,7 +37,7 @@ internal sealed partial class NativeInventory
             Meter.Invoke(painter,[rect,fill,3*s,border,(compatible?3:1.5f)*s,0f]);
             var label=rect with {X=rect.X-5*s,Y=rect.Y-17*s,Width=rect.Width+10*s,Height=16*s};
             Meter.Invoke(painter,[label,new Vector4(.05f,.04f,.03f,.86f),2*s,null,1f,0f]);
-            Caption(canvas,i switch {0=>"L Arm",1=>"R Arm",2=>"L Leg",_=>"R Leg"},label,11*s);
+            Caption(canvas,i switch {0=>"L Arm",1=>"R Arm",2=>"L Leg",_=>"R Leg"},label,13*s);
         }
         foreach(var c in controls)
             if (c.Name.EndsWith("-icon",StringComparison.Ordinal))

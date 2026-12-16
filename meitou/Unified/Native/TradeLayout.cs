@@ -1,0 +1,120 @@
+using System.Numerics;
+using HarmonyLib;
+using Meitou.Data.Ui;
+using Meitou.Simulation;
+using Meitou.Simulation.Items;
+
+namespace Nue.Unified;
+
+internal readonly record struct TradeLayout(bool Right)
+{
+    internal static UiRect Area;
+    internal static float S;
+    internal static UiRect Middle=>new(Area.X+Area.Width*.41f,Area.Y+58*S,Area.Width*.18f,Area.Height-58*S);
+    internal UiRect Side=>new(Area.X+(Right?.596f:0)*Area.Width,Middle.Y,Area.Width*.404f,Middle.Height);
+    internal float Pitch=>Math.Min(Side.Height*.50f/8,Side.Width/8);
+    internal float SlotWidth=>Math.Min(Side.Width*.21f,Pitch*1.55f);
+    internal UiRect Preview=>new(Side.X+(Side.Width-Pitch*4)/2,Side.Y+40*S,Pitch*4,Pitch*8);
+    internal UiRect Slot(int row,bool inner)
+    {
+        float x=inner!=Right ? Preview.X+Preview.Width+10*S : Preview.X-10*S-SlotWidth;
+        return new(x,Preview.Y+row*Pitch,SlotWidth,Pitch-4*S);
+    }
+    // Each character frame is arranged before its associated bag.
+    private static readonly float[] personalWidths=new float[2];
+    internal void MeasurePersonal(UiRect grid,float gutter)
+    {
+        float width=grid.Width+(grid.Height>Grid(false).Height ? gutter : 0);
+        personalWidths[Right?1:0]=width;
+    }
+
+    internal UiRect Grid(bool bag)
+    {
+        float y=Preview.Y+Preview.Height+42*S;
+        float available=Side.Width-28*S;
+        float personal=Math.Clamp(personalWidths[Right?1:0],168*S,available*.55f);
+        float w=bag?available-personal:personal;
+        return new(bag!=Right?Side.X+Side.Width-10*S-w:Side.X+10*S,y,w,Area.Y+Area.Height-y-8*S);
+    }
+}
+
+internal static partial class EquipmentLayout
+{
+    private static bool TradeDock(object player,string id,List<UiControl> controls)
+    {
+        bool right=id==OverviewInventory.TradeSlot || id==OverviewInventory.TradeBag;
+        if (!right && id is not ("inventory" or "bag")) return false;
+        if (!OverviewInventory.HasTradePair)
+        {
+            controls.RemoveAll(c=>c.Type!="Window");
+            for(int i=0;i<controls.Count;i++) controls[i]=controls[i] with {Pickable=false};
+            return true;
+        }
+        bool bag=id=="bag" || id==OverviewInventory.TradeBag;
+        var layout=new TradeLayout(right);
+        var windows=Inventory.GetValue(player);
+        if (layout.Side.Width<=0 || Owner.Invoke(windows,[id]) is not CharacterSnapshot owner ||
+            owner.ItemGrid is not {} grid) return true;
+        if (!bag && controls.Find(c=>c.Name=="main") is {} main)
+            layout.MeasurePersonal(main.Bounds,24*Convert.ToSingle(Scale.GetValue(player)));
+        var view=layout.Grid(bag);
+        float s=TradeLayout.S;
+        string key=bag?"backpack_content":"main";
+        controls.RemoveAll(c=>c.Type!="Window" && c.Name!=key && c.Name!="ArrangeButton" &&
+            !c.Name.StartsWith("inventory-item-",StringComparison.Ordinal) &&
+            (bag || !Tiles.Any(t=>t.Key==c.Name)));
+        for(int i=0;i<controls.Count;i++)
+        {
+            var c=controls[i];
+            if (c.Type=="Window")
+            {
+                var bounds=bag?view with {Y=view.Y-36*s,Height=view.Height+36*s}:layout.Side;
+                controls[i]=c with {Bounds=bounds,Clip=bounds,Pickable=false,
+                    Properties=new Dictionary<string,string>(c.Properties){["NueTradeOwner"]=owner.Id.ToString()}};
+            }
+            if (c.Name=="ArrangeButton")
+            {
+                var b=new UiRect(view.X+view.Width-80*s,view.Y-33*s,80*s,27*s);
+                controls[i]=c with {Bounds=b,Clip=b,Caption="Arrange"};
+            }
+        }
+        InventoryPage.Grid(player,id,controls,owner,view,s);
+        if (bag) return true;
+        var held=Held.GetValue(windows) as HeldItemView;
+        foreach(var name in LeftSlots.Concat(RightSlots))
+        {
+            bool inner=RightSlots.Contains(name);
+            int row=Array.IndexOf(inner?RightSlots:LeftSlots,name);
+            var b=layout.Slot(row,inner);
+            string section=name=="back_2"?"back":name;
+            int i=controls.FindIndex(c=>c.Name==section);
+            if (i<0) continue;
+            var c=controls[i];
+            bool occupied=grid.Items.Any(item=>item.Section==section &&
+                (section!="back" || item.Y<=row && item.Y+item.Height>row));
+            var props=new Dictionary<string,string>(c.Properties)
+                {["TileSize"]=FormattableString.Invariant($"{b.Width} {b.Height}"),["NueTrade"]="1"};
+            props.Remove("NueEmptyGear");
+            if (!occupied) props["NueEmptyGear"]="1";
+            if (section=="back") props["NuePrimaryRow"]=row.ToString();
+            bool blocked=name=="back_2" && (grid.Items.Any(item=>item.Section=="back" && item.Height>1) ||
+                held!=null && (held.Rotated?held.Width:held.Height)>1);
+            if (blocked) props["State"]="disabled";
+            var slot=c with {Name=name,Bounds=b,Clip=b,Properties=props,Enabled=c.Enabled&&!blocked};
+            if (name=="back_2") controls.Insert(i+1,slot);
+            else controls[i]=slot;
+        }
+        FitItems(controls,owner);
+        return true;
+    }
+
+    internal static IEnumerable<(UiRect Box,string Title)> TradeLabels(TradeLayout layout)
+    {
+        foreach(var key in LeftSlots.Concat(RightSlots))
+        {
+            bool inner=RightSlots.Contains(key);
+            int row=Array.IndexOf(inner?RightSlots:LeftSlots,key);
+            yield return (layout.Slot(row,inner),key=="back_2"?"Primary II":Tiles.First(t=>t.Key==key).Title);
+        }
+    }
+}

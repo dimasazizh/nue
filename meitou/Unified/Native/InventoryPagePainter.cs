@@ -17,6 +17,7 @@ internal sealed partial class NativeInventory
         internal static readonly MethodInfo Slot=Method("DrawInventorySlot"), Background=Method("DrawItemBackground"),
             Button=Method("DrawForgedControlButton"), Eye=Method("DrawSlotVisibilityToggle"),
             Scroll=Method("DrawScrollPart"), Text=Method("DrawAlignedText");
+        internal static readonly MethodInfo Measure=AccessTools.Method(Renderer.PropertyType,"MeasureText");
         internal static readonly MethodInfo Clip=AccessTools.Method(Renderer.PropertyType,"PushClip"),
             Pop=AccessTools.Method(Renderer.PropertyType,"PopClip"),
             Cover=AccessTools.Method(Input.PropertyType,"CoverWith",[typeof(IReadOnlyList<UiControl>)]);
@@ -28,14 +29,24 @@ internal sealed partial class NativeInventory
         if (!ObserveBounds(id,controls) || !windows.ContainsKey(id)) return;
         var page=InventoryPage.Current;
         if (page.Scale<=0) return;
+        NativeArtwork.SetPlayer(player);
         InventoryPage.Active=!OverviewInventory.FadingInventory;
         PaintCells(canvas,player,id,controls,page.Scale);
         if (id=="bag")
         {
             string title=controls.First(c=>c.Type=="Window").Caption;
-            Caption(canvas,string.IsNullOrWhiteSpace(title)?"Backpack":title,
-                page.BagTitle with {Width=page.BagTitle.Width-116*page.Scale},14*page.Scale);
+            GridTitle(canvas,string.IsNullOrWhiteSpace(title)?"Backpack":title,
+                page.BagTitle with {Width=page.BagTitle.Width-122*page.Scale},page.Scale);
         }
+    }
+
+    private static void GridTitle(object canvas,string title,UiRect bounds,float scale)
+    {
+        var renderer=Renderer.GetValue(canvas);
+        float size=14*scale;
+        var fit=Fit.Invoke(renderer,[title,bounds.Width,size,0f,false]);
+        float width=(float)PaintMethods.Measure.Invoke(renderer,[fit,size,0f,false])!;
+        Text.Invoke(canvas,[fit,bounds with {Width=width},size,new Vector4(.95f,.87f,.72f,1),0f,false]);
     }
 
     // Paint just the inventory contents. Native controls retain their screen IDs
@@ -74,6 +85,10 @@ internal sealed partial class NativeInventory
                     var method=c.Name.StartsWith("slot-vis-",StringComparison.Ordinal)?PaintMethods.Eye:PaintMethods.Button;
                     method.Invoke(null,[canvas,c,ptr,down,scale]);
                 }
+                else if (c.Name=="InventoryMainTitle")
+                    GridTitle(canvas,c.Caption,r,scale);
+                else if (EquipmentLayout.EquipmentCaption(c.Name))
+                    Caption(canvas,c.Caption,r,13*scale);
                 else if (c.Type is "TextBox" or "EditBox" && !string.IsNullOrEmpty(c.Caption))
                     PaintMethods.Text.Invoke(null,[canvas,c,false,scale]);
                 else if (c.Name.EndsWith("-charge",StringComparison.Ordinal) || c.Name.EndsWith("-charge-track",StringComparison.Ordinal))
@@ -95,7 +110,7 @@ internal sealed partial class NativeInventory
         var ptr=(Vector2)Pointer.GetValue(input)!;
         var track=new UiRect(view.X,view.Y+view.Height+2*scale,view.Width,16*scale);
         float thumb=track.Width*track.Width/(track.Width+maximum);
-        ulong key=id switch {"inventory"=>0x4e558010UL,"bag"=>0x4e558011UL,_=>0x4e558012UL};
+        ulong key=id switch {"inventory"=>0x4e558010UL,"bag"=>0x4e558011UL,_ when id==OverviewInventory.TradeSlot=>0x4e558013UL,_=>0x4e558012UL};
         RegisterOverlay.Invoke(input,[track]);
         Interact.Invoke(input,[key,track,"Scroll horizontally",false,true]);
         if (ActiveId.GetValue(input) is ulong active && active==key)
@@ -116,25 +131,55 @@ internal sealed partial class NativeInventory
 
     internal static void Details(object canvas,object player,CharacterSnapshot owner,UiRect row,float s)
     {
-        NativeHud.Panel(canvas,row);
         float u=row.Width/1440;
         UiRect Cell(float x,float w)=>new(row.X+x*u,row.Y,w*u,row.Height);
         string funds=Session.GetValue(player) is WorldSession session ? $"c.{session.World.Player.Money:N0}" : "-";
-        Caption(canvas,"Money   "+funds,Cell(0,160),15*s);
+        var renderer=Renderer.GetValue(canvas);
+        float previousEnd=row.X;
+        float InkWidth(string text,UiRect cell,float size)
+        {
+            var fit=Fit.Invoke(renderer,[text,cell.Width,size,0f,false]);
+            return (float)PaintMethods.Measure.Invoke(renderer,[fit,size,0f,false])!;
+        }
+        void Value(string text,float x,float width,float size=14)
+        {
+            var bounds=Cell(x,width);
+            Caption(canvas,text,bounds,size*s);
+            previousEnd=bounds.X+(bounds.Width+InkWidth(text,bounds,size*s))/2;
+        }
+        void Title(string text,float x,float width)
+        {
+            var bounds=Cell(x,width);
+            if (x>0)
+            {
+                float start=bounds.X+(bounds.Width-InkWidth(text,bounds,13*s))/2;
+                float centre=(previousEnd+start)/2;
+                var divider=new UiRect(centre-7*s,row.Y,14*s,row.Height);
+                Text.Invoke(canvas,["|",divider,16*s,new Vector4(.58f,.51f,.40f,1),0f,false]);
+            }
+            Caption(canvas,text,bounds,13*s);
+            Caption(canvas,text,bounds with {X=bounds.X+.6f*s},13*s);
+        }
+        Title("MONEY",0,76);
+        Value(funds,76,170,15);
         var grid=owner.ItemGrid;
-        Caption(canvas,"Weight",Cell(160,76),14*s);
+        Title("WEIGHT",266,70);
         float fraction=grid is {CarryCapacity:>0} ? (grid.TotalWeight/grid.CarryCapacity ?? 0f) : 0;
-        Gauge(canvas,Cell(240,200) with {Y=row.Y+15*s,Height=14*s},fraction,
+        Gauge(canvas,Cell(340,100) with {Y=row.Y+15*s,Height=14*s},fraction,
             fraction>1 ? new Vector4(.85f,.31f,.17f,1) : new Vector4(.55f,.71f,.39f,1));
-        Caption(canvas,grid==null?"-":$"{grid.TotalWeight:0} / {grid.CarryCapacity:0} kg",Cell(444,130),14*s);
+        Value(grid==null?"-":$"{grid.TotalWeight:0} / {grid.CarryCapacity:0} kg",444,122);
         var (burden,_)=((string,string?))Burden.Invoke(null,[owner.Hud?.Encumbrance ?? grid?.Burden ?? 1f])!;
         string disguise=owner.Disguise?.Faction ?? "";
         string master=owner.Slave?.Owner ?? "";
         string looks=owner.Slave is {} slave ? $"{(int)(slave.Looks*100)}%" : "-";
-        Caption(canvas,"Encumbrance   "+burden,Cell(580,230),14*s);
-        Caption(canvas,"Disguise   "+(disguise.Length==0?"None":disguise),Cell(816,210),14*s);
-        Caption(canvas,"Slave of   "+(master.Length==0?"-":master),Cell(1032,206),14*s);
-        Caption(canvas,"Looks like slave   "+looks,Cell(1244,190),14*s);
+        Title("ENCUMBRANCE",586,112);
+        Value(burden,698,105);
+        Title("DISGUISE",823,73);
+        Value(disguise.Length==0?"None":disguise,896,123);
+        Title("SLAVE OF",1039,73);
+        Value(master.Length==0?"-":master,1112,119);
+        Title("LOOKS LIKE SLAVE",1251,129);
+        Caption(canvas,looks,Cell(1380,54),14*s);
     }
 
     private static void Gauge(object canvas,UiRect track,float value,Vector4 color)

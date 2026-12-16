@@ -9,13 +9,24 @@ internal sealed partial class NativeInventory
 {
     private static readonly System.Reflection.MethodInfo SelectMember=AccessTools.Method(Game("PlayerInterface"),"Select",
         [typeof(IReadOnlyList<CharacterId>),typeof(bool),typeof(bool)]);
-    private static bool rosterOpen;
+    private const ulong RosterSearch=0x4e556014UL;
+    private static readonly System.Reflection.PropertyInfo RosterRight=AccessTools.Property(
+        NativeHud.Ui("Kit.KitInput"),"RightJustPressed");
+    private static readonly System.Reflection.MethodInfo FocusSearch=AccessTools.Method(
+        NativeHud.Ui("Kit.KitInput"),"BeginEdit");
+    private static readonly System.Reflection.MethodInfo BlurSearch=AccessTools.Method(
+        NativeHud.Ui("Kit.KitInput"),"CancelEdit");
+    private static object? rosterInput;
+    private static bool rosterOpen,quickSearch;
     private static int rosterPage,rosterFilter,rosterTab=-1;
     private static string rosterQuery="";
 
     internal static void ResetRoster()
     {
-        rosterOpen=false;
+        if (rosterInput!=null && Editing.GetValue(rosterInput) is ulong active && active==RosterSearch)
+            BlurSearch.Invoke(rosterInput,null);
+        rosterInput=null;
+        rosterOpen=quickSearch=false;
         rosterPage=rosterFilter=0;
         rosterQuery="";
     }
@@ -44,47 +55,74 @@ internal sealed partial class NativeInventory
             ResetRoster();
         }
 
-        NativeHud.Panel(canvas,area with {Height=44*s});
+        var pointer=(Vector2)Pointer.GetValue(input)!;
+        var selector=Box(48,6,196,32);
+        var header=area with {Height=44*s};
+        NativeHud.Panel(canvas,header);
+        if (!fading && RosterRight.GetValue(input) is true && header.Contains(pointer.X,pointer.Y))
+        {
+            bool expand=!rosterOpen;
+            ResetRoster();
+            rosterOpen=expand;
+        }
         if (Button(0,Box(8,6,34,32),"<") && count>0)
             Pick(members[current<=0 ? count-1 : current-1]);
-        if (Button(1,Box(48,6,196,32),(current<0?"Select member":name(members[current]))+"   v",true))
-            rosterOpen=!rosterOpen;
         if (Button(2,Box(250,6,34,32),">") && count>0)
             Pick(members[(current+1)%count]);
+        if (!quickSearch && Button(1,selector,current<0?"Select member":name(members[current]),true))
+        {
+            ResetRoster();
+            quickSearch=true;
+            FocusSearch.Invoke(input,[RosterSearch,"",selector]);
+        }
+        string SearchBox(UiRect field)
+        {
+            rosterInput=input;
+            if (SearchField(canvas,RosterSearch,field,rosterQuery,s) is string result) rosterQuery=result;
+            bool editing=Editing.GetValue(input) is ulong active && active==RosterSearch;
+            string term=(editing?(string)Buffer.GetValue(input)!:rosterQuery).Trim();
+            if (!editing && term.Length==0) Caption(canvas,"Search squad",field,14*s);
+            return term;
+        }
+        if (quickSearch)
+        {
+            string term=SearchBox(selector);
+            var matches=members.Where(c=>name(c).Contains(term,StringComparison.OrdinalIgnoreCase)).Take(5).ToArray();
+            if (matches.Length==0) Caption(canvas,"No matches",Box(300,6,194,32),14*s);
+            for(int i=0;i<matches.Length;i++)
+                if (Button(10+i,Box(300+i*200,6,194,32),name(matches[i]))) Pick(matches[i]);
+            if (Button(15,Box(area.Width/s-48,6,40,32),"X")) ResetRoster();
+            if (JustPressed.GetValue(input) is true && !header.Contains(pointer.X,pointer.Y)) ResetRoster();
+            return false;
+        }
         if (count<6)
         {
             int slot=0;
             for(int i=0;i<count;i++)
                 if (i!=current && Button(10+i,Box(300+slot++*200,6,194,32),name(members[i]))) Pick(members[i]);
         }
-        else Caption(canvas,$"{current+1} / {count}      Click the name to open the squad list",Box(292,6,396,32),14*s);
+        else Caption(canvas,$"{current+1} / {count}     Left-click name to search   |   Right-click for squad list",
+            Box(292,6,530,32),14*s);
         if (!rosterOpen) return false;
 
-        // Replace the page while picking so the underlying grids cannot take a drop.
-        var cover=area with {Y=area.Y+46*s,Height=area.Height-46*s};
-        RegisterOverlay.Invoke(input,[cover]);
-        var panel=Box(48,48,864,340);
+        // The roster owns all pointer input below the selector while expanded.
+        var panel=area with {Y=area.Y+48*s,Height=area.Height-48*s};
+        RegisterOverlay.Invoke(input,[panel]);
         NativeHud.Panel(canvas,panel);
-        var pointer=(Vector2)Pointer.GetValue(input)!;
-        if (!fading && JustPressed.GetValue(input) is true && pointer.Y>=cover.Y &&
-            (pointer.X<panel.X || pointer.X>panel.X+panel.Width || pointer.Y>panel.Y+panel.Height))
-        {
-            ResetRoster();
-            return true;
-        }
-        var field=Box(60,60,410,32);
-        const ulong search=key+20;
-        if (Edit.Invoke(canvas,[search,field,rosterQuery,true,12f,null]) is string result) rosterQuery=result;
-        bool editing=Editing.GetValue(input) is ulong active && active==search;
-        string query=(editing?(string)Buffer.GetValue(input)!:rosterQuery).Trim();
-        if (!editing && query.Length==0) Caption(canvas,"Search squad",field,14*s);
+        float width=area.Width/s, bottom=area.Height/s;
+        string query=SearchBox(Box(14,62,width-646,36));
         string[] labels=["All","Injured","Idle","Selected group"];
         for(int i=0;i<labels.Length;i++)
-            if (Button(21+i,Box(480+105*i,60,101,32),labels[i],rosterFilter==i))
+            if (Button(21+i,Box(width-620+140*i,62,134,36),labels[i],rosterFilter==i))
             {
                 rosterFilter=i;
                 rosterPage=0;
             }
+        if (Button(25,Box(width-50,62,36,36),"X"))
+        {
+            ResetRoster();
+            return true;
+        }
         var cards=members.Select(c=>{
             float max=c.HealthParts.Sum(p=>p.Maximum);
             float health=max>0?c.HealthParts.Sum(p=>Math.Max(0,p.Flesh-p.Stun))/max:1;
@@ -99,24 +137,31 @@ internal sealed partial class NativeInventory
             3=>selected.Any(c=>c.Id==card.Member.Id),
             _=>true
         })).ToArray();
-        int pages=Math.Max(1,(cards.Length+11)/12);
+        int columns=Math.Max(4,(int)(width/294));
+        int rows=Math.Max(1,(int)((bottom-164)/92));
+        int capacity=columns*rows;
+        int pages=Math.Max(1,(cards.Length+capacity-1)/capacity);
         rosterPage=Math.Min(rosterPage,pages-1);
-        for(int i=0;i<12 && rosterPage*12+i<cards.Length;i++)
+        float pitch=(width-16)/columns, height=(bottom-164)/rows;
+        for(int i=0;i<capacity && rosterPage*capacity+i<cards.Length;i++)
         {
-            var card=cards[rosterPage*12+i];
-            float x=60+211*(i%4),y=102+78*(i/4);
-            if (Button(32+i,Box(x,y,205,34),card.Name,card.Member.Id==selected.FirstOrDefault()?.Id))
+            var card=cards[rosterPage*capacity+i];
+            float x=14+pitch*(i%columns),y=114+height*(i/columns);
+            if (Button(32+i,Box(x,y,pitch-12,40),card.Name,card.Member.Id==selected.FirstOrDefault()?.Id))
+            {
                 Pick(card.Member);
-            Caption(canvas,card.Status,Box(x,y+34,205,24),13*s);
-            Gauge(canvas,Box(x+8,y+59,189,4),card.Health,card.Injured?
+                return true;
+            }
+            Caption(canvas,card.Status,Box(x,y+41,pitch-12,26),14*s);
+            Gauge(canvas,Box(x+10,y+71,pitch-32,5),card.Health,card.Injured?
                 new Vector4(.91f,.53f,.22f,1):new Vector4(.55f,.71f,.39f,1));
         }
-        if (cards.Length==0) Caption(canvas,"No matching members",Box(60,120,840,32),15*s);
+        if (cards.Length==0) Caption(canvas,"No matching members",Box(14,120,width-28,32),15*s);
         if (pages>1)
         {
-            if (Button(26,Box(330,342,44,32),"<")) rosterPage=(rosterPage+pages-1)%pages;
-            Caption(canvas,$"{rosterPage+1} / {pages}",Box(374,342,212,32),14*s);
-            if (Button(27,Box(586,342,44,32),">")) rosterPage=(rosterPage+1)%pages;
+            if (Button(26,Box(width/2-150,bottom-44,44,32),"<")) rosterPage=(rosterPage+pages-1)%pages;
+            Caption(canvas,$"{rosterPage+1} / {pages}",Box(width/2-106,bottom-44,212,32),14*s);
+            if (Button(27,Box(width/2+106,bottom-44,44,32),">")) rosterPage=(rosterPage+1)%pages;
         }
         return true;
     }

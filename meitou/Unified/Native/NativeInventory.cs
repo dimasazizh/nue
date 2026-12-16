@@ -74,8 +74,9 @@ internal sealed partial class NativeInventory
     private float yaw = .12f, zoom = 1;
     private int pixelWidth, pixelHeight;
 
-    internal static void Install(ModContext context)
+    internal static void Install(ModContext context,UnifiedMod.Options options)
     {
+        inspectorSettings=options;
         data=context.Data;
         EquipmentLayout.Install(context);
         var windows = NativeHud.Ui("Hud.MeitouInventoryWindows");
@@ -102,6 +103,7 @@ internal sealed partial class NativeInventory
     private static readonly Dictionary<string,IReadOnlyList<UiControl>> frames=[];
     private static bool Begin(object player,bool darkSlots,bool qualityBorders)
     {
+        NativeArtwork.SetPlayer(player);
         InventoryPage.Active=false;
         frames.Clear();
         windows.Clear();
@@ -173,15 +175,15 @@ internal sealed partial class NativeInventory
         bool overlay=frames.ContainsKey("limbs") &&
             Owner.Invoke(Inventory.GetValue(player),["limbs"]) is CharacterSnapshot current && current.Id==owner.Id;
         SetLimbs(overlay);
-        if (overlay) inspecting=false;
-        if (page) NativeHud.Panel(canvas,layout.Tip);
+        if (overlay || page) inspecting=false;
+        if (page) OverviewChart(canvas,owner,layout.Chart,s);
         Search(canvas,player,owner,page ? layout.Search : new(storage+12*s,y+48*s,384*s,30*s),s,right);
         bool bag=windows.ContainsKey(right ? "loot-bag" : "bag");
         if (!bag && owner.ItemGrid is {BagWidth:>0,BagHeight:>0} &&
             InventoryButton(canvas,Id+15,page ? layout.BagTitle : new(storage+12*s,y+389*s,384*s,30*s),"Open backpack",false))
             EquipmentLayout.ToggleBag.Invoke(Inventory.GetValue(player),[owner]);
 
-        if (!overlay && InventoryButton(canvas,Id+17,page ? layout.Inspector : new(inventory.X+796*s,y+736*s,112*s,36*s),
+        if (!page && !overlay && InventoryButton(canvas,Id+17,new(inventory.X+796*s,y+736*s,112*s,36*s),
                 inspecting?"Equipment":"Inspector",inspecting)) inspecting=!inspecting;
         if (inspecting)
         {
@@ -251,11 +253,28 @@ internal sealed partial class NativeInventory
         yaw=dragYaw+(now.X-start.X)*MathF.Tau/view.Width;
     }
 
+    // Keep Kit's caret, text selection and keyboard handling inside a flat dark field.
+    private static string? SearchField(object canvas,ulong id,UiRect field,string query,float s)
+    {
+        var renderer=Renderer.GetValue(canvas);
+        RegisterOverlay.Invoke(Input.GetValue(canvas),[field]);
+        Meter.Invoke(renderer,[field,new Vector4(.045f,.04f,.035f,.96f),0f,null,1f,0f]);
+        float inset=Math.Max(2,3*s);
+        PaintMethods.Clip.Invoke(renderer,[new UiRect(field.X+inset,field.Y+inset,
+            field.Width-2*inset,field.Height-2*inset)]);
+        try
+        {
+            var editRect=Editing.GetValue(Input.GetValue(canvas)) is ulong active && active==id
+                ? field : field with {X=field.X+2*inset,Width=field.Width-4*inset};
+            return Edit.Invoke(canvas,[id,editRect,query,true,12f,null]) as string;
+        }
+        finally { PaintMethods.Pop.Invoke(renderer,null); }
+    }
+
     private void Search(object canvas, object player, CharacterSnapshot owner, UiRect field, float s, bool right)
     {
         ulong search = Id+6;
         var input = Input.GetValue(canvas);
-        NativeHud.Panel(canvas,field);
         var ink = new Vector4(.94f,.84f,.66f,1);
         void Label(string value, UiRect r, float size)
         {
@@ -263,8 +282,7 @@ internal sealed partial class NativeInventory
             Text.Invoke(canvas,[fit,r,size*s,ink,0f,false]);
         }
         field=field with {Width=field.Width-30*s};
-        RegisterOverlay.Invoke(input,[field]);
-        if (Edit.Invoke(canvas,[search,field,query,true,12f,null]) is string committed) query = committed.Trim();
+        if (SearchField(canvas,search,field,query,s) is string committed) query = committed.Trim();
         bool editing = Editing.GetValue(input) is ulong id && id == search;
         string match = editing ? (string)Buffer.GetValue(input)! : query;
         if (!editing && query.Length == 0) Label("Search items",field,11);

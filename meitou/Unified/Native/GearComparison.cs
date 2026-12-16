@@ -44,7 +44,10 @@ internal sealed partial class NativeInventory
         };
         if (!InventoryCommands.IsEquipmentSection(section)) return;
         var player=Comparison.Player.GetValue(__instance);
-        if (Comparison.Owner.Invoke(Inventory.GetValue(player),null) is not CharacterSnapshot {ItemGrid:{} grid}) return;
+        var windows=Inventory.GetValue(player);
+        var target=InventoryPage.HoveringTradeLeft && OverviewInventory.TradeSlot is {} partnerSlot
+            ? Owner.Invoke(windows,[partnerSlot]) : Comparison.Owner.Invoke(windows,null);
+        if (target is not CharacterSnapshot {ItemGrid:{} grid} receiver) return;
         var equipped=grid.Items.FirstOrDefault(i=>i.Section==section)
             ?? (section=="back"?grid.Items.FirstOrDefault(i=>i.Section=="hip"):null);
         if (equipped==null) return;
@@ -68,7 +71,12 @@ internal sealed partial class NativeInventory
         var combined=__result.ToList();
         for (int i=0;i<combined.Count;i++)
             if (combined[i].Paragraph) InventoryPage.Paragraphs.Add(i);
-        combined.Add(new TooltipLine("GEAR COMPARE",equipped.Name,TooltipTone.Title));
+        if (OverviewInventory.TradingPage)
+        {
+            combined.Add(new TooltipLine("GEAR COMPARE","",TooltipTone.Title));
+            combined.Add(new TooltipLine(receiver.Name,equipped.Name));
+        }
+        else combined.Add(new TooltipLine("GEAR COMPARE",equipped.Name,TooltipTone.Title));
         combined.AddRange(changes);
         __result=combined;
     }

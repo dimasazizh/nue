@@ -30,6 +30,17 @@ internal static partial class OverviewInventory
     private static UiRect inventoryBounds;
     private static object? currentPlayer;
 
+    // Leave tutorial progression alone. Covered controls must not capture overview clicks.
+    private static readonly FieldInfo TutorialOwner=AccessTools.Field(
+        AccessTools.Property(Player,"TutorialWindow").PropertyType,"<player>P");
+    private static bool ShowTutorial(object __instance)
+    {
+        var player=TutorialOwner.GetValue(__instance);
+        // The overview can still be drawing its closing fade after leaving the stack.
+        return !ReferenceEquals(player,lastPlayer) &&
+            !((List<string>)Stack.GetValue(Screens.GetValue(player))!).Contains("overview");
+    }
+
     private static bool includeInventory;
     internal static void Install(ModContext context,bool inventoryEnabled)
     {
@@ -37,6 +48,9 @@ internal static partial class OverviewInventory
         if (includeInventory) InventoryPage.Install(context);
         var overview=NativeHud.Ui("Hud.MeitouOverviewWindow");
         HarmonyMethod Hook(string method)=>new(typeof(OverviewInventory),method);
+        var tutorial=AccessTools.Property(Player,"TutorialWindow").PropertyType;
+        foreach(string method in new[]{"AddTutorialPanel","AddTutorialHighlight"})
+            context.Harmony.Patch(AccessTools.Method(tutorial,method),prefix:Hook(nameof(ShowTutorial)));
         context.Harmony.Patch(AccessTools.Method(overview,"ShownTabs"),postfix:Hook(nameof(Tabs)));
         context.Harmony.Patch(AccessTools.Method(overview,"DrawTabStrip"),prefix:Hook(nameof(SelectTab)),postfix:Hook(nameof(SwitchTab)));
         context.Harmony.Patch(AccessTools.Method(overview,"HeaderTitle"),prefix:Hook(nameof(Title)));
@@ -53,7 +67,11 @@ internal static partial class OverviewInventory
         int map=__result.FindIndex(t=>t.Index==0);
         if (map<0) return;
         __result.Insert(map,(SkillsTab,"Skills"));
-        if (includeInventory) __result.Insert(map,(Tab,"Inventory"));
+        if (includeInventory)
+        {
+            __result.Insert(map,(TradeTab,"Trade"));
+            __result.Insert(map,(Tab,"Inventory"));
+        }
     }
 
     // Frame order is used both for painting and for reverse-order picking. Keep
@@ -74,18 +92,24 @@ internal static partial class OverviewInventory
         if (shared)
         {
             Above("overview","inventory");
+            if (TradeSlot!=null)
+            {
+                Above("overview",TradeSlot);
+                Above(TradeSlot,TradeBag!);
+            }
             Above("inventory","bag");
             Above("inventory","limbs");
         }
     }
 
-    private static bool Selected(object host) => (int)GetTab.Invoke(host,["overview","TabsMain"])! == Tab;
+    private static bool Selected(object host) => (int)GetTab.Invoke(host,["overview","TabsMain"])! is Tab or TradeTab;
     private static void Choose(object host,int tab) => SetTab.Invoke(host,["overview","TabsMain",tab]);
 
     internal static bool Begin(object player)
     {
         if (!ReferenceEquals(currentPlayer,player))
         {
+            if (currentPlayer!=null) EndTrade(currentPlayer);
             currentPlayer=player;
             waitingForOwner=false;
             shared=false;
@@ -104,6 +128,7 @@ internal static partial class OverviewInventory
         }
         if (shared && (!inventory || !overview || linked || !Selected(host)))
         {
+            EndTrade(player);
             waitingForOwner=false;
             shared=false;
             if (overview && Selected(host)) Close.Invoke(host,["overview"]);
@@ -156,6 +181,7 @@ internal static partial class OverviewInventory
         if (!shared) return;
         var host=Screens.GetValue(player)!;
         if (((List<string>)Stack.GetValue(host)!).Contains("overview")) return;
+        EndTrade(player);
         shared=false;
         waitingForOwner=false;
         CloseInventory.Invoke(Inventory.GetValue(player),null);
@@ -166,23 +192,31 @@ internal static partial class OverviewInventory
         splitOverlay=false;
         if (fading) activeTab=lastTab;
         else if (SkillsSelected(player)) activeTab=SkillsTab;
-        else if (shared) activeTab=Tab;
+        else if (shared) activeTab=TradingPage?TradeTab:Tab;
     }
 
     private static void SwitchTab(object player,int __result)
     {
         if (fading) return;
+        if (includeInventory && __result==Tab && (lastTab!=Tab || !ReferenceEquals(lastPlayer,player)))
+            NativeInventory.ResetInspector();
+        if (__result!=TradeTab && TradingPage) EndTrade(player);
+        if (__result==TradeTab && lastTab!=TradeTab)
+        {
+            NativeInventory.ResetRoster();
+            Close.Invoke(Screens.GetValue(player),["limbs"]);
+        }
         lastPlayer=player;
         lastTab=__result;
         if (lastTab!=Tab) lastPage.Clear();
         var host=Screens.GetValue(player)!;
-        if (__result==Tab && !shared)
+        if (__result is Tab or TradeTab && !shared)
         {
             shared=true;
             waitingForOwner=Owner.Invoke(Inventory.GetValue(player),null)==null;
             if (!waitingForOwner) Open.Invoke(host,["inventory"]);
         }
-        else if (__result!=Tab && shared)
+        else if (__result is not (Tab or TradeTab) && shared)
         {
             waitingForOwner=false;
             shared=false;
@@ -204,6 +238,11 @@ internal static partial class OverviewInventory
 
     private static bool Content(object canvas,object player,int activeTab,UiRect contentR,float s)
     {
+        if (includeInventory && activeTab==TradeTab)
+        {
+            DrawTrade(canvas,player,contentR,s);
+            return false;
+        }
         if (activeTab!=SkillsTab && (activeTab!=Tab || !includeInventory))
         {
             NativeInventory.ResetRoster();

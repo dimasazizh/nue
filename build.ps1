@@ -70,12 +70,12 @@ foreach ($asset in "$mod.mod", "_$mod.img", "_$mod.info") {
 # Never deploy the legacy skin directory, layout files or shared texture atlases.
 $art = Join-Path $stage 'artwork'
 New-Item -ItemType Directory -Path $art | Out-Null
-$images = @('Desert.png', 'Swamp.png', 'nue_build_menu_icons.png', 'nue_build_menu_icons_selected.png')
+$images = @('Desert.png', 'Swamp.png', 'nue_build_menu_icons.png', 'nue_build_menu_icons_selected.png', 'nue_gear_slots.png')
 foreach ($command in 'block','hold','passive','jobs','ranged','taunt','sneak','rescue','medic','prospect') {
     $images += "nue_icon_$command.png"
 }
 foreach ($image in $images) {
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "$mod/gui/gfx/Skimsands/$image") -Destination $art
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "artwork/$image") -Destination $art
 }
 $manifest.version = $Version
 [IO.File]::WriteAllText((Join-Path $stage 'meitou.json'), ($manifest | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))

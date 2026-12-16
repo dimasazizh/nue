@@ -9,6 +9,9 @@ public sealed class UnifiedMod : IMod
         [Setting("Inspector layouts")] public bool Tabs { get; set; } = true;
         [Setting("Hover inspection")] public bool Hover { get; set; } = true;
         [Setting("Inventory preview and equipment (restart)")] public bool Inventory { get; set; } = true;
+        [Setting("Default inventory inspector", VisibleWhen=nameof(Inventory),
+            Options=new[] {"Empty","Spider chart","Armor stack graph","Health bars"})]
+        public string InventoryInspector { get; set; } = "Empty";
         [Setting("Compass")] public bool Compass { get; set; } = true;
         [Setting("Alt names")] public bool AltCharacterNames { get; set; } = true;
         [Setting("Alt highlights")] public bool AltHighlights { get; set; } = true;
@@ -22,7 +25,7 @@ public sealed class UnifiedMod : IMod
         NativeHud.Install(context, options);
         FullscreenOverview.Install(context);
         OverviewInventory.Install(context,options.Inventory);
-        if (options.Inventory) NativeInventory.Install(context);
+        if (options.Inventory) NativeInventory.Install(context,options);
         if (options.AltCharacterNames) CharacterNameReveal.Install(context, options);
         if (options.AltHighlights) CharacterNameReveal.InstallHighlights(context);
         if (options.Map) WorldMapRegions.Install(context);

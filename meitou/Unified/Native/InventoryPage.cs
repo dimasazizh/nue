@@ -12,14 +12,15 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
 {
     internal static InventoryPage Current { get; private set; }
 
-    internal UiRect View => new UiRect(Body + 86f * Scale, Top, 513f * Scale, 765f * Scale);
+    internal UiRect View => new UiRect(Body + 99f * Scale, Top + 19f * Scale, 487f * Scale, Left.Height - 61f * Scale);
 
     internal UiRect Search => Storage with
     {
         Height = 32f * Scale
     };
 
-    internal UiRect Tip => Left;
+    internal UiRect Chart => Left with {Y=Top+Left.Height-276*Scale,Height=276*Scale};
+    internal UiRect Tip => OverviewInventory.TradingPage ? TradeLayout.Middle : Left with {Height=Left.Height-(NativeInventory.EmptyInspector?40:284)*Scale};
 
     internal UiRect Main => Storage with
     {
@@ -41,9 +42,7 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         Height = Storage.Height - MainHeight - 137f * Scale
     };
 
-    internal UiRect Inspector => new UiRect(Body + 380f * Scale, Top + 778f * Scale, 194f * Scale, 32f * Scale);
-
-    internal UiRect LimbButton => new UiRect(Body + 111f * Scale, Top + 778f * Scale, 194f * Scale, 32f * Scale);
+    internal UiRect LimbButton => new UiRect(Body + 245.5f * Scale, Top + Left.Height - 32f * Scale, 194f * Scale, 32f * Scale);
 
     private static float CellScale;
 
@@ -126,7 +125,7 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
 
     private static void SaveScroll(object __instance, string id, out float __state)
     {
-        __state = ((id == "bag" || id == "loot-bag") ? Offsets(__instance).GetValueOrDefault(id) : 0f);
+        __state = ((id == "bag" || id == "loot-bag" || id==OverviewInventory.TradeBag) ? Offsets(__instance).GetValueOrDefault(id) : 0f);
     }
 
     private static void RestoreScroll(object __instance, string id, float __state)
@@ -139,7 +138,7 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
 
     internal static void Grid(object player, string id, List<UiControl> controls, CharacterSnapshot owner, UiRect area, float s)
     {
-        string key=id=="inventory" ? "main" : "backpack_content";
+        string key=id=="inventory" || id==OverviewInventory.TradeSlot ? "main" : "backpack_content";
         if (controls.Find(c=>c.Name==key) is not {} control || owner.ItemGrid is not {} grid) return;
         if (!owners.TryGetValue(id,out var previous) || previous!=owner.Id)
         {
@@ -160,7 +159,7 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         views[id]=area;
         float maximum=limits[id]=Math.Max(0,source.Width-area.Width);
         float dx=horizontal[id]=Math.Clamp(horizontal.GetValueOrDefault(id),0,maximum);
-        float x=area.X+Math.Max(0,(area.Width-source.Width)/2)-dx;
+        float x=area.X-dx;
         string prefix=$"inventory-item-{owner.Id}-";
         var names=grid.Items.Where(item=>item.Section==key).Select(item=>prefix+item.Index).ToHashSet();
         for(int i=0;i<controls.Count;i++)
@@ -206,10 +205,12 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
             {
                 Vector2 vector = (Vector2)Mouse.GetValue(value)!;
                 docking = Current.Area.Contains(vector.X, vector.Y);
+                HoveringTradeLeft=OverviewInventory.TradingPage && vector.X<TradeLayout.Middle.X;
             }
         }
     }
 
+    internal static bool HoveringTradeLeft {get;private set;}
     internal static bool Docking=>docking;
     private const float TipScale=1.24f;
     internal static readonly List<int> Paragraphs=[];
@@ -232,6 +233,11 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         if (controls.Count<=__state) return;
         var area=Current.Tip;
         var rows=controls.GetRange(__state,controls.Count-__state);
+        // Keep the native text and its colours, without the floating tooltip chrome.
+        rows.RemoveAll(c=>c.Name is "tooltip-plate" or "tooltip-panel" or "tooltip-box");
+        if (rows.Count==0) return;
+        controls.RemoveRange(__state,controls.Count-__state);
+        controls.AddRange(rows);
         float x=rows.Min(c=>c.Bounds.X), y=rows.Min(c=>c.Bounds.Y);
         float w=rows.Max(c=>c.Bounds.X+c.Bounds.Width)-x, h=rows.Max(c=>c.Bounds.Y+c.Bounds.Height)-y;
         var player=TooltipPlayer.GetValue(__instance)!;
@@ -271,13 +277,13 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
             }
             h-=cut;
         }
-        float sx=area.Width/Math.Max(1,w);
-        float scale=Math.Min(sx,area.Height/Math.Max(1,h));
+        float sx=(area.Width-20*Current.Scale)/Math.Max(1,w);
+        float scale=Math.Min(TipScale,Math.Min(sx,area.Height/Math.Max(1,h)));
         for(int i=0;i<rows.Count;i++)
         {
             var c=rows[i];
             var b=c.Bounds;
-            var target=new UiRect(area.X+(b.X-x)*sx,area.Y+(b.Y-y)*scale,b.Width*sx,b.Height*scale);
+            var target=new UiRect(area.X+10*Current.Scale+(b.X-x)*sx,area.Y+(b.Y-y)*scale,b.Width*sx,b.Height*scale);
             var placed=c with {Bounds=target,Clip=area,TextScale=c.TextScale*scale};
             // Draw arrows independently of the installed font's Unicode coverage.
             if (c.Name.Contains("-value-") && c.Caption is ['↑' or '↓',' ',..] &&
