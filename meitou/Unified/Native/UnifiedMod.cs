@@ -20,6 +20,8 @@ public sealed class UnifiedMod : IMod
         var options = new Options();
         context.AddSettings(options);
         NativeHud.Install(context, options);
+        FullscreenOverview.Install(context);
+        OverviewInventory.Install(context,options.Inventory);
         if (options.Inventory) NativeInventory.Install(context);
         if (options.AltCharacterNames) CharacterNameReveal.Install(context, options);
         if (options.AltHighlights) CharacterNameReveal.InstallHighlights(context);
