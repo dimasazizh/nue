@@ -8,9 +8,10 @@ internal sealed record Preferences
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NUE", "ui.json");
     internal static Preferences Current { get; set; } = Load();
     internal static Action<string>? Log;
-    public string Inspector { get; set; } = "Tabbed";
+    public string Inspector { get; set; } = "Native";
     public string Command { get; set; } = "Integrated";
     public string Orders { get; set; } = "Native";
+    public bool Background { get; set; } = true;
     public bool Icons { get; set; }
     public int? ActiveRgb { get; set; }
     public int? InactiveRgb { get; set; }

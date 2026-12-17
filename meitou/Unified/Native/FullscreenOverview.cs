@@ -9,15 +9,21 @@ internal static class FullscreenOverview
     internal static void Install(ModContext context)
     {
         var overview = NativeHud.Ui("Hud.MeitouOverviewWindow");
-        context.Harmony.Patch(AccessTools.Method(overview, "ResolveBounds",
-            [typeof(float), typeof(float), typeof(float), typeof(float)]),
+        // 0.33 adds a pointer argument. Both versions have one ResolveBounds
+        // method and share the first three parameters consumed by FillViewport.
+        var bounds = AccessTools.Method(overview, "ResolveBounds")
+            ?? throw new MissingMethodException(overview.FullName, "ResolveBounds");
+        context.Harmony.Patch(bounds,
             prefix: new HarmonyMethod(typeof(FullscreenOverview), nameof(FillViewport)));
-        context.Harmony.Patch(AccessTools.Method(overview, "HandleHeaderDrag"),
-            prefix: new HarmonyMethod(typeof(FullscreenOverview), nameof(DisableDrag)));
+        // 0.33 moved dragging into shared helpers. Fullscreen bounds already
+        // ignore drag offsets, so leave the helpers used by other windows alone.
+        if (overview.GetMethod("HandleHeaderDrag", AccessTools.all) is {} drag)
+            context.Harmony.Patch(drag,
+                prefix: new HarmonyMethod(typeof(FullscreenOverview), nameof(DisableDrag)));
     }
 
     // The tab strip, active tab and pointer coverage all use these same bounds.
-    // Keep the native scaled header and let the body take the remaining pixels.
+    // Reserve the native header height for the taller overview tabs.
     private static bool FillViewport(float __0, float __1, float __2,
         ref (UiRect Win, UiRect Head, UiRect Body) __result)
     {

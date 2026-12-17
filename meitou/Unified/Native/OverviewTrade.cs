@@ -153,14 +153,13 @@ internal sealed partial class NativeInventory
     {
         float s=TradeLayout.S;
         var area=TradeLayout.Area;
-        NativeHud.Panel(canvas,area with {Height=46*s});
         int Selector(bool other,string name,int index)
         {
             float x=other?area.X+area.Width-340*s:area.X+8*s;
             ulong key=other?0x4e55a020UL:0x4e55a010UL;
             UiRect Rect(float dx,float w)=>new(x+dx*s,area.Y+6*s,w*s,34*s);
             if (InventoryButton(canvas,key,Rect(0,34),"<",false)) return -1;
-            if (InventoryButton(canvas,key+1,Rect(40,180),name,true)) return other?3:-3;
+            if (MemberButton(canvas,key+1,Rect(40,180),other?right:left,name,true)) return other?3:-3;
             if (InventoryButton(canvas,key+2,Rect(226,34),">",false)) return 1;
             Caption(canvas,$"{index+1} / {count}",Rect(262,70),13*s);
             return 0;
@@ -169,9 +168,6 @@ internal sealed partial class NativeInventory
         float distance=MathF.Sqrt(delta.X*delta.X+delta.Z*delta.Z);
         string status=distance<=60?"Close enough to trade":distance>1000?"Out of trading range":"Trade range depends on location and custody";
         Caption(canvas,status,new(area.X+350*s,area.Y,area.Width-700*s,46*s),15*s);
-        NativeHud.Panel(canvas,new TradeLayout(false).Side);
-        NativeHud.Panel(canvas,TradeLayout.Middle);
-        NativeHud.Panel(canvas,new TradeLayout(true).Side);
         int l=Selector(false,first,a),r=Selector(true,second,b);
         return l!=0?l:r==3?3:r*2;
     }
@@ -183,20 +179,19 @@ internal sealed partial class NativeInventory
         var area=TradeLayout.Area;
         var panel=area with {Y=area.Y+52*s,Height=area.Height-52*s};
         RegisterOverlay.Invoke(Input.GetValue(canvas),[panel]);
-        NativeHud.Panel(canvas,panel);
         const ulong key=0x4e55b000;
-        int columns=Math.Max(1,(int)(panel.Width/(230*s)));
-        int capacity=columns*Math.Max(1,(int)((panel.Height-70*s)/(48*s)));
+        int columns=Math.Max(1,(int)(panel.Width/(160*s)));
+        int capacity=columns*Math.Max(1,(int)((panel.Height-70*s)/(166*s)));
         float pitch=(panel.Width-24*s)/columns;
         int pages=(members.Length+capacity-1)/capacity;
         page=Math.Min(page,pages-1);
         for(int i=0;i<capacity && page*capacity+i<members.Length;i++)
         {
             int index=page*capacity+i;
-            var rect=new UiRect(panel.X+12*s+i%columns*pitch,panel.Y+(12+48*(i/columns))*s,pitch-6*s,40*s);
+            var rect=new UiRect(panel.X+12*s+i%columns*pitch,panel.Y+(12+166*(i/columns))*s,pitch-6*s,154*s);
             string title=name(members[index]);
             if (index==excluded) Caption(canvas,title+" (other side)",rect,14*s);
-            else if (InventoryButton(canvas,key+(ulong)i,rect,title,false)) return index;
+            else if (MemberButton(canvas,key+(ulong)i,rect,members[index],title,members[index].Selected,true)) return index;
         }
         if (pages>1)
         {
@@ -258,16 +253,16 @@ internal sealed partial class NativeInventory
             return;
         }
         float load=grid.CarryCapacity>0?(grid.TotalWeight/grid.CarryCapacity??0):0;
-        var (burden,_)=((string,string?))Burden.Invoke(null,[member.Hud?.Encumbrance ?? grid.Burden])!;
-        Caption(canvas,"ENCUMBRANCE   "+burden,new(side.X,side.Y,side.Width*.45f,36*s),14*s);
-        Gauge(canvas,new(side.X+side.Width*.48f,side.Y+13*s,side.Width*.16f,10*s),load,
+        Caption(canvas,"WEIGHT",new(side.X+side.Width*.25f,side.Y,side.Width*.16f,36*s),14*s);
+        Gauge(canvas,new(side.X+side.Width*.42f,side.Y+13*s,side.Width*.16f,10*s),load,
             load>1?new Vector4(.9f,.34f,.2f,1):new Vector4(.6f,.75f,.45f,1));
         Caption(canvas,$"{grid.TotalWeight:0} / {grid.CarryCapacity:0} kg",
-            new(side.X+side.Width*.68f,side.Y,side.Width*.32f,36*s),14*s);
+            new(side.X+side.Width*.59f,side.Y,side.Width*.22f,36*s),14*s);
         foreach(var (box,title) in EquipmentLayout.TradeLabels(layout))
             Caption(canvas,title,box with {Y=box.Y+2*s,Height=14*s},12*s);
         foreach(bool bag in new[]{false,true})
         {
+            if (bag && !layout.HasBag) continue;
             var r=layout.Grid(bag);
             GridTitle(canvas,bag?"BACKPACK":"PERSONAL",new(r.X,r.Y-33*s,r.Width-84*s,27*s),s);
         }

@@ -42,14 +42,8 @@ internal static partial class OverviewInventory
     private static CharacterSnapshot? Lead(object player) =>
         ((IReadOnlyList<CharacterSnapshot>)Skills.Selected.Invoke(player,null)!).FirstOrDefault();
 
-    private static string SkillsTitle(object player)
-    {
-        const string title="Skills and attributes";
-        return Lead(player) is {} lead ? $"{title}   -   {Skills.Name.Invoke(player,[lead,ShownPlace.Panel])}" : title;
-    }
-
     // Use the same selected character, skill selection and training readouts as the
-    // native stats screen. The overview owns the header, close button and input.
+    // native stats screen. The overview handles navigation and input.
     private static void DrawSkills(object canvas,object player,UiRect area,float scale)
     {
         if (area.Width<=0 || area.Height<=0) return;

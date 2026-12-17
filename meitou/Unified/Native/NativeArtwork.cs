@@ -7,7 +7,7 @@ using Meitou.Modding;
 
 namespace Nue.Unified;
 
-internal static class NativeArtwork
+internal static partial class NativeArtwork
 {
     private static readonly PropertyInfo Renderer = AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"), "Renderer");
     private static readonly MethodInfo Texture = AccessTools.Method(Renderer.PropertyType, "Texture");
@@ -27,6 +27,27 @@ internal static class NativeArtwork
         var path = Path.Combine(folder,swamp ? "Swamp.png" : "Desert.png");
         if (Sample.Invoke(Textures.GetValue(player),["file:"+path]) is System.Runtime.CompilerServices.ITuple sample)
             Texture.Invoke(Renderer.GetValue(canvas),[sample[0],rect,new Vector4(0,0,1,1),Vector4.One,0f,false,null,0f,0f,0f,0f]);
+    }
+
+    private static string sands="";
+    internal static bool Icon(object canvas,object player,UiRect rect,string asset,float opacity)
+    {
+        if (Sample.Invoke(Textures.GetValue(player),["file:"+Path.Combine(folder,asset)])
+            is not System.Runtime.CompilerServices.ITuple image || image[0]==null) return false;
+        Texture.Invoke(Renderer.GetValue(canvas),[image[0],rect,new Vector4(0,0,1,1),
+            new Vector4(1,1,1,opacity),0f,false,null,0f,0f,0f,0f]);
+        return true;
+    }
+
+    internal static void Sands(object canvas,object player,UiRect viewport,float opacity=.30f)
+    {
+        if (viewport.Width<=0 || viewport.Height<=0 ||
+            Sample.Invoke(Textures.GetValue(player),[sands]) is not System.Runtime.CompilerServices.ITuple image ||
+            image[1] is not int w || image[2] is not int h || w<=0 || h<=0) return;
+        float cover=Math.Max(viewport.Width/w,viewport.Height/h);
+        float u=(1-viewport.Width/(w*cover))/2, v=(1-viewport.Height/(h*cover))/2;
+        Texture.Invoke(Renderer.GetValue(canvas),[image[0],viewport,new Vector4(u,v,1-u,1-v),
+            new Vector4(1,1,1,opacity),0f,false,null,0f,0f,0f,0f]);
     }
 
     private static string gearSheet="";
@@ -80,6 +101,7 @@ internal static class NativeArtwork
     internal static void Install(ModContext context)
     {
         folder = Path.Combine(context.Folder, "artwork");
+        sands="file:"+Path.Combine(folder,"Sands.jpeg");
         gearSheet="file:"+Path.Combine(folder,"nue_gear_slots.png");
         context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("Hud.MeitouInventoryWindows"),"DrawInventorySlot"),
             postfix:new HarmonyMethod(typeof(NativeArtwork),nameof(EmptyGear)));

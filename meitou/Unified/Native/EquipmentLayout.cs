@@ -316,7 +316,10 @@ internal static partial class EquipmentLayout
                 int row=Array.IndexOf(RightSlots,tile.Key);
                 bool onRight=row>=0;
                 if (!onRight) row=Array.IndexOf(LeftSlots,tile.Key);
-                area=new UiRect(body+(onRight?602:3)*unit,y+(39+94*row)*unit,80*unit,60*unit);
+                bool pack=tile.Key=="backpack_attach";
+                if (onRight) row=pack?0:row+1;
+                float column=onRight?602:3;
+                area=new UiRect(body+column*unit,y+(39+94*row)*unit,80*unit,60*unit);
             }
             Position(controls,tile.Key,area,area.Width,area.Height);
             int eye=controls.FindIndex(c=>c.Name=="slot-vis-"+tile.Key);
@@ -417,8 +420,8 @@ internal static partial class EquipmentLayout
         }
     }
 
-    private static readonly string[] RightSlots=["eyes_hats","head","eyes_eyes","neck","armour","eyes_belts","legs","boots"];
-    private static readonly string[] LeftSlots=["back","back_2","hip","shirt","gloves","belt","backpack_attach"];
+    internal static readonly string[] RightSlots=["eyes_hats","head","eyes_eyes","neck","armour","legs","boots","backpack_attach"];
+    internal static readonly string[] LeftSlots=["back","back_2","hip","shirt","gloves","belt","eyes_belts"];
     internal static readonly string[] Limbs=["left_arm_replace","right_arm_replace","left_leg_replace","right_leg_replace"];
 
     private static void LimbColumn(List<UiControl> controls,CharacterSnapshot owner,UiRect view,float unit)

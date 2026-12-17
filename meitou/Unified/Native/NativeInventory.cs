@@ -39,7 +39,7 @@ internal sealed partial class NativeInventory
     internal static readonly Dictionary<string,UiRect> AnimalAreas = [];
     private static readonly Dictionary<string,UiRect> windows = [];
     private readonly PreviewPose poseState = new();
-    private bool swamp, stats;
+    private bool stats;
     private bool inspecting,limbMode;
     private (float Yaw,float Zoom,bool Guard) savedPose;
     internal static bool Inspecting(bool right,CharacterId id)
@@ -94,6 +94,60 @@ internal sealed partial class NativeInventory
 
     // DrawScreen gives the underlying inventory window pointer ownership. Claim only
     // interactive additions, leaving native slots, title dragging and close controls alone.
+    internal static void IconHint(object canvas,UiRect box,string hint)
+    {
+        var input=Input.GetValue(canvas);
+        var p=(Vector2)Pointer.GetValue(input)!;
+        if (box.Contains(p.X,p.Y)) SelectorHint.Invoke(input,[box,hint]);
+    }
+
+    private static bool BareClick(object canvas,ulong id,UiRect box,out bool hovered)
+    {
+        var input=Input.GetValue(canvas);
+        RegisterOverlay.Invoke(input,[box]);
+        var hit=((bool,bool,bool,bool,bool))Interact.Invoke(input,[id,box,null,true,false])!;
+        hovered=hit.Item1;
+        return hit.Item3;
+    }
+
+    private static readonly PropertyInfo TabMotion=AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"),"Motion");
+    private static readonly MethodInfo FadeTab=AccessTools.Method(TabMotion.PropertyType,"Approach",
+        [typeof(ulong),typeof(float),typeof(float)]);
+    private static readonly PropertyInfo TabTokens=AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"),"Tokens"),
+        ActiveTabInk=AccessTools.Property(TabTokens.PropertyType,"PaperLight"),
+        InactiveTabInk=AccessTools.Property(TabTokens.PropertyType,"Main");
+
+    internal static bool OverviewTab(object canvas,ulong id,UiRect box,string title,bool active,float scale)
+    {
+        bool clicked=BareClick(canvas,id,box,out bool hovered);
+        float fade=(float)FadeTab.Invoke(TabMotion.GetValue(canvas),[id,hovered?1f:0f,.055f])!;
+        var renderer=Renderer.GetValue(canvas);
+        float size=22*scale;
+        float width=(float)PaintMethods.Measure.Invoke(renderer,[title,size,0f,true])!;
+        if (width>box.Width-4*scale) size*=(box.Width-4*scale)/width;
+        // Account for both bold strokes so their combined opacity fades from 50% to 100%.
+        var ink=(Vector4)(active?ActiveTabInk:InactiveTabInk).GetValue(TabTokens.GetValue(canvas))!;
+        ink.W=active?1f:1f-MathF.Sqrt(.5f*(1f-fade));
+        float offset=.5f*scale;
+        Text.Invoke(canvas,[title,box with {X=box.X-offset},size,ink,0f,true]);
+        Text.Invoke(canvas,[title,box with {X=box.X+offset},size,ink,0f,true]);
+        return clicked;
+    }
+
+    internal static void BackgroundIcon(object canvas,object player,UiRect box,bool enabled)
+    {
+        float height=box.Width/2;
+        box=box with {Y=box.Y+(box.Height-height)/2,Height=height};
+        var prefs=Preferences.Current;
+        if (enabled && BareClick(canvas,0x4e55b601UL,box,out _))
+        {
+            prefs.Background=!prefs.Background;
+            Preferences.Save();
+        }
+        NativeArtwork.Icon(canvas,player,box,prefs.Background?"nue_bg_on.png":"nue_bg_off.png",1f);
+        if (enabled) IconHint(canvas,box,prefs.Background?"Hide inventory and trade background":"Show inventory and trade background");
+    }
+
     private static bool InventoryButton(object canvas, ulong id, UiRect rect, string label, bool selected)
     {
         RegisterOverlay.Invoke(Input.GetValue(canvas), [rect]);
@@ -176,7 +230,7 @@ internal sealed partial class NativeInventory
             Owner.Invoke(Inventory.GetValue(player),["limbs"]) is CharacterSnapshot current && current.Id==owner.Id;
         SetLimbs(overlay);
         if (overlay || page) inspecting=false;
-        if (page) OverviewChart(canvas,owner,layout.Chart,s);
+        if (page) OverviewChart(canvas,player,owner,layout.Chart,s);
         Search(canvas,player,owner,page ? layout.Search : new(storage+12*s,y+48*s,384*s,30*s),s,right);
         bool bag=windows.ContainsKey(right ? "loot-bag" : "bag");
         if (!bag && owner.ItemGrid is {BagWidth:>0,BagHeight:>0} &&
@@ -195,7 +249,15 @@ internal sealed partial class NativeInventory
         var view=page ? layout.View : EquipmentLayout.Preview(x,y,s);
         float barY=view.Y+view.Height-36*s;
         if (!overlay) Orbit(canvas,view with {Y=view.Y+40*s,Height=view.Height-80*s});
-        NativeArtwork.Landscape(canvas,player,view,swamp);
+        if (page)
+        {
+            var renderer=Renderer.GetValue(canvas);
+            PaintMethods.Clip.Invoke(renderer,[view]);
+            try { NativeArtwork.Sands(canvas,player,OverviewInventory.Viewport,1f); }
+            finally { PaintMethods.Pop.Invoke(renderer,null); }
+            OverviewInventory.DrawTrash(canvas,player);
+        }
+        else NativeArtwork.Landscape(canvas,player,view,false);
         pixelWidth=Math.Clamp((int)view.Width,64,768);
         pixelHeight=Math.Clamp((int)view.Height,128,1536);
         if (image is {} sampled)
@@ -206,11 +268,9 @@ internal sealed partial class NativeInventory
             DrawLimbs(canvas,player,owner,frames["limbs"],s);
             return;
         }
-        float modeWidth=(view.Width-22*s)/2;
+        float modeWidth=view.Width-16*s;
         if (InventoryButton(canvas,Id+10,new(view.X+8*s,view.Y+6*s,modeWidth,28*s),poseState.Guard?"Stance":"Idle",false))
             poseState.Guard=!poseState.Guard;
-        if (InventoryButton(canvas,Id+12,new(view.X+14*s+modeWidth,view.Y+6*s,modeWidth,28*s),swamp?"Swamp":"Desert",false))
-            swamp=!swamp;
         if (InventoryButton(canvas,Id,new(view.X+8*s,barY,32*s,28*s),"<",false)) yaw-=MathF.PI/8;
         if (InventoryButton(canvas,Id+3,new(view.X+view.Width-40*s,barY,32*s,28*s),">",false)) yaw+=MathF.PI/8;
         var sliderHit=new UiRect(view.X+48*s,barY,view.Width-96*s,28*s);

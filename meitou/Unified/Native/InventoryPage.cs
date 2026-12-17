@@ -20,15 +20,17 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
     };
 
     internal UiRect Chart => Left with {Y=Top+Left.Height-276*Scale,Height=276*Scale};
-    internal UiRect Tip => OverviewInventory.TradingPage ? TradeLayout.Middle : Left with {Height=Left.Height-(NativeInventory.EmptyInspector?40:284)*Scale};
+    internal UiRect Tip => OverviewInventory.TradingPage ? TradeLayout.Middle : Left with {Height=Left.Height-284*Scale};
 
     internal UiRect Main => Storage with
     {
+        Width = Storage.Width - 154 * Scale,
         Y = Top + 82f * Scale,
         Height = MainHeight
     };
 
     private float MainHeight => Math.Min(250f * CellScale, Storage.Height * 0.39f);
+    internal static UiRect TrashTarget { get; private set; }
 
     internal UiRect BagTitle => Storage with
     {
@@ -138,6 +140,7 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
 
     internal static void Grid(object player, string id, List<UiControl> controls, CharacterSnapshot owner, UiRect area, float s)
     {
+        if (id=="inventory") TrashTarget=default;
         string key=id=="inventory" || id==OverviewInventory.TradeSlot ? "main" : "backpack_content";
         if (controls.Find(c=>c.Name==key) is not {} control || owner.ItemGrid is not {} grid) return;
         if (!owners.TryGetValue(id,out var previous) || previous!=owner.Id)
@@ -150,6 +153,13 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         if (source.Width<=0 || source.Height<=0) return;
         float cell=Convert.ToSingle(Cell.GetValue(player));
         float gutter=source.Height>area.Height ? 24*Convert.ToSingle(AccessTools.Property(Player,"UiScale").GetValue(player)) : 0;
+        if (id=="inventory" && !OverviewInventory.TradingPage)
+        {
+            float edge=138*s;
+            float right=area.X+Math.Min(area.Width,source.Width+gutter);
+            TrashTarget=new(right+(Current.Storage.X+Current.Storage.Width-right-edge)/2,
+                area.Y+(area.Height-edge)/2,edge,edge);
+        }
         if (source.Width>area.Width-gutter) area=area with {Height=area.Height-20*s};
         if (cell>0 && source.Height>area.Height && area.Height>=cell)
             area=area with {Height=MathF.Floor(area.Height/cell)*cell};

@@ -12,6 +12,8 @@ public sealed class UnifiedMod : IMod
         [Setting("Default inventory inspector", VisibleWhen=nameof(Inventory),
             Options=new[] {"Empty","Spider chart","Armor stack graph","Health bars"})]
         public string InventoryInspector { get; set; } = "Empty";
+        [Setting("Pause game while Overview is open")] public bool PauseOverview { get; set; } = true;
+        [Setting("Animate and center overview tabs")] public bool CenterTabs { get; set; } = true;
         [Setting("Compass")] public bool Compass { get; set; } = true;
         [Setting("Alt names")] public bool AltCharacterNames { get; set; } = true;
         [Setting("Alt highlights")] public bool AltHighlights { get; set; } = true;
@@ -24,7 +26,7 @@ public sealed class UnifiedMod : IMod
         context.AddSettings(options);
         NativeHud.Install(context, options);
         FullscreenOverview.Install(context);
-        OverviewInventory.Install(context,options.Inventory);
+        OverviewInventory.Install(context,options);
         if (options.Inventory) NativeInventory.Install(context,options);
         if (options.AltCharacterNames) CharacterNameReveal.Install(context, options);
         if (options.AltHighlights) CharacterNameReveal.InstallHighlights(context);
