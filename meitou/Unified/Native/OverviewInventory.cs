@@ -154,6 +154,8 @@ internal static partial class OverviewInventory
         foreach(string method in new[]{"AddTutorialPanel","AddTutorialHighlight"})
             context.Harmony.Patch(AccessTools.Method(tutorial,method),prefix:Hook(nameof(ShowTutorial)));
         context.Harmony.Patch(AccessTools.Method(overview,"ShownTabs"),postfix:Hook(nameof(Tabs)));
+        context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("Kit.KitCanvas"),"Plate"),
+            prefix:Hook(nameof(SquareOverviewPlate)));
         context.Harmony.Patch(AccessTools.Method(overview,"DrawHeader"),prefix:Hook(nameof(Backdrop)));
         context.Harmony.Patch(AccessTools.Method(overview,"DrawTabStrip"),prefix:Hook(nameof(SelectTab)),postfix:Hook(nameof(SwitchTab)));
         context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("PortraitBar"),"PortraitMemberAt"),prefix:Hook(nameof(AllowHudPortrait)));
@@ -279,6 +281,16 @@ internal static partial class OverviewInventory
 
     internal static UiRect Viewport {get;private set;}
 
+    // Only the outer plate, drawn before DrawHeader, touches all four edges.
+    private static object? pendingOverviewCanvas;
+    private static void SquareOverviewPlate(object __instance,UiRect __0,ref float __1,ref bool __4)
+    {
+        if (!ReferenceEquals(__instance,pendingOverviewCanvas) || !__0.Equals(Viewport)) return;
+        pendingOverviewCanvas=null;
+        __1=0f;    // radius
+        __4=false; // drop shadow
+    }
+
     // The native plate has been drawn, and the overview fade is still active.
     private static bool Backdrop(object canvas,object player,ref bool __result)
     {
@@ -316,6 +328,7 @@ internal static partial class OverviewInventory
         trash=default;
         SyncPause(player);
         Viewport=new UiRect(0,0,viewportW,viewportH);
+        pendingOverviewCanvas=canvas;
         splitOverlay=shared;
         var host=Screens.GetValue(player)!;
         fading=ReferenceEquals(lastPlayer,player) && (lastTab==Tab || lastTab==SkillsTab)
@@ -324,6 +337,7 @@ internal static partial class OverviewInventory
 
     private static void EndOverview(object player,bool __result)
     {
+        pendingOverviewCanvas=null;
         splitOverlay=false;
         fading=false;
         if (!__result)
