@@ -68,10 +68,11 @@ internal static partial class NativeArtwork
             return;
         }
         if (!member.CombatMode) return;
-        float pulse=(float)(.5-.5*Math.Cos(time*Math.Tau/1.30));
+        double combatTime=time*.25;
+        float pulse=(float)(.5-.5*Math.Cos(combatTime*Math.Tau/1.30));
         Rect.Invoke(painter,[face,new Vector4(.9f,.12f,.04f,.06f+.15f*pulse),2f,null,1f,0f]);
         if (store==null || Sample.Invoke(store,[Portrait.Combat]) is not ITuple atlas) return;
-        int frame=(int)(time%20*20);
+        int frame=(int)(combatTime%20*20);
         float u=frame%20/20f,v=frame/20/20f;
         Texture.Invoke(painter,[atlas[0],face,new Vector4(u,v,u+.05f,v+.05f),
             new Vector4(1,1,1,.65f+.35f*pulse),0f,false,null,0f,0f,0f,0f]);
