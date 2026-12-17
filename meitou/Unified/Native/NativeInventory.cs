@@ -78,11 +78,15 @@ internal sealed partial class NativeInventory
     {
         inspectorSettings=options;
         data=context.Data;
-        EquipmentLayout.Install(context);
-        var windows = NativeHud.Ui("Hud.MeitouInventoryWindows");
         HarmonyMethod Patch(string name) => new(typeof(NativeInventory), name);
-        context.Harmony.Patch(AccessTools.Method(windows, "Draw"), prefix: Patch(nameof(Begin)), postfix: Patch(nameof(Panel)));
-        context.Harmony.Patch(AccessTools.Method(windows, "DrawScreen"), prefix: Patch(nameof(ObserveBounds)));
+        // Skills uses the stage even when inventory replacement is disabled.
+        if (options.Inventory)
+        {
+            EquipmentLayout.Install(context);
+            var windows = NativeHud.Ui("Hud.MeitouInventoryWindows");
+            context.Harmony.Patch(AccessTools.Method(windows, "Draw"), prefix: Patch(nameof(Begin)), postfix: Patch(nameof(Panel)));
+            context.Harmony.Patch(AccessTools.Method(windows, "DrawScreen"), prefix: Patch(nameof(ObserveBounds)));
+        }
         context.Harmony.Patch(AccessTools.Method(Feed, "FillDrawList"), postfix: Patch(nameof(Prepare)));
         context.Harmony.Patch(AccessTools.Method(Render, "StageCamera"), postfix: Patch(nameof(FrameAvatar)));
         context.Harmony.Patch(AccessTools.Method(Render, "DrawPortraits"), postfix: Patch(nameof(Paint)));
@@ -164,7 +168,7 @@ internal sealed partial class NativeInventory
     {
         NativeArtwork.SetPlayer(player);
         InventoryPage.Active=false;
-        if (InventoryPage.Barter && NativeSubject.Session(player)?.CurrentSnapshot.Trade==null)
+        if (InventoryPage.Barter && NativeSubject.Session(player)?.CurrentSnapshot.Trade==null && !OverviewInventory.LootOpen(player) && EquipmentLayout.ContainerScreen(player)==null)
             ResetShop();
         InventoryPage.Barter=false;
         frames.Clear();
@@ -185,11 +189,31 @@ internal sealed partial class NativeInventory
     private static void Panel(object canvas, object player, bool __runOriginal)
     {
         if (!__runOriginal) return;
+        if (OverviewInventory.ShowingSkills(player)) return;
+        ClearSkillsPreview();
         if (DrawBarter(canvas,player)) return;
         foreach (var id in new[]{"bag","loot-bag"})
             if (windows.TryGetValue(id,out var bag)) HorizontalScroll(canvas,id,bag.Width/384);
         if (!OverviewInventory.PendingFade(player)) primary.Show(canvas,player,"inventory");
         partner.Show(canvas,player,"loot");
+    }
+
+    private void SelectAvatar(CharacterSnapshot owner)
+    {
+        if (lastOwner != owner.Id)
+        {
+            image = null;
+            lastOwner = owner.Id;
+            selectedPart=null;
+            query="";
+            inspecting=false;
+            SetLimbs(false);
+            poseRig = null;
+            framePoints = null;
+            poseState.Reset();
+            yaw = owner.Animal ? .85f : .12f;
+            zoom = 1;
+        }
     }
 
     private void Show(object canvas, object player, string screen)
@@ -204,23 +228,21 @@ internal sealed partial class NativeInventory
             image = null;
             return;
         }
-        if (lastOwner != owner.Id)
-        {
-            image = null;
-            lastOwner = owner.Id;
-            selectedPart=null;
-            query="";
-            inspecting=false;
-            SetLimbs(false);
-            poseRig = null;
-            framePoints = null;
-            poseState.Reset();
-            yaw = .12f;
-            zoom = 1;
-        }
+        SelectAvatar(owner);
         bool right = screen=="loot";
         if (owner.Animal)
         {
+            if (!right && (OverviewInventory.Embedded(player) || OverviewInventory.FadingInventory))
+            {
+                var pageLayout=InventoryPage.Current;
+                var animal=AnimalLayout.Inventory(pageLayout,owner);
+                AnimalLabels(canvas,animal,owner);
+                InteractiveAvatar(canvas,owner,animal.View);
+                Search(canvas,player,owner,pageLayout.Search,pageLayout.Scale,false);
+                OverviewChart(canvas,owner:owner,player:player,box:pageLayout.Chart,s:pageLayout.Scale);
+                OverviewInventory.DrawTrash(canvas,player,animal.Trash);
+                return;
+            }
             if (AnimalAreas.TryGetValue(screen,out var area))
             {
                 float a=area.Height/EquipmentLayout.WindowHeight;
@@ -256,6 +278,30 @@ internal sealed partial class NativeInventory
         }
         subject=owner;
         var view=page ? layout.View : EquipmentLayout.Preview(x,y,s);
+        DrawAvatar(canvas,player,owner,view,s,page,overlay);
+        if (page) OverviewInventory.DrawTrash(canvas,player);
+    }
+
+    private bool skillsPreview;
+    internal static void ClearSkillsPreview()
+    {
+        if (!primary.skillsPreview) return;
+        primary.skillsPreview=false;
+        primary.subject=null;
+    }
+
+    internal static void SkillsAvatar(object canvas,object player,CharacterSnapshot lead,UiRect view,float scale)
+    {
+        primary.SelectAvatar(lead);
+        primary.SetLimbs(false);
+        primary.skillsPreview=true;
+        primary.subject=lead;
+        partner.subject=null;
+        primary.DrawAvatar(canvas,player,lead,view,scale,true,false);
+    }
+
+    private void DrawAvatar(object canvas,object player,CharacterSnapshot owner,UiRect view,float s,bool page,bool overlay)
+    {
         float barY=view.Y+view.Height-36*s;
         if (!overlay) Orbit(canvas,view with {Y=view.Y+40*s,Height=view.Height-80*s});
         if (page)
@@ -264,7 +310,6 @@ internal sealed partial class NativeInventory
             PaintMethods.Clip.Invoke(renderer,[view]);
             try { NativeArtwork.Sands(canvas,player,OverviewInventory.Viewport,1f); }
             finally { PaintMethods.Pop.Invoke(renderer,null); }
-            OverviewInventory.DrawTrash(canvas,player);
         }
         else NativeArtwork.Landscape(canvas,player,view,false);
         pixelWidth=Math.Clamp((int)view.Width,64,768);
@@ -278,7 +323,7 @@ internal sealed partial class NativeInventory
             return;
         }
         float modeWidth=view.Width-16*s;
-        if (InventoryButton(canvas,Id+10,new(view.X+8*s,view.Y+6*s,modeWidth,28*s),poseState.Guard?"Stance":"Idle",false))
+        if (!owner.Animal && InventoryButton(canvas,Id+10,new(view.X+8*s,view.Y+6*s,modeWidth,28*s),poseState.Guard?"Stance":"Idle",false))
             poseState.Guard=!poseState.Guard;
         if (InventoryButton(canvas,Id,new(view.X+8*s,barY,32*s,28*s),"<",false)) yaw-=MathF.PI/8;
         if (InventoryButton(canvas,Id+3,new(view.X+view.Width-40*s,barY,32*s,28*s),">",false)) yaw+=MathF.PI/8;

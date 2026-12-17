@@ -20,13 +20,18 @@ internal class PreviewPose
     private readonly Stopwatch Clock = new();
     private static readonly string[] Standing = ["idle_stand_normal", "idle_stand_relax", "idle_stand_confident", "idle_stand_guard"];
     private string[]? idles;
+    private SkeletonRig? currentRig;
     internal bool Guard, Fitting;
-    internal void SetRig(SkeletonRig rig) =>
+    internal void SetRig(SkeletonRig rig)
+    {
+        currentRig=rig;
         idles = Standing.Where(name => rig.Clip(name) != null).ToArray();
+    }
 
     internal void Reset()
     {
         idles = null;
+        currentRig = null;
         Guard = false;
         Clock.Restart();
     }
@@ -38,6 +43,18 @@ internal class PreviewPose
         var lengths = Lengths.GetValue(host) as AnimationLengths;
         double seconds = Fitting ? 0 : Clock.Elapsed.TotalSeconds;
         var poses = new List<CharacterPose>(4);
+        if (actor.Animal)
+        {
+            var idle=look.Body?.IdleStance;
+            var clip=string.IsNullOrEmpty(idle) ? null : currentRig?.Clip(idle);
+            clip ??= currentRig?.Clip("idle") ?? currentRig?.Clip("idle_stand_normal");
+            if (clip is {Length:>0})
+                poses.Add(new(clip.Name,(float)(seconds%clip.Length),1));
+            else
+                foreach(var layer in actor.Animations)
+                    poses.Add(new(layer.Name,layer.Time,layer.Weight));
+            return poses;
+        }
         if (Guard && Library.GetValue(host) is AnimationLibrary library)
         {
             var preferred = actor.BackDrawn ? WeaponShown.BackDrawn : WeaponShown.Drawn;

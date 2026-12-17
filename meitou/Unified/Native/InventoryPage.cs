@@ -130,7 +130,7 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
 
     private static void SaveScroll(object __instance, string id, out float __state)
     {
-        __state = ((id == "bag" || id == "loot-bag" || id==OverviewInventory.TradeBag) ? Offsets(__instance).GetValueOrDefault(id) : 0f);
+        __state = ((id == "bag" || id == "loot-bag" || id==OverviewInventory.TradeBag || id is "storage" or "bench") ? Offsets(__instance).GetValueOrDefault(id) : 0f);
     }
 
     private static void RestoreScroll(object __instance, string id, float __state)
@@ -141,16 +141,19 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         }
     }
 
+    private static string? scrollSite;
     internal static void Grid(object player, string id, List<UiControl> controls, CharacterSnapshot owner, UiRect area, float s,
-        CharacterId? trader=null)
+        CharacterId? trader=null,string? site=null)
     {
         if (id=="inventory") TrashTarget=default;
-        string key=id=="inventory" || id==OverviewInventory.TradeSlot ? "main" : "backpack_content";
+        string key=id is "inventory" or "loot" || id==OverviewInventory.TradeSlot ? "main" : "backpack_content";
         if (controls.Find(c=>c.Name==key) is not {} control || owner.ItemGrid is not {} grid) return;
         var identity=trader??owner.Id;
-        if (!owners.TryGetValue(id,out var previous) || previous!=identity)
+        // Container scroll belongs to the site, independent of the selected squad member.
+        if (site!=null ? site!=scrollSite : !owners.TryGetValue(id,out var previous) || previous!=identity)
         {
-            owners[id]=identity;
+            if (site!=null) scrollSite=site;
+            else owners[id]=identity;
             horizontal[id]=0;
             ((Dictionary<string,float>)Scroll.GetValue(Bars.GetValue(player))!).Remove(id);
         }
@@ -175,8 +178,8 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         float maximum=limits[id]=Math.Max(0,source.Width-area.Width);
         float dx=horizontal[id]=Math.Clamp(horizontal.GetValueOrDefault(id),0,maximum);
         float x=area.X-dx;
-        string prefix=trader.HasValue?"trade-item-":$"inventory-item-{owner.Id}-";
-        var names=trader.HasValue?null:grid.Items.Where(item=>item.Section==key).Select(item=>prefix+item.Index).ToHashSet();
+        string prefix=site!=null?"machine-item-":trader.HasValue?"trade-item-":$"inventory-item-{owner.Id}-";
+        var names=site!=null || trader.HasValue?null:grid.Items.Where(item=>item.Section==key).Select(item=>prefix+item.Index).ToHashSet();
         for(int i=0;i<controls.Count;i++)
         {
             var c=controls[i];

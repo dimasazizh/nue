@@ -40,7 +40,7 @@ internal static partial class OverviewInventory
     {
         var player=TutorialOwner.GetValue(__instance);
         // The overview can still be drawing its closing fade after leaving the stack.
-        return !ReferenceEquals(player,lastPlayer) &&
+        return !BarterOpen(player) && !ReferenceEquals(player,lastPlayer) &&
             !((List<string>)Stack.GetValue(Screens.GetValue(player))!).Contains("overview");
     }
 
@@ -84,8 +84,14 @@ internal static partial class OverviewInventory
             ShouldPause(player) != (pausedClock==session.Simulation))
             MenuPause.Invoke(player,null);
     }
+    internal static bool LootOpen(object player)
+    {
+        var open=(List<string>)Stack.GetValue(Screens.GetValue(player))!;
+        return open.Contains("loot") && open.Contains("inventory");
+    }
+
     private static bool BarterOpen(object? player) => includeInventory && player!=null &&
-        ((List<string>)Stack.GetValue(Screens.GetValue(player))!).Contains("trader");
+        (((List<string>)Stack.GetValue(Screens.GetValue(player))!).Contains("trader") || LootOpen(player) || EquipmentLayout.ContainerScreen(player)!=null);
     internal static bool CoversHud => BarterOpen(currentPlayer) || lastPlayer!=null && OpenOverview(lastPlayer);
     private static bool AllowHudPortrait() => !CoversHud;
 
@@ -109,10 +115,10 @@ internal static partial class OverviewInventory
         return false;
     }
 
-    internal static void DrawTrash(object canvas,object player)
+    internal static void DrawTrash(object canvas,object player,UiRect? target=null)
     {
         if (fading || lastTab!=Tab || !Embedded(player)) return;
-        var box=InventoryPage.TrashTarget;
+        var box=target??InventoryPage.TrashTarget;
         if (box.Width<=0) return;
         if (NativeArtwork.Icon(canvas,player,box,"nue_trash.png",1f))
         {
@@ -295,7 +301,7 @@ internal static partial class OverviewInventory
         foreach(var frame in (System.Collections.IEnumerable)LastFrame.GetValue(Screens.GetValue(player))!)
         {
             if (FrameId.GetValue(frame) is string id &&
-                (id is "inventory" or "bag" or "limbs" or "trader" || id==TradeSlot || id==TradeBag) &&
+                (id is "inventory" or "bag" or "limbs" or "loot" or "loot-bag" or "trader" or "storage" or "bench" or "building" || id==TradeSlot || id==TradeBag) &&
                 Controls.GetValue(frame) is IReadOnlyList<UiControl> controls && controls.Contains(hit))
                 return true;
         }
@@ -304,6 +310,7 @@ internal static partial class OverviewInventory
 
     private static void StartOverview(object canvas,object player,float viewportW,float viewportH)
     {
+        NativeInventory.ClearSkillsPreview();
         // Clear the underlying HUD's hint before Overview registers its own hints.
         if (shared && OpenOverview(player)) HoverTip.SetValue(CanvasInput.GetValue(canvas),null);
         trash=default;

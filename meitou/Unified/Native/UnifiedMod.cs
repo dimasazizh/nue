@@ -27,7 +27,7 @@ public sealed class UnifiedMod : IMod
         NativeHud.Install(context, options);
         FullscreenOverview.Install(context);
         OverviewInventory.Install(context,options);
-        if (options.Inventory) NativeInventory.Install(context,options);
+        NativeInventory.Install(context,options);
         if (options.AltCharacterNames) CharacterNameReveal.Install(context, options);
         if (options.AltHighlights) CharacterNameReveal.InstallHighlights(context);
         if (options.Map) WorldMapRegions.Install(context);

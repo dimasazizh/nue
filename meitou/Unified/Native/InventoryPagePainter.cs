@@ -32,7 +32,7 @@ internal sealed partial class NativeInventory
         NativeArtwork.SetPlayer(player);
         InventoryPage.Active=!OverviewInventory.FadingInventory;
         PaintCells(canvas,player,id,controls,page.Scale);
-        if (id=="bag")
+        if (id=="bag" && !controls.Any(c=>c.Properties.ContainsKey("NueAnimal")))
         {
             string title=controls.First(c=>c.Type=="Window").Caption;
             GridTitle(canvas,string.IsNullOrWhiteSpace(title)?"Backpack":title,
@@ -99,7 +99,8 @@ internal sealed partial class NativeInventory
             }
             finally { if (c.Clip!=null) PaintMethods.Pop.Invoke(renderer,null); }
         }
-        HorizontalScroll(canvas,id,scale);
+        if (controls.Any(c=>c.Name is "main" or "backpack_content"))
+            HorizontalScroll(canvas,id,scale);
     }
 
     private static void HorizontalScroll(object canvas,string id,float scale)
@@ -110,7 +111,7 @@ internal sealed partial class NativeInventory
         var ptr=(Vector2)Pointer.GetValue(input)!;
         var track=new UiRect(view.X,view.Y+view.Height+2*scale,view.Width,16*scale);
         float thumb=track.Width*track.Width/(track.Width+maximum);
-        ulong key=id switch {"inventory"=>0x4e558010UL,"bag"=>0x4e558011UL,_ when id==OverviewInventory.TradeSlot=>0x4e558013UL,_=>0x4e558012UL};
+        ulong key=id switch {"inventory"=>0x4e558010UL,"bag"=>0x4e558011UL,"loot"=>0x4e558013UL,_ when id==OverviewInventory.TradeSlot=>0x4e558013UL,_=>0x4e558012UL};
         RegisterOverlay.Invoke(input,[track]);
         Interact.Invoke(input,[key,track,"Scroll horizontally",false,true]);
         if (ActiveId.GetValue(input) is ulong active && active==key)

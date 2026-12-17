@@ -12,6 +12,9 @@ internal static partial class OverviewInventory
     private static bool SkillsSelected(object player) =>
         (int)GetTab.Invoke(Screens.GetValue(player),["overview","TabsMain"])! == SkillsTab;
 
+    internal static bool ShowingSkills(object player) =>
+        OpenOverview(player) && SkillsSelected(player) && !BarterOpen(player);
+
     private static bool ToggleSkills(object __instance,string action)
     {
         if (action!="stats") return true;
@@ -48,6 +51,17 @@ internal static partial class OverviewInventory
     {
         if (area.Width<=0 || area.Height<=0) return;
         var lead=Lead(player);
+        if (lead is {Appearance:not null})
+        {
+            // Reserve the native text grid's minimum width before sizing the portrait.
+            float unit=Math.Min(scale,Math.Min(area.Width/1280f,area.Height/646f));
+            float gap=16*unit;
+            float width=Math.Min(area.Width-940*unit-gap,
+                Math.Min(area.Width*.26f,area.Height*.54f));
+            var view=area with {Width=width};
+            NativeInventory.SkillsAvatar(canvas,player,lead,view,unit);
+            area=area with {X=area.X+width+gap,Width=area.Width-width-gap};
+        }
         float s=Math.Min(scale,Math.Min(area.Width/940f,area.Height/646f));
         float y=area.Y;
         UiRect Row(float height)

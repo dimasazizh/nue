@@ -66,24 +66,41 @@ internal sealed partial class NativeInventory
         if (framePoints == null || framedKey != r.Key || framedGuard != poseState.Guard || !ReferenceEquals(asset,framedAsset))
         {
             var points = new List<Vector3>();
-            foreach (var name in FrameBones)
-                if (rig.Handle(name) is int h && (uint)h < (uint)bones.Length)
-                    points.Add(Vector3.TransformNormal(Vector3.Transform(rig.BindPosition[h],bones[h]),world));
-            if (points.Count < 3 || Vector3.DistanceSquared(points[0],points[^1]) < 1) return;
-            float stature = Math.Max(1, (rig.HeadBone >= 0 ? rig.BindPosition[rig.HeadBone].Length() : 20)
-                * Vector3.TransformNormal(Vector3.UnitY,world).Length());
-            framePadding = stature * .055f;
-            // The head joint is inside the skull. Extend the posed neck-to-head axis to frame the crown.
-            eyeHeight = points.Max(p => p.Y);
-            if (rig.Handle("Bip01 Head") is int head && head < bones.Length &&
-                rig.Handle("Bip01 Neck") is int neck && neck < bones.Length)
+            if (subject?.Animal==true)
             {
-                var headPoint = Vector3.TransformNormal(Vector3.Transform(rig.BindPosition[head], bones[head]), world);
-                var neckPoint = Vector3.TransformNormal(Vector3.Transform(rig.BindPosition[neck], bones[neck]), world);
-                var neckToHead = headPoint - neckPoint;
-                var crown = neckToHead.LengthSquared() > 1e-4f ? Vector3.Normalize(neckToHead) : Vector3.UnitY;
-                points.Add(headPoint + crown * (stature * .12f));
-                eyeHeight = headPoint.Y + neckToHead.Y * .35f;
+                // Animal rigs have species-specific bone names and proportions.
+                for(int i=0;i<Math.Min(rig.BoneCount,bones.Length);i++)
+                {
+                    var point=Vector3.TransformNormal(Vector3.Transform(rig.BindPosition[i],bones[i]),world);
+                    if (float.IsFinite(point.LengthSquared())) points.Add(point);
+                }
+                if (points.Count<2) return;
+                var span=points.Aggregate(Vector3.Max)-points.Aggregate(Vector3.Min);
+                if (span.LengthSquared()<1) return;
+                framePadding=span.Length()*.11f;
+                eyeHeight=points.Max(p=>p.Y);
+            }
+            else
+            {
+                foreach (var name in FrameBones)
+                    if (rig.Handle(name) is int h && (uint)h < (uint)bones.Length)
+                        points.Add(Vector3.TransformNormal(Vector3.Transform(rig.BindPosition[h],bones[h]),world));
+                if (points.Count < 3 || Vector3.DistanceSquared(points[0],points[^1]) < 1) return;
+                float stature = Math.Max(1, (rig.HeadBone >= 0 ? rig.BindPosition[rig.HeadBone].Length() : 20)
+                    * Vector3.TransformNormal(Vector3.UnitY,world).Length());
+                framePadding = stature * .055f;
+                // The head joint is inside the skull. Extend the posed neck-to-head axis to frame the crown.
+                eyeHeight = points.Max(p => p.Y);
+                if (rig.Handle("Bip01 Head") is int head && head < bones.Length &&
+                    rig.Handle("Bip01 Neck") is int neck && neck < bones.Length)
+                {
+                    var headPoint = Vector3.TransformNormal(Vector3.Transform(rig.BindPosition[head], bones[head]), world);
+                    var neckPoint = Vector3.TransformNormal(Vector3.Transform(rig.BindPosition[neck], bones[neck]), world);
+                    var neckToHead = headPoint - neckPoint;
+                    var crown = neckToHead.LengthSquared() > 1e-4f ? Vector3.Normalize(neckToHead) : Vector3.UnitY;
+                    points.Add(headPoint + crown * (stature * .12f));
+                    eyeHeight = headPoint.Y + neckToHead.Y * .35f;
+                }
             }
             framePoints = points.ToArray();
             framedGuard = poseState.Guard;

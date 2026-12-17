@@ -64,7 +64,7 @@ internal static partial class OverviewInventory
         var snapshot=session.CurrentSnapshot;
         var ids=snapshot.PlayerSquads.SelectMany(group=>group.Members).Distinct().ToArray();
         var valid=ids.ToHashSet();
-        var available=snapshot.Characters.Where(c=>valid.Contains(c.Id) && !c.Animal)
+        var available=snapshot.Characters.Where(c=>valid.Contains(c.Id))
             .ToDictionary(c=>c.Id);
         var members=ids.Where(available.ContainsKey).Select(id=>available[id]).ToArray();
         float s=InventoryPage.HeaderScale(area,scale);
@@ -228,7 +228,7 @@ internal sealed partial class NativeInventory
         NativeArtwork.SetPlayer(player);
         InventoryPage.Active=true;
         PaintCells(canvas,player,id,controls,s);
-        if (!pageQuality || id=="bag" || id==OverviewInventory.TradeBag) return;
+        if (!pageQuality || id is "bag" or "loot-bag" || id==OverviewInventory.TradeBag) return;
         var tips=TradeQuality.Tips.GetValue(player);
         foreach(var c in controls)
         {
@@ -268,6 +268,13 @@ internal sealed partial class NativeInventory
             load>1?new Vector4(.9f,.34f,.2f,1):new Vector4(.6f,.75f,.45f,1));
         Caption(canvas,$"{grid.TotalWeight:0} / {grid.CarryCapacity:0} kg",
             new(side.X+side.Width*.59f,side.Y,side.Width*.22f,36*s),14*s);
+        if (member.Animal)
+        {
+            var animal=AnimalLayout.Trade(layout,member);
+            AnimalLabels(canvas,animal,member);
+            InteractiveAvatar(canvas,member,animal.View);
+            return;
+        }
         foreach(var (box,title) in EquipmentLayout.TradeLabels(layout))
             Caption(canvas,title,box with {Y=box.Y+2*s,Height=14*s},12*s);
         foreach(bool bag in new[]{false,true})
@@ -276,6 +283,12 @@ internal sealed partial class NativeInventory
             var r=layout.Grid(bag);
             GridTitle(canvas,bag?"BACKPACK":"PERSONAL",new(r.X,r.Y-33*s,r.Width-84*s,27*s),s);
         }
+        InteractiveAvatar(canvas,member,layout.Preview);
+    }
+
+    private void InteractiveAvatar(object canvas,CharacterSnapshot member,UiRect view)
+    {
+        if (view.Width<=0 || view.Height<=0) return;
         if (lastOwner!=member.Id)
         {
             lastOwner=member.Id;
@@ -283,11 +296,11 @@ internal sealed partial class NativeInventory
             poseRig=null;
             framePoints=null;
             poseState.Reset();
-            yaw=.12f;
+            yaw=member.Animal ? .85f : .12f;
             zoom=1;
         }
         subject=member;
-        var view=layout.Preview;
+
         Orbit(canvas,view);
         pixelWidth=(int)view.Width;
         pixelHeight=(int)view.Height;

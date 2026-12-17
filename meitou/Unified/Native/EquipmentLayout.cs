@@ -57,6 +57,10 @@ internal static partial class EquipmentLayout
             postfix: new HarmonyMethod(typeof(EquipmentLayout),nameof(ShowLimbs)));
         context.Harmony.Patch(AccessTools.Method(Windows,"BagWanted"),
             postfix: new HarmonyMethod(typeof(EquipmentLayout),nameof(KeepBagOpen)));
+        context.Harmony.Patch(AccessTools.Method(Trade.PropertyType,"SyncLootBag"),
+            prefix: new HarmonyMethod(typeof(EquipmentLayout),nameof(OpenLootBag)));
+        context.Harmony.Patch(AccessTools.Method(Windows,"WantsBag"),
+            postfix: new HarmonyMethod(typeof(EquipmentLayout),nameof(AnimalBag)));
     }
 
     private static readonly FieldInfo Held=AccessTools.Field(Windows,"Held");
@@ -92,6 +96,21 @@ internal static partial class EquipmentLayout
     private static void KeepBagOpen(CharacterId id, HashSet<CharacterId> ____bagClosed, ref bool __result)
     {
         if (!____bagClosed.Contains(id)) __result=true;
+    }
+
+    // The fullscreen layout has no separate open-bag button. Meitou still
+    // checks that a loot window and a real backpack exist before opening it.
+    private static void OpenLootBag(bool ____lootLinked,ref bool ___LootBagOpen)
+    {
+        if (____lootLinked) ___LootBagOpen=true;
+    }
+
+    private static void AnimalBag(object __instance,CharacterSnapshot? __0,ref bool __result)
+    {
+        if (__0 is not {Animal:true,ItemGrid:{BagWidth:>0,BagHeight:>0}}) return;
+        var player=WindowPlayer.GetValue(__instance)!;
+        if (OverviewInventory.Embedded(player) || Trading.GetValue(Trade.GetValue(player)) is true || OverviewInventory.LootOpen(player) || ContainerScreen(player)!=null)
+            __result=true;
     }
 
     // FitCharacter runs only for humanoid inventory/loot windows, before Meitou binds
@@ -179,7 +198,7 @@ internal static partial class EquipmentLayout
     // Move every native item, caption, clip and hit rectangle together after item cells exist.
     private static void Dock(object __instance, string id, List<UiControl> controls)
     {
-        if (id is "inventory" or "bag" or "trader" && BarterDock(Player.GetValue(__instance)!,id,controls)) return;
+        if (id is "inventory" or "bag" or "loot" or "loot-bag" or "trader" or "storage" or "bench" or "building" && BarterDock(Player.GetValue(__instance)!,id,controls)) return;
         if (OverviewInventory.TradingPage && TradeDock(Player.GetValue(__instance)!,id,controls)) return;
         if (id is not ("inventory" or "loot" or "bag" or "loot-bag" or "limbs" or "trader" or "storage" or "building" or "bench")
             && !id.StartsWith("machine",StringComparison.Ordinal)) return;
@@ -204,12 +223,16 @@ internal static partial class EquipmentLayout
         float scale = Math.Min(Convert.ToSingle(Scale.GetValue(player)),Math.Min((sw-12)/total,(sh-12)/WindowHeight));
         if (scale<=0) return;
         bool embedded=!pair && OverviewInventory.Embedded(player);
-        embedded &= !owner.Animal;
         var page=embedded ? InventoryPage.Resolve(sw,sh,Convert.ToSingle(Scale.GetValue(player))) : default;
         if (embedded)
         {
             scale=page.Scale;
             OverviewInventory.RecordBounds(page.Area);
+            if (owner.Animal && id is "inventory" or "bag")
+            {
+                DockAnimal(player,id,controls,owner,AnimalLayout.Inventory(page,owner),id=="bag");
+                return;
+            }
         }
         float unit = scale;
         float x = origin.X;

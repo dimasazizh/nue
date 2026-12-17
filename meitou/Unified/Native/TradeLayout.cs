@@ -55,7 +55,7 @@ internal static partial class EquipmentLayout
 {
     private static bool TradeDock(object player,string id,List<UiControl> controls,bool barter=false)
     {
-        bool right=id==OverviewInventory.TradeSlot || id==OverviewInventory.TradeBag;
+        bool right=id is "loot" or "loot-bag" || id==OverviewInventory.TradeSlot || id==OverviewInventory.TradeBag;
         if (!right && id is not ("inventory" or "bag")) return false;
         if (!barter && !OverviewInventory.HasTradePair)
         {
@@ -63,12 +63,17 @@ internal static partial class EquipmentLayout
             for(int i=0;i<controls.Count;i++) controls[i]=controls[i] with {Pickable=false};
             return true;
         }
-        bool bag=id=="bag" || id==OverviewInventory.TradeBag;
+        bool bag=id is "bag" or "loot-bag" || id==OverviewInventory.TradeBag;
         var layout=new TradeLayout(right);
         var windows=Inventory.GetValue(player);
         if (layout.Side.Width<=0 || Owner.Invoke(windows,[id]) is not CharacterSnapshot owner ||
             owner.ItemGrid is not {} grid) return true;
         layout.SetBag(grid.BagWidth>0 && grid.BagHeight>0);
+        if (owner.Animal)
+        {
+            DockAnimal(player,id,controls,owner,AnimalLayout.Trade(layout,owner),bag);
+            return true;
+        }
         if (!bag && controls.Find(c=>c.Name=="main") is {} main)
             layout.MeasurePersonal(main.Bounds,24*Convert.ToSingle(Scale.GetValue(player)));
         var view=layout.Grid(bag);

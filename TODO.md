@@ -41,3 +41,6 @@ Features from other mods to implement:
 5. [ ] Add a consolidated armor information view. Reference the Character Inspector mod.
 6. [x] Add a patch for item markers. Or make our own.
 7. [x] Open hover tooltips beside the cursor and follow it as it moves.
+
+
+Check how overview and trade screen method to show full screen. It seems they are different cause there are some gaps on the corners of overview screens
