@@ -20,7 +20,8 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
     };
 
     internal UiRect Chart => Left with {Y=Top+Left.Height-276*Scale,Height=276*Scale};
-    internal UiRect Tip => OverviewInventory.TradingPage ? TradeLayout.Middle : Left with {Height=Left.Height-284*Scale};
+    internal static bool Barter;
+    internal UiRect Tip => Barter || OverviewInventory.TradingPage ? TradeLayout.Middle : Left with {Height=Left.Height-284*Scale};
 
     internal UiRect Main => Storage with
     {
@@ -111,6 +112,8 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
     {
         context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("InventoryLayout"), "ArrangeContainerGrid"), Hook("SaveScroll"), Hook("RestoreScroll"));
         context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("TooltipRuntime"), "AddHoverLabel"), Hook("StartTip"), Hook("DockTip"));
+        context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("TooltipRuntime"),"PlateRgb"),
+            postfix:Hook(nameof(BrightenTooltip)));
         context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("UiTooltips"), "WidgetSize"), null, Hook("Wrap"));
         context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("UiTooltips"),"Widest"),postfix:Hook(nameof(FillWidth)));
         NativeInventory.InstallComparison(context);
@@ -138,14 +141,16 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         }
     }
 
-    internal static void Grid(object player, string id, List<UiControl> controls, CharacterSnapshot owner, UiRect area, float s)
+    internal static void Grid(object player, string id, List<UiControl> controls, CharacterSnapshot owner, UiRect area, float s,
+        CharacterId? trader=null)
     {
         if (id=="inventory") TrashTarget=default;
         string key=id=="inventory" || id==OverviewInventory.TradeSlot ? "main" : "backpack_content";
         if (controls.Find(c=>c.Name==key) is not {} control || owner.ItemGrid is not {} grid) return;
-        if (!owners.TryGetValue(id,out var previous) || previous!=owner.Id)
+        var identity=trader??owner.Id;
+        if (!owners.TryGetValue(id,out var previous) || previous!=identity)
         {
-            owners[id]=owner.Id;
+            owners[id]=identity;
             horizontal[id]=0;
             ((Dictionary<string,float>)Scroll.GetValue(Bars.GetValue(player))!).Remove(id);
         }
@@ -153,7 +158,7 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         if (source.Width<=0 || source.Height<=0) return;
         float cell=Convert.ToSingle(Cell.GetValue(player));
         float gutter=source.Height>area.Height ? 24*Convert.ToSingle(AccessTools.Property(Player,"UiScale").GetValue(player)) : 0;
-        if (id=="inventory" && !OverviewInventory.TradingPage)
+        if (id=="inventory" && !OverviewInventory.TradingPage && area==Current.Main)
         {
             float edge=138*s;
             float right=area.X+Math.Min(area.Width,source.Width+gutter);
@@ -170,8 +175,8 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         float maximum=limits[id]=Math.Max(0,source.Width-area.Width);
         float dx=horizontal[id]=Math.Clamp(horizontal.GetValueOrDefault(id),0,maximum);
         float x=area.X-dx;
-        string prefix=$"inventory-item-{owner.Id}-";
-        var names=grid.Items.Where(item=>item.Section==key).Select(item=>prefix+item.Index).ToHashSet();
+        string prefix=trader.HasValue?"trade-item-":$"inventory-item-{owner.Id}-";
+        var names=trader.HasValue?null:grid.Items.Where(item=>item.Section==key).Select(item=>prefix+item.Index).ToHashSet();
         for(int i=0;i<controls.Count;i++)
         {
             var c=controls[i];
@@ -179,7 +184,7 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
             {
                 if (!c.Name.StartsWith(prefix,StringComparison.Ordinal)) continue;
                 int suffix=c.Name.IndexOf('-',prefix.Length);
-                if (!names.Contains(suffix<0 ? c.Name : c.Name[..suffix])) continue;
+                if (names!=null && !names.Contains(suffix<0 ? c.Name : c.Name[..suffix])) continue;
             }
             var b=c.Bounds;
             controls[i]=c with {Bounds=b with {X=x+b.X-source.X,Y=area.Y+b.Y-source.Y-dy},Clip=area};
@@ -203,6 +208,12 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         horizontal[id] = offset;
     }
 
+    private static void BrightenTooltip(ref string __result)
+    {
+        // Only replace Meitou's neutral body text on the unframed Overview tooltip.
+        if (docking && __result=="afa68b") __result="f5ead2";
+    }
+
     private static void StartTip(object __instance, List<UiControl> controls, out int __state)
     {
         Paragraphs.Clear();
@@ -211,10 +222,10 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         if (Active)
         {
             var value = TooltipPlayer.GetValue(__instance);
-            if (value != null && OverviewInventory.Embedded(value))
+            if (value != null && (Barter || OverviewInventory.Embedded(value)))
             {
                 Vector2 vector = (Vector2)Mouse.GetValue(value)!;
-                docking = Current.Area.Contains(vector.X, vector.Y);
+                docking = (Barter?TradeLayout.Area:Current.Area).Contains(vector.X, vector.Y);
                 HoveringTradeLeft=OverviewInventory.TradingPage && vector.X<TradeLayout.Middle.X;
             }
         }

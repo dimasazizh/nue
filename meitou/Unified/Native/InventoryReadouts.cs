@@ -215,24 +215,31 @@ internal sealed partial class NativeInventory
 
     private static void HealthBars(object canvas,CharacterSnapshot owner,UiRect area,float s)
     {
-        var rows=new List<(string Label,float Value,float Max)>();
-        if (owner.Hud is {} hud) rows.Add((hud.Robot?"Oil":"Blood",hud.Blood,hud.BloodCapacity));
+        inventoryTrends.Select(owner.Id);
+        var rows=new List<(string Label,float Value,float Max,string Rate)>();
+        if (owner.Hud is {} hud)
+            rows.Add((hud.Robot?"Oil":"Blood",hud.Blood,hud.BloodCapacity,
+                new string('<',Math.Min(5,(int)MathF.Ceiling(Math.Abs(hud.Bleeding)/.05f)))));
+        float? ko=owner.Hud?.KoPoint??owner.Hud?.Extended?.KoPoint;
         foreach(var part in owner.HealthParts)
-            rows.Add((part.Name,part.Flesh-part.Stun,part.Maximum));
+            rows.Add((part.Name,part.Flesh-part.Stun,part.Maximum,
+                ((string)PartArrows.Invoke(null,[part,ko])!).Trim()));
         if (owner.Hud is {Robot:false} && owner.Body is {} body)
-            rows.Add(("Hunger",body.Hunger*100,300));
+            rows.Add(("Hunger",body.Hunger*100,300,owner.Hud.Fed>0?">":body.Hunger<2?"<!":owner.InBed?"":"<"));
         if (rows.Count==0) return;
         float step=area.Height/rows.Count;
         float font=Math.Min(13*s,step*.7f);
         for(int i=0;i<rows.Count;i++)
         {
-            var (title,value,max)=rows[i];
+            var (title,value,max,rate)=rows[i];
             float ratio=max>0?Math.Clamp(value/max,0,1):0;
             var row=new UiRect(area.X,area.Y+i*step,area.Width,step);
             var track=new UiRect(row.X+96*s,row.Y+.2f*step,row.Width-154*s,.6f*step);
             Gauge(canvas,track,ratio,ratio<.3f?new Vector4(.82f,.28f,.18f,1):
                 ratio<.65f?new Vector4(.88f,.61f,.23f,1):new Vector4(.56f,.73f,.39f,1));
             Caption(canvas,title,row with {Width=92*s},font);
+            if (rate.StartsWith('!')) Caption(canvas,rate,track,font);
+            else DrawArrows(canvas,track,rate,inventoryTrends.Update(title,ratio),0);
             Caption(canvas,$"{value:0}",row with {X=track.X+track.Width,Width=58*s},font);
         }
     }

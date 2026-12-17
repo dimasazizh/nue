@@ -30,7 +30,7 @@ internal sealed partial class NativeInventory
         Portraits.Index=(Dictionary<CharacterId,int>)Portraits.Cells.Invoke(bar,null)!;
     }
 
-    private static bool MemberButton(object canvas,ulong id,UiRect rect,CharacterSnapshot member,string title,bool selected,bool expanded=false)
+    private static bool MemberButton(object canvas,ulong id,UiRect rect,CharacterSnapshot member,string title,bool selected,bool expanded=false,bool selector=false)
     {
         if (Portraits.Atlas==null || Portraits.Width<=0 || Portraits.Height<=0 ||
             !Portraits.Index.TryGetValue(member.Id,out var cell))
@@ -45,7 +45,7 @@ internal sealed partial class NativeInventory
         bool down=member.Body is {Dead:true} or {Unconscious:true};
         bool hurt=member.HealthParts.Any(p=>p.Flesh-p.Stun<p.Maximum);
         var hit=((bool,bool,bool))Portraits.Tile.Invoke(canvas,[id+0x100000UL,tile,side,Portraits.Atlas,uv,
-            true,"",selected,true,hurt,member.CombatMode,down,"clip",expanded?null:title,false])!;
+            true,"",selected,true,hurt,member.CombatMode,down,"clip",expanded?null:selector?SelectorHelp:title,false])!;
         NativeArtwork.PortraitStatus(canvas,member,tile);
         var label=expanded?rect with {Y=rect.Y+side+2,Height=rect.Height-side-2}:
             rect with {X=rect.X+side+2,Width=rect.Width-side-2};
@@ -61,6 +61,7 @@ internal sealed partial class NativeInventory
         NativeHud.Ui("Kit.KitInput"),"BeginEdit");
     private static readonly System.Reflection.MethodInfo BlurSearch=AccessTools.Method(
         NativeHud.Ui("Kit.KitInput"),"CancelEdit");
+    private const string SelectorHelp="Left-click to search squad members. Right-click to open squad member selection.";
     private static object? rosterInput;
     private static bool rosterOpen,quickSearch;
     private static int rosterPage,rosterFilter,rosterTab=-1;
@@ -71,6 +72,7 @@ internal sealed partial class NativeInventory
         if (rosterInput!=null && Editing.GetValue(rosterInput) is ulong active && active==RosterSearch)
             BlurSearch.Invoke(rosterInput,null);
         rosterInput=null;
+        tradePickerSide=0;
         rosterOpen=quickSearch=false;
         rosterPage=rosterFilter=0;
         rosterQuery="";
@@ -123,7 +125,49 @@ internal sealed partial class NativeInventory
             FocusSearch.Invoke(input,[RosterSearch,"",selector]);
         }
         if (!quickSearch && selector.Contains(pointer.X,pointer.Y))
-            SelectorHint.Invoke(input,[selector,"Left-click to search squad members. Right-click to open squad member selection."]);
+            SelectorHint.Invoke(input,[selector,SelectorHelp]);
+        if (!quickSearch)
+        {
+            if (count<6)
+            {
+                int slot=0;
+                for(int i=0;i<count;i++)
+                    if (i!=current && Member(10+i,Box(300+slot++*200,6,194,32),members[i])) Pick(members[i]);
+            }
+            else
+            {
+                Caption(canvas,$"{current+1} / {count}",Box(288,6,76,32),14*s);
+                float space=area.Width/s-376;
+                int visible=Math.Min(count-1,(int)(space/146));
+                float pitchX=space/visible;
+                for(int i=0;i<visible;i++)
+                {
+                    int index=(current+1+i)%count;
+                    if (Member(1000+index,Box(366+i*pitchX,6,pitchX-5,32),members[index]))
+                        Pick(members[index]);
+                }
+            }
+        }
+        if (!rosterOpen && !quickSearch) return false;
+        return RosterChoices(canvas,area,s,selector,members,selected,name,Pick,fading,false);
+    }
+
+    private static bool RosterChoices(object canvas,UiRect area,float s,UiRect selector,
+        CharacterSnapshot[] members,IReadOnlyList<CharacterSnapshot> selected,
+        Func<CharacterSnapshot,string> name,Action<CharacterSnapshot> pick,bool fading,bool trade)
+    {
+        const ulong key=0x4e556000UL;
+        var input=Input.GetValue(canvas)!;
+        var pointer=(Vector2)Pointer.GetValue(input)!;
+        var header=area with {Height=44*s};
+        UiRect Box(float x,float y,float w,float h)=>new(area.X+x*s,area.Y+y*s,w*s,h*s);
+        bool Button(int index,UiRect rect,string text,bool on=false)=>
+            InventoryButton(canvas,key+(ulong)index,rect,text,on) && !fading;
+        void Pick(CharacterSnapshot member)
+        {
+            ResetRoster();
+            pick(member);
+        }
         string SearchBox(UiRect field)
         {
             rosterInput=input;
@@ -137,34 +181,17 @@ internal sealed partial class NativeInventory
         {
             string term=SearchBox(selector);
             var matches=members.Where(c=>name(c).Contains(term,StringComparison.OrdinalIgnoreCase)).Take(5).ToArray();
-            if (matches.Length==0) Caption(canvas,"No matches",Box(300,6,194,32),14*s);
+            float start=trade?350:300;
+            float end=area.Width/s-(trade?350:0);
+            float pitchX=Math.Min(200,(end-start-52)/5);
+            if (matches.Length==0) Caption(canvas,"No matches",Box(start,6,194,32),14*s);
             for(int i=0;i<matches.Length;i++)
-                if (Member(10+i,Box(300+i*200,6,194,32),matches[i])) Pick(matches[i]);
-            if (Button(15,Box(area.Width/s-48,6,40,32),"X")) ResetRoster();
+                if (MemberButton(canvas,key+10+(ulong)i,Box(start+i*pitchX,6,pitchX-6,32),
+                    matches[i],name(matches[i]),false) && !fading) Pick(matches[i]);
+            if (Button(15,Box(end-48,6,40,32),"X")) ResetRoster();
             if (JustPressed.GetValue(input) is true && !header.Contains(pointer.X,pointer.Y)) ResetRoster();
             return false;
         }
-        if (count<6)
-        {
-            int slot=0;
-            for(int i=0;i<count;i++)
-                if (i!=current && Member(10+i,Box(300+slot++*200,6,194,32),members[i])) Pick(members[i]);
-        }
-        else
-        {
-            Caption(canvas,$"{current+1} / {count}",Box(288,6,76,32),14*s);
-            float space=area.Width/s-376;
-            int visible=Math.Min(count-1,(int)(space/146));
-            float pitchX=space/visible;
-            for(int i=0;i<visible;i++)
-            {
-                int index=(current+1+i)%count;
-                if (Member(1000+index,Box(366+i*pitchX,6,pitchX-5,32),members[index]))
-                    Pick(members[index]);
-            }
-        }
-        if (!rosterOpen) return false;
-
         // The roster owns all pointer input below the selector while expanded.
         var panel=area with {Y=area.Y+48*s,Height=area.Height-48*s};
         RegisterOverlay.Invoke(input,[panel]);
@@ -193,7 +220,7 @@ internal sealed partial class NativeInventory
         {
             1=>card.Injured,
             2=>string.IsNullOrEmpty(card.Member.Activity) || card.Member.Activity=="Idle",
-            3=>selected.Any(c=>c.Id==card.Member.Id),
+            3=>trade?card.Member.Selected:selected.Any(c=>c.Id==card.Member.Id),
             _=>true
         })).ToArray();
         int columns=Math.Max(4,(int)(width/160));

@@ -53,11 +53,11 @@ internal readonly record struct TradeLayout(bool Right)
 
 internal static partial class EquipmentLayout
 {
-    private static bool TradeDock(object player,string id,List<UiControl> controls)
+    private static bool TradeDock(object player,string id,List<UiControl> controls,bool barter=false)
     {
         bool right=id==OverviewInventory.TradeSlot || id==OverviewInventory.TradeBag;
         if (!right && id is not ("inventory" or "bag")) return false;
-        if (!OverviewInventory.HasTradePair)
+        if (!barter && !OverviewInventory.HasTradePair)
         {
             controls.RemoveAll(c=>c.Type!="Window");
             for(int i=0;i<controls.Count;i++) controls[i]=controls[i] with {Pickable=false};

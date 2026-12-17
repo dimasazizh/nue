@@ -55,7 +55,7 @@ internal static partial class OverviewInventory
     {
         if (NativeSubject.Session(__instance) is not {} session) return;
         var clock=session.Simulation;
-        if (settings.PauseOverview && OpenOverview(__instance))
+        if (ShouldPause(__instance))
         {
             // Capture once across tab changes, including zero speed and the resume speed.
             if (pausedClock!=clock)
@@ -74,7 +74,19 @@ internal static partial class OverviewInventory
     }
 
     // The overlay pass restores Kit input after the underlying HUD has drawn.
-    internal static bool CoversHud => lastPlayer!=null && OpenOverview(lastPlayer);
+    private static bool TradeOpen(object player) => BarterOpen(player) ||
+        (TradingPage && ReferenceEquals(player,currentPlayer) && OpenOverview(player));
+    private static bool ShouldPause(object player) => TradeOpen(player) || settings.PauseOverview && OpenOverview(player);
+
+    private static void SyncPause(object player)
+    {
+        if (NativeSubject.Session(player) is {} session &&
+            ShouldPause(player) != (pausedClock==session.Simulation))
+            MenuPause.Invoke(player,null);
+    }
+    private static bool BarterOpen(object? player) => includeInventory && player!=null &&
+        ((List<string>)Stack.GetValue(Screens.GetValue(player))!).Contains("trader");
+    internal static bool CoversHud => BarterOpen(currentPlayer) || lastPlayer!=null && OpenOverview(lastPlayer);
     private static bool AllowHudPortrait() => !CoversHud;
 
     private static void BlockHud(ref bool blockedByWindow)
@@ -86,13 +98,13 @@ internal static partial class OverviewInventory
     private static readonly MethodInfo OverlayAt=AccessTools.Method(NativeHud.Ui("Hud.HudComposer"),"ContainsOverlay");
     private static void OnlyOverlay(object __instance,Vector2 p,ref bool __result)
     {
-        if (__result && Embedded(__instance) && OpenOverview(__instance))
+        if (__result && (BarterOpen(__instance) || Embedded(__instance) && OpenOverview(__instance)))
             __result=OverlayAt.Invoke(Composer.GetValue(__instance),[p]) is true;
     }
 
     private static bool CaptureWorld(object __instance,ref bool __result)
     {
-        if (!OpenOverview(__instance)) return true;
+        if (!BarterOpen(__instance) && !OpenOverview(__instance)) return true;
         __result=true;
         return false;
     }
@@ -147,6 +159,13 @@ internal static partial class OverviewInventory
         context.Harmony.Patch(AccessTools.Method(overview,"Draw"),prefix:Hook(nameof(StartOverview)),postfix:Hook(nameof(EndOverview)));
         context.Harmony.Patch(AccessTools.Method(Player,"ToggleWindow",[typeof(string)]),prefix:Hook(nameof(ToggleSkills)));
         if (!includeInventory) return;
+        context.Harmony.Patch(AccessTools.Method(typeof(Meitou.Game.Host.Input.InputBindings),"Resolve"),
+            postfix:Hook(nameof(BlockShopActions)));
+        context.Harmony.Patch(AccessTools.PropertyGetter(Player,"UiCapturesPointer"),postfix:Hook(nameof(CaptureTradeInput)));
+        foreach (string method in new[]{"UiScroll","UiKey"})
+            context.Harmony.Patch(AccessTools.Method(Player,method),postfix:Hook(nameof(CaptureTradeInput)));
+        foreach (var method in AccessTools.GetDeclaredMethods(Player).Where(m=>m.Name is "WorldRightDown" or "WindowHotkey"))
+            context.Harmony.Patch(method,prefix:Hook(nameof(StopTradeWorldAction)));
         var tooltip=NativeHud.Ui("TooltipRuntime");
         context.Harmony.Patch(AccessTools.Method(tooltip,"AddNativeTooltip"),prefix:Hook(nameof(AllowNativeTip)));
         context.Harmony.Patch(AccessTools.Method(tooltip,"AddControlTooltip"),prefix:Hook(nameof(AllowControlTip)));
@@ -162,7 +181,7 @@ internal static partial class OverviewInventory
         __result.Insert(map,(SkillsTab,"Skills"));
         if (includeInventory)
         {
-            __result.Insert(map,(TradeTab,"Trade"));
+            __result.Insert(map,(TradeTab,"Barter"));
             __result.Insert(map,(Tab,"Inventory"));
         }
     }
@@ -266,16 +285,17 @@ internal static partial class OverviewInventory
     private static readonly PropertyInfo CanvasInput=AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"),"Input");
     private static readonly PropertyInfo HoverTip=AccessTools.Property(CanvasInput.PropertyType,"HoveredTooltip");
     private static bool AllowNativeTip(object top) =>
-        !shared || !CoversHud || top.ToString()!="Dock";
+        !(shared || InventoryPage.Barter) || !CoversHud || top.ToString()!="Dock";
 
     private static bool AllowControlTip(UiControl hit)
     {
-        if (!shared || !CoversHud) return true;
+        if (!(shared || InventoryPage.Barter) || !CoversHud) return true;
         // Native hit testing can fall through empty space to a covered HUD control.
-        foreach(var frame in (System.Collections.IEnumerable)LastFrame.GetValue(Screens.GetValue(lastPlayer))!)
+        var player=InventoryPage.Barter?currentPlayer:lastPlayer;
+        foreach(var frame in (System.Collections.IEnumerable)LastFrame.GetValue(Screens.GetValue(player))!)
         {
             if (FrameId.GetValue(frame) is string id &&
-                (id is "inventory" or "bag" or "limbs" || id==TradeSlot || id==TradeBag) &&
+                (id is "inventory" or "bag" or "limbs" or "trader" || id==TradeSlot || id==TradeBag) &&
                 Controls.GetValue(frame) is IReadOnlyList<UiControl> controls && controls.Contains(hit))
                 return true;
         }
@@ -287,9 +307,7 @@ internal static partial class OverviewInventory
         // Clear the underlying HUD's hint before Overview registers its own hints.
         if (shared && OpenOverview(player)) HoverTip.SetValue(CanvasInput.GetValue(canvas),null);
         trash=default;
-        if (NativeSubject.Session(player) is {} session &&
-            (settings.PauseOverview && OpenOverview(player)) != (pausedClock==session.Simulation))
-            MenuPause.Invoke(player,null);
+        SyncPause(player);
         Viewport=new UiRect(0,0,viewportW,viewportH);
         splitOverlay=shared;
         var host=Screens.GetValue(player)!;
@@ -306,7 +324,7 @@ internal static partial class OverviewInventory
             lastPage.Clear();
             lastTab=-1;
             lastPlayer=null;
-            NativeInventory.ResetRoster();
+            if (!InventoryPage.Barter) NativeInventory.ResetRoster();
         }
         if (!shared) return;
         var host=Screens.GetValue(player)!;
@@ -412,13 +430,14 @@ internal static partial class OverviewInventory
             shared=false;
             CloseInventory.Invoke(Inventory.GetValue(player),null);
         }
+        SyncPause(player);
     }
 
     // Keep the native squad first so HUD cell assignments remain stable.
     private static void OverviewMembers(List<CharacterSnapshot> __result)
     {
-        if (lastTab is not (Tab or TradeTab or SkillsTab) || lastPlayer==null ||
-            NativeSubject.Session(lastPlayer) is not {} session) return;
+        var player=BarterOpen(currentPlayer)?currentPlayer:lastTab is Tab or TradeTab or SkillsTab?lastPlayer:null;
+        if (player==null || NativeSubject.Session(player) is not {} session) return;
         var snapshot=session.CurrentSnapshot;
         var missing=snapshot.PlayerSquads.SelectMany(group=>group.Members).ToHashSet();
         missing.ExceptWith(__result.Select(c=>c.Id));

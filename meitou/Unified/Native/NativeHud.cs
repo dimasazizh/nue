@@ -73,6 +73,7 @@ internal static class NativeHud
         Hook("Hud.HudEditOverlay", "Save", after: nameof(SaveEdit));
         Hook("Hud.HudEditOverlay", "Draw", nameof(EditDocks));
         Hook("Hud.InspectorDock", "Draw", nameof(InspectorCache), rewrite: nameof(InspectorSize));
+        NativeInventory.InstallHealthArrows(context);
         if (tabs)
         {
             Hook("Hud.InspectorDock", "DrawCharacterInspector", nameof(Inspector), rewrite: nameof(Divider));
@@ -199,8 +200,8 @@ internal static class NativeHud
             }
         }
         character = false;
-        preview = hover && !OverviewInventory.OpenOverview(player) ? NativeSubject.Hover(player) : null;
-        if (tabs || hover) cacheAllowed = false;
+        preview = hover && !OverviewInventory.CoversHud && !OverviewInventory.OpenOverview(player) ? NativeSubject.Hover(player) : null;
+        cacheAllowed = false; // Health arrows continue pulsing between simulation ticks.
     }
 
     internal static bool Tab(object canvas, ulong id, UiRect rect, string label, bool selected) =>

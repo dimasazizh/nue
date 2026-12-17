@@ -96,8 +96,25 @@ internal sealed class WorldMapRegionMesh
         edges.Add(new(r, m, kc, ka));
     }
 
+    internal int HoveredRegion(UiRect bounds, UiRect clip, Vector2 pointer)
+    {
+        if (bounds.Width<=0 || bounds.Height<=0 || !clip.Contains(pointer.X,pointer.Y)) return -1;
+        float u=(pointer.X-bounds.X)/bounds.Width, v=(pointer.Y-bounds.Y)/bounds.Height;
+        int x=Math.Clamp((int)(u*side+.5f),0,side), y=Math.Clamp((int)(v*side+.5f),0,side);
+        var a=Point(x,y);
+        var c=Point(x+1,y+1);
+        // Match Split's diagonal and the midpoint boundaries between unlike cells.
+        float fx=(u-a.X)/(c.X-a.X), fy=(v-a.Y)/(c.Y-a.Y);
+        float first=1-Math.Max(fx,fy), middle=Math.Abs(fx-fy), diagonal=Math.Min(fx,fy);
+        int ka=Cell(x,y), kb=fx>=fy?Cell(x+1,y):Cell(x,y+1), kc=Cell(x+1,y+1);
+        if (ka==kb) return diagonal>=.5f?kc:ka;
+        if (ka==kc) return middle>=.5f?kb:ka;
+        if (kb==kc) return first>=.5f?ka:kb;
+        return first>=middle && first>=diagonal?ka:middle>=diagonal?kb:kc;
+    }
+
     internal void DrawNative(object renderer, UiRect bounds, UiRect clip,
-        IReadOnlyDictionary<int, Vector3> colours, bool fill, float thickness = 1.15f)
+        IReadOnlyDictionary<int, Vector3> colours, bool fill, int hovered, float thickness = 1.15f)
     {
         var triangle = AccessTools.Method(renderer.GetType(), "Triangle")
             .CreateDelegate<Action<Vector2, Vector2, Vector2, Vector4>>(renderer);
@@ -116,7 +133,11 @@ internal sealed class WorldMapRegionMesh
                 var c = origin + face.C * scale;
                 if (Visible(Vector2.Min(a, Vector2.Min(b,c)), Vector2.Max(a, Vector2.Max(b,c))) &&
                     colours.TryGetValue(face.Region, out var rgb))
-                    triangle(a, b, c, new(rgb, .31f));
+                {
+                    bool highlighted=face.Region==hovered;
+                    if (highlighted) rgb=Vector3.Lerp(rgb,Vector3.One,.3f);
+                    triangle(a,b,c,new(rgb,highlighted?.53f:.31f));
+                }
             }
         }
         foreach (var edge in edges)
@@ -125,7 +146,13 @@ internal sealed class WorldMapRegionMesh
             var b = origin + edge.B * scale;
             if (!Visible(Vector2.Min(a,b), Vector2.Max(a,b))) continue;
             if (!colours.TryGetValue(edge.First, out var rgb) && !colours.TryGetValue(edge.Second, out rgb)) continue;
-            line(a, b, thickness, new(rgb, thickness > 2 ? .95f : .65f));
+            if (hovered>=0 && (edge.First==hovered || edge.Second==hovered))
+            {
+                rgb=Vector3.Lerp(colours[hovered],Vector3.One,.3f);
+                line(a,b,thickness+1.25f,new(rgb,.45f));
+                line(a,b,thickness,new(rgb,thickness>2?1f:.85f));
+            }
+            else line(a, b, thickness, new(rgb, thickness > 2 ? .95f : .65f));
         }
     }
 

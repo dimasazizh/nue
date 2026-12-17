@@ -179,6 +179,7 @@ internal static partial class EquipmentLayout
     // Move every native item, caption, clip and hit rectangle together after item cells exist.
     private static void Dock(object __instance, string id, List<UiControl> controls)
     {
+        if (id is "inventory" or "bag" or "trader" && BarterDock(Player.GetValue(__instance)!,id,controls)) return;
         if (OverviewInventory.TradingPage && TradeDock(Player.GetValue(__instance)!,id,controls)) return;
         if (id is not ("inventory" or "loot" or "bag" or "loot-bag" or "limbs" or "trader" or "storage" or "building" or "bench")
             && !id.StartsWith("machine",StringComparison.Ordinal)) return;

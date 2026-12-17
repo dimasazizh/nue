@@ -121,6 +121,12 @@ internal sealed partial class NativeInventory
     {
         bool clicked=BareClick(canvas,id,box,out bool hovered);
         float fade=(float)FadeTab.Invoke(TabMotion.GetValue(canvas),[id,hovered?1f:0f,.055f])!;
+        TabTitle(canvas,box,title,scale,active,fade);
+        return clicked;
+    }
+
+    private static void TabTitle(object canvas,UiRect box,string title,float scale,bool active=true,float fade=0)
+    {
         var renderer=Renderer.GetValue(canvas);
         float size=22*scale;
         float width=(float)PaintMethods.Measure.Invoke(renderer,[title,size,0f,true])!;
@@ -131,7 +137,6 @@ internal sealed partial class NativeInventory
         float offset=.5f*scale;
         Text.Invoke(canvas,[title,box with {X=box.X-offset},size,ink,0f,true]);
         Text.Invoke(canvas,[title,box with {X=box.X+offset},size,ink,0f,true]);
-        return clicked;
     }
 
     internal static void BackgroundIcon(object canvas,object player,UiRect box,bool enabled)
@@ -159,6 +164,9 @@ internal sealed partial class NativeInventory
     {
         NativeArtwork.SetPlayer(player);
         InventoryPage.Active=false;
+        if (InventoryPage.Barter && NativeSubject.Session(player)?.CurrentSnapshot.Trade==null)
+            ResetShop();
+        InventoryPage.Barter=false;
         frames.Clear();
         windows.Clear();
         pageDark=darkSlots;
@@ -171,12 +179,13 @@ internal sealed partial class NativeInventory
         if (controls.FirstOrDefault(c=>c.Type=="Window") is not {} root) return true;
         frames[screenId]=controls;
         windows[screenId]=root.Bounds;
-        return screenId!="limbs";
+        return screenId!="limbs" && !root.Properties.ContainsKey("NueBarter");
     }
 
     private static void Panel(object canvas, object player, bool __runOriginal)
     {
         if (!__runOriginal) return;
+        if (DrawBarter(canvas,player)) return;
         foreach (var id in new[]{"bag","loot-bag"})
             if (windows.TryGetValue(id,out var bag)) HorizontalScroll(canvas,id,bag.Width/384);
         if (!OverviewInventory.PendingFade(player)) primary.Show(canvas,player,"inventory");

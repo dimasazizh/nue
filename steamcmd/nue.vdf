@@ -1,0 +1,23 @@
+"workshopitem"
+{
+	"appid"				"233860"
+	"publishedfileid"	"3850024629"
+	"contentfolder"		"d:\\#1 OASIS\\MISC\\github\\nue\\NUE (Native UI Enhancement)"
+	"previewfile"		"d:\\#1 OASIS\\MISC\\github\\nue\\steamcmd\\0.jpg"
+	"visibility"		"0"
+	"title"				"NUE (Native UI Enhancement)"
+	"description"		"NUE (Native UI Enhancement) is a Kenshi UI modification that improves quality of life while maintaining the vanilla UI vibes. Less interface. More Kenshi.
+
+[h2]Features[/h2]
+[list]
+[*] [b]Fullscreen Overview:[/b] Inventory, Skills, and Map with character preview controls (stance, scenery, rotate, zoom), Limbs prosthetic drop targets, and Inspector armour estimates.
+[*] [b]Search & Inventory:[/b] Highlight matching items in storage and on the character, with game cell dimensions and scrollable backpack grids.
+[*] [b]HUD Editor (MeitouClient):[/b] Switch Inspector modes (Native, Tabbed, Detached) and Command layouts (Native, Integrated, Horizontal, Compact, Detached) with customizable icons and colours.
+[*] [b]World Map Overlays:[/b] Toggle Biomes and Political overlays independently.
+[*] [b]Localizations:[/b] Supports English, Brazilian Portuguese, French, German, Italian, Japanese, Korean, Russian, Simplified Chinese, and Spanish.
+[/list]
+
+[h2]Links[/h2]
+GitHub: https://github.com/dimasazizh/nue"
+	"changenote"		"Update NUE (Native UI Enhancement)"
+}
