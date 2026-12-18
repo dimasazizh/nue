@@ -34,6 +34,7 @@ public sealed class UnifiedMod : IMod
     {
         var options = new Options();
         context.AddSettings(options);
+        NativePanelText.Install(context);
         NativeHud.Install(context, options);
         FullscreenOverview.Install(context);
         OverviewInventory.Install(context,options);
