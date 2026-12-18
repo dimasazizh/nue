@@ -76,7 +76,7 @@ internal sealed partial class NativeInventory
         float hot=HoverFx?Fade("trash",over?1:0,120):0;
         float t=MoveFx?Phase(rattled,260):1;
         float s=box.Width/138;
-        var art=Grow(box,1+.08f*hot);
+        var art=Grow(box,.75f*(1+.08f*hot));
         float red=Math.Max(hot,1-t);
         if (red>0)
         {

@@ -76,7 +76,7 @@ foreach ($asset in "$mod.mod", "_$mod.img", "_$mod.info") {
 # Never deploy the legacy skin directory, layout files or shared texture atlases.
 $art = Join-Path $stage 'artwork'
 New-Item -ItemType Directory -Path $art | Out-Null
-$images = @('Sands.jpeg', 'nue_bg_on.png', 'nue_bg_off.png', 'nue_trash.png', 'Desert.png', 'Swamp.png', 'nue_build_menu_icons.png', 'nue_build_menu_icons_selected.png', 'nue_gear_slots.png', 'nue_portrait_bite.png', 'nue_portrait_selection_combat.png')
+$images = @('Sands.jpeg', 'nue_bg_on.png', 'nue_bg_off.png', 'nue_trash.png', 'nue_build_menu_icons.png', 'nue_build_menu_icons_selected.png', 'nue_gear_slots.png', 'nue_portrait_bite.png', 'nue_portrait_selection_combat.png')
 foreach ($command in 'block','hold','passive','jobs','ranged','taunt','sneak','rescue','medic','prospect') {
     $images += "nue_icon_$command.png"
 }
@@ -127,7 +127,7 @@ if ($Deploy) {
         if (!$old.PSIsContainer -or ($old.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
             throw "Unexpected deployment path $destination."
         }
-        $legacy = @('gui','InventoryInspection.layout') | Where-Object {
+        $legacy = @('gui','InventoryInspection.layout','artwork/Desert.png','artwork/Swamp.png') | Where-Object {
             Test-Path -LiteralPath (Join-Path $destination $_)
         }
         if ($legacy) {

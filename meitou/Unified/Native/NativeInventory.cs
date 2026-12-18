@@ -156,7 +156,8 @@ internal sealed partial class NativeInventory
             prefs.Background=!prefs.Background;
             Preferences.Save();
         }
-        NativeArtwork.Icon(canvas,player,box,prefs.Background?"nue_bg_on.png":"nue_bg_off.png",1f);
+        // Compensate for the cropped transparent margins without shrinking the hit area.
+        NativeArtwork.Icon(canvas,player,Grow(box,1472f/2816f),prefs.Background?"nue_bg_on.png":"nue_bg_off.png",1f);
         if (enabled) IconHint(canvas,box,prefs.Background?"Hide inventory and trade background":"Show inventory and trade background");
     }
 
@@ -333,7 +334,7 @@ internal sealed partial class NativeInventory
             try { NativeArtwork.Sands(canvas,player,OverviewInventory.Viewport,1f); }
             finally { PaintMethods.Pop.Invoke(renderer,null); }
         }
-        else NativeArtwork.Landscape(canvas,player,view,false);
+        else NativeArtwork.Sands(canvas,player,view,1f);
         pixelWidth=Math.Clamp((int)view.Width,64,768);
         pixelHeight=Math.Clamp((int)view.Height,128,1536);
         PaintAvatar(canvas,view);
