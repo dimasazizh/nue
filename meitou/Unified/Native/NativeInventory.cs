@@ -83,6 +83,7 @@ internal sealed partial class NativeInventory
         if (options.Inventory)
         {
             EquipmentLayout.Install(context);
+            InstallItemMotion(context);
             var windows = NativeHud.Ui("Hud.MeitouInventoryWindows");
             context.Harmony.Patch(AccessTools.Method(windows, "Draw"), prefix: Patch(nameof(Begin)), postfix: Patch(nameof(Panel)));
             context.Harmony.Patch(AccessTools.Method(windows, "DrawScreen"), prefix: Patch(nameof(ObserveBounds)));
@@ -124,7 +125,9 @@ internal sealed partial class NativeInventory
     internal static bool OverviewTab(object canvas,ulong id,UiRect box,string title,bool active,float scale)
     {
         bool clicked=BareClick(canvas,id,box,out bool hovered);
-        float fade=(float)FadeTab.Invoke(TabMotion.GetValue(canvas),[id,hovered?1f:0f,.055f])!;
+        float duration=OverviewInventory.AnimationDuration;
+        float fade=hovered?1:0;
+        if (duration>0) fade=(float)FadeTab.Invoke(TabMotion.GetValue(canvas),[id,fade,.055f*duration])!;
         TabTitle(canvas,box,title,scale,active,fade);
         return clicked;
     }
@@ -166,6 +169,7 @@ internal sealed partial class NativeInventory
     private static readonly Dictionary<string,IReadOnlyList<UiControl>> frames=[];
     private static bool Begin(object player,bool darkSlots,bool qualityBorders)
     {
+        BeginItemFrame(player);
         NativeArtwork.SetPlayer(player);
         InventoryPage.Active=false;
         if (InventoryPage.Barter && NativeSubject.Session(player)?.CurrentSnapshot.Trade==null && !OverviewInventory.LootOpen(player) && EquipmentLayout.ContainerScreen(player)==null)
@@ -191,7 +195,11 @@ internal sealed partial class NativeInventory
         if (!__runOriginal) return;
         if (OverviewInventory.ShowingSkills(player)) return;
         ClearSkillsPreview();
-        if (DrawBarter(canvas,player)) return;
+        if (DrawBarter(canvas,player))
+        {
+            OverviewInventory.Motion.EndForeground();
+            return;
+        }
         foreach (var id in new[]{"bag","loot-bag"})
             if (windows.TryGetValue(id,out var bag)) HorizontalScroll(canvas,id,bag.Width/384);
         if (!OverviewInventory.PendingFade(player)) primary.Show(canvas,player,"inventory");
@@ -200,8 +208,12 @@ internal sealed partial class NativeInventory
 
     private void SelectAvatar(CharacterSnapshot owner)
     {
+        int page=OverviewInventory.AvatarPage;
+        if (avatarPage!=page) CancelAvatarFade();
         if (lastOwner != owner.Id)
         {
+            if (avatarPage==page && page!=-1 && owner.Appearance!=null)
+                SwitchAvatar(owner.Id);
             image = null;
             lastOwner = owner.Id;
             selectedPart=null;
@@ -214,6 +226,7 @@ internal sealed partial class NativeInventory
             yaw = owner.Animal ? .85f : .12f;
             zoom = 1;
         }
+        avatarPage=page;
     }
 
     private void Show(object canvas, object player, string screen)
@@ -225,7 +238,11 @@ internal sealed partial class NativeInventory
             query = "";
             inspecting=false;
             SetLimbs(false);
-            image = null;
+            if (avatarPage==-1 || avatarPage!=OverviewInventory.AvatarPage)
+            {
+                image = null;
+                CancelAvatarFade();
+            }
             return;
         }
         SelectAvatar(owner);
@@ -303,7 +320,12 @@ internal sealed partial class NativeInventory
     private void DrawAvatar(object canvas,object player,CharacterSnapshot owner,UiRect view,float s,bool page,bool overlay)
     {
         float barY=view.Y+view.Height-36*s;
-        if (!overlay) Orbit(canvas,view with {Y=view.Y+40*s,Height=view.Height-80*s});
+        if (!overlay)
+        {
+            var body=view with {Y=view.Y+40*s,Height=view.Height-80*s};
+            if (page && !skillsPreview) RegisterAvatar(owner,body);
+            Orbit(canvas,body);
+        }
         if (page)
         {
             var renderer=Renderer.GetValue(canvas);
@@ -314,8 +336,7 @@ internal sealed partial class NativeInventory
         else NativeArtwork.Landscape(canvas,player,view,false);
         pixelWidth=Math.Clamp((int)view.Width,64,768);
         pixelHeight=Math.Clamp((int)view.Height,128,1536);
-        if (image is {} sampled)
-            Texture.Invoke(Renderer.GetValue(canvas), [sampled,view,new Vector4(0,0,1,1),Vector4.One,0f,true,null,0f,0f,0f,0f]);
+        PaintAvatar(canvas,view);
         if (overlay)
         {
             Caption(canvas,"Drop a prosthetic onto a compatible limb",new(view.X,view.Y+6*s,view.Width,28*s),13*s);
@@ -405,9 +426,9 @@ internal sealed partial class NativeInventory
             AccessTools.Method(Input.PropertyType,"CancelEdit").Invoke(input,null);
             query = match = "";
         }
-        if (string.IsNullOrWhiteSpace(match) || owner.ItemGrid is not {} grid) return;
-        var names=new HashSet<string>();
-        foreach (var item in grid.Items)
+        if (owner.ItemGrid is not {} grid) return;
+        var names=string.IsNullOrWhiteSpace(match)?null:new HashSet<string>();
+        if (names!=null) foreach (var item in grid.Items)
         {
             string name=(string?)ItemName.Invoke(player,[item.Record,item.Name,item.ModTag]) ?? item.Name;
             if (name.Contains(match,StringComparison.OrdinalIgnoreCase) ||
@@ -417,13 +438,7 @@ internal sealed partial class NativeInventory
         foreach(var frame in frames)
         {
             if (frame.Key!=(right?"loot":"inventory") && frame.Key!=(right?"loot-bag":"bag")) continue;
-            foreach(var control in frame.Value)
-            {
-                if (!names.Contains(control.Name)) continue;
-                var visible=control.Clip is {} clip ? control.Bounds.Intersect(clip) : control.Bounds;
-                if (visible.Width>0 && visible.Height>0)
-                    Meter.Invoke(Renderer.GetValue(canvas),[visible,new Vector4(1,.72f,.2f,.16f),1f,new Vector4(1,.78f,.3f,1),2*s,0f]);
-            }
+            IlluminateMatches(canvas,frame.Value,names,s);
         }
     }
 
@@ -437,14 +452,23 @@ internal sealed partial class NativeInventory
     {
         var host = Host.GetValue(__instance)!;
         var next = Active.GetValue(host);
-        if (!ReferenceEquals(renderer,next)) image = null;
+        if (!ReferenceEquals(renderer,next))
+        {
+            image=null;
+            CancelAvatarFade();
+        }
         renderer = next;
         if (renderer == null) return;
         if (request != null && Equals(Stage.GetValue(renderer),request)) Stage.SetValue(renderer,null);
         request = null;
+        // An expanded roster or a pending inventory can hide the preview for
+        // several frames. Keep its last texture until the new member arrives.
+        if (subject==null && avatarPage!=-1 && OverviewInventory.AvatarPage==avatarPage &&
+            (Stage.GetValue(renderer) is not {} stage || Equals(stage,primary.request))) return;
         if (subject is not { Appearance: {} look } c || (Stage.GetValue(renderer) is {} active && !Equals(active,primary.request)))
         {
             image = null;
+            CancelAvatarFade();
             return;
         }
         long key = long.MinValue + ((long)(uint)c.Id.Slot << 32) + (uint)c.Id.Generation;
@@ -478,9 +502,19 @@ internal sealed partial class NativeInventory
         try
         {
             PreviewStudio.Background = -1;
+            if (freezeStage)
+            {
+                SwapTargets(__instance,frozenTargets);
+                freezeStage=false;
+            }
             Draw.Invoke(renderer,null);
             Resolve.Invoke(renderer,null);
-            if (StageView.GetValue(renderer) != null && Picture.GetValue(renderer) is ValueTuple<GpuTexture,SampledTexture> pair) image = pair.Item2;
+            if (StageView.GetValue(renderer) != null && Picture.GetValue(renderer) is ValueTuple<GpuTexture,SampledTexture> pair)
+            {
+                image = pair.Item2;
+                OverviewInventory.Motion.UpdateStage(this==partner,pair.Item2,
+                    frozenTargets[2] is SampledTexture held ? held : default);
+            }
         }
         finally
         {
@@ -494,22 +528,28 @@ internal sealed partial class NativeInventory
     private static readonly object?[] PartnerTargets = new object?[3];
     private static object? targetOwner;
 
-    private static void SwapTargets(object renderer)
+    private static void SwapTargets(object renderer,object?[]? targets=null)
     {
         targetOwner = renderer;
+        targets??=PartnerTargets;
         for (int i=0; i<TargetFields.Length;i++)
         {
             var original = TargetFields[i].GetValue(renderer);
-            TargetFields[i].SetValue(renderer,PartnerTargets[i]);
-            PartnerTargets[i] = original;
+            TargetFields[i].SetValue(renderer,targets[i]);
+            targets[i] = original;
         }
     }
 
     private static void ReleasePartnerTargets(object __instance)
     {
         if (!ReferenceEquals(targetOwner,__instance)) return;
-        for (int i=0;i<2;i++) (PartnerTargets[i] as IDisposable)?.Dispose();
-        Array.Clear(PartnerTargets);
+        foreach(var targets in new[]{PartnerTargets,primary.frozenTargets,partner.frozenTargets})
+        {
+            for (int i=0;i<2;i++) (targets[i] as IDisposable)?.Dispose();
+            Array.Clear(targets);
+        }
+        primary.CancelAvatarFade();
+        partner.CancelAvatarFade();
         targetOwner = null;
     }
 

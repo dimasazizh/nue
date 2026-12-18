@@ -137,7 +137,7 @@ internal static partial class OverviewInventory
     // and edge pan without clearing modifiers needed by native item transfers.
     private static void BlockShopActions(InputBindings __instance,ref ActionState __result)
     {
-        if (currentPlayer is not {} player || !TradeOpen(player) ||
+        if (currentPlayer is not {} player || !(TradeOpen(player) || Motion.Closing(player)) ||
             NativeSubject.Session(player) is not {} session || session.Bindings!=__instance) return;
         session.Camera.Strategy.EdgePointer=null;
         __result=ActionState.None;
@@ -145,12 +145,26 @@ internal static partial class OverviewInventory
 
     private static void CaptureTradeInput(object __instance,ref bool __result)
     {
-        if (TradeOpen(__instance)) __result=true;
+        if (TradeOpen(__instance) || Motion.Closing(__instance)) __result=true;
     }
 
-    private static bool StopTradeWorldAction(object __instance,ref bool __result)
+    private static readonly PropertyInfo Hotkeys=AccessTools.Property(typeof(Meitou.Modding.IMod).Assembly
+        .GetType("Meitou.Game.PlayerInterface",true)!,"GameHotkeys");
+    private static readonly MethodInfo HotkeyBound=AccessTools.Method(Hotkeys.PropertyType,"Bound",
+        [typeof(InputAction),typeof(Binding),typeof(KeyModifiers)]);
+
+    private static bool StopTradeWorldAction(object __instance,MethodBase __originalMethod,object[] __args,ref bool __result)
     {
-        if (!TradeOpen(__instance)) return true;
+        if (!TradeOpen(__instance))
+        {
+            if (!Motion.Closing(__instance)) return true;
+            // Let window keys reverse the close. The Key overload delegates
+            // to the Binding overload, which also dispatches a squad order.
+            if (__originalMethod.Name=="WindowHotkey" &&
+                (__args.Length==1 || HotkeyBound.Invoke(Hotkeys.GetValue(__instance),
+                    [InputAction.ChangeSquad,__args[0],__args[1]]) is not true))
+                return true;
+        }
         __result=true;
         return false;
     }
@@ -176,12 +190,25 @@ internal sealed partial class NativeInventory
         var hovered=stock.LastOrDefault(c=>c.Properties.ContainsKey("tooltip_item") &&
             c.Bounds.Contains(ptr.X,ptr.Y) && (c.Clip==null || c.Clip.Value.Contains(ptr.X,ptr.Y)))?.Properties["tooltip_item"];
         // Replay the original painter above the fullscreen backdrop.
-        var panel=stock.ToList();
+        var panel=new List<UiControl>(stock.Count);
+        foreach(var control in stock)
+        {
+            if (control.Name.EndsWith("-icon",StringComparison.Ordinal) && flights.ContainsKey(control.Name[..^5])) continue;
+            if (control.Properties.ContainsKey("tooltip_item") && stackPulse.ContainsKey(control.Name)) continue;
+            panel.Add(control);
+        }
         int i=panel.FindIndex(c=>c.Type=="Window");
         var props=new Dictionary<string,string>(panel[i].Properties);
         props.Remove("NueBarter");
         panel[i]=panel[i] with {Properties=props};
-        MachineDraw.Invoke(null,[canvas,player,"building",panel,ptr,s,pageDark,pageQuality,hovered]);
+        MachineDraw.Invoke(null,[canvas,player,"building",panel,ptr,s,pageDark,pageQuality,HoverFx?null:hovered]);
+        foreach(var control in stock)
+            if (control.Properties.ContainsKey("tooltip_item"))
+            {
+                ItemGlow(canvas,player,control,hovered,s,false);
+                if (stackPulse.ContainsKey(control.Name))
+                    PaintMethods.Text.Invoke(null,[canvas,control,false,QuantityScale(control,s)]);
+            }
     }
 
     private const ulong ShopSearch=0x4e55b810UL;
@@ -235,10 +262,13 @@ internal sealed partial class NativeInventory
         if (InventoryButton(canvas,ShopSearch+1,box with {X=box.X+box.Width+2*s,Width=30*s},"X",false))
         {
             if (editing) BlurSearch.Invoke(shopInput,null);
-            shopQuery="";
+            shopQuery=term="";
+        }
+        if (string.IsNullOrWhiteSpace(term))
+        {
+            IlluminateMatches(canvas,controls,null,s);
             return;
         }
-        if (string.IsNullOrWhiteSpace(term)) return;
         var matches=new HashSet<string>();
         if (machine?.Storage is {} storage)
         {
@@ -256,16 +286,7 @@ internal sealed partial class NativeInventory
                 if (name.Contains(term,StringComparison.OrdinalIgnoreCase)) matches.Add($"trade-item-{item.Index}");
             }
         }
-        var renderer=Renderer.GetValue(canvas);
-        foreach(var c in controls)
-        {
-            if (!c.Properties.ContainsKey(machine==null?"TradeItem":"MachineItem") || c.Pickable!=true) continue;
-            var visible=c.Clip is {} clip?c.Bounds.Intersect(clip):c.Bounds;
-            if (visible.Width<=0 || visible.Height<=0) continue;
-            if (matches.Contains(c.Name))
-                Meter.Invoke(renderer,[visible,new Vector4(1,.72f,.2f,.16f),1f,new Vector4(1,.78f,.3f,1),2*s,0f]);
-            else Meter.Invoke(renderer,[visible,new Vector4(0,0,0,.58f),0f,null,0f,0f]);
-        }
+        IlluminateMatches(canvas,controls,matches,s);
     }
 
     private static bool DrawBarter(object canvas,object player)
@@ -289,8 +310,10 @@ internal sealed partial class NativeInventory
         float s=TradeLayout.S;
         var area=TradeLayout.Area;
         var (screen,headerScale)=ShopHeader.Current;
+        OverviewInventory.Motion.Begin(canvas,player,true);
         Meter.Invoke(Renderer.GetValue(canvas),[screen,new Vector4(.10f,.085f,.075f,1),0f,null,0f,0f]);
-        if (Preferences.Current.Background) NativeArtwork.Sands(canvas,player,screen);
+        OverviewInventory.Motion.Sands(canvas,player,screen,Preferences.Current.Background);
+        OverviewInventory.Motion.Foreground();
 
         var titleRow=ShopHeader.Current.Title;
         BackgroundIcon(canvas,player,titleRow with {Width=titleRow.Height},true);
@@ -316,19 +339,9 @@ internal sealed partial class NativeInventory
         if (machine!=null && !wasSearching && !quickSearch)
             Caption(canvas,EquipmentLayout.ContainerName(player,id,machine),new(right.X,area.Y,right.Width,44*s),18*s);
 
-        BeginTradeBorders();
-        if (frames.TryGetValue("inventory",out var inventory))
-            TradeCells(canvas,player,"inventory",inventory,s,customer.Id);
-        if (frames.TryGetValue("bag",out var bag))
-            TradeCells(canvas,player,"bag",bag,s,customer.Id);
-        if (loot!=null)
-        {
-            TradeCells(canvas,player,"loot",stock,s,loot.Id);
-            if (frames.TryGetValue("loot-bag",out var lootBag))
-                TradeCells(canvas,player,"loot-bag",lootBag,s,loot.Id);
-        }
-        else if (id=="building") DrawMachine(canvas,player,stock,s);
-        else
+        TradePanels(canvas,player,customer,loot,frames.Select(pair=>(pair.Key,pair.Value)),s,id,key);
+        if (id=="building") DrawMachine(canvas,player,stock,s);
+        else if (loot==null)
         {
             string title=trade?.RestockHours is float hours ? $"STOCK    Restock in {hours:0.#} h" : "STOCK";
             if (machine!=null) title=machine.StorageLimitName is {Length:>0} limit?limit:"CONTENTS";

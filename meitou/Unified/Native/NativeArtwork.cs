@@ -75,9 +75,12 @@ internal static partial class NativeArtwork
             float inset=16*TradeLayout.S;
             r=r with {Y=r.Y+inset,Height=r.Height-inset};
         }
-        float side=Math.Min(r.Width,r.Height)*.88f;
+        float glow=NativeInventory.EmptySlotHover;
+        float side=Math.Min(r.Width,r.Height)*(.88f+.08f*glow);
         var icon=new UiRect(r.X+(r.Width-side)/2,r.Y+(r.Height-side)/2,side,side);
         Texture.Invoke(Renderer.GetValue(canvas),[sample[0],icon,uv,Vector4.One,0f,false,null,0f,0f,0f,0f]);
+        if (glow>0)
+            Texture.Invoke(Renderer.GetValue(canvas),[sample[0],icon,uv,new Vector4(1,1,1,.6f*glow),0f,false,null,0f,0f,0f,0f]);
     }
 
     internal static bool HasIcon(int i) => store != null && Sample.Invoke(store, [Icons[i]]) != null;

@@ -4,6 +4,7 @@ using HarmonyLib;
 using Meitou.Data.Ui;
 using Meitou.Game.Host;
 using Meitou.Simulation;
+using Meitou.Simulation.Items;
 
 namespace Nue.Unified;
 
@@ -53,6 +54,29 @@ internal sealed partial class NativeInventory
     // for inventory picking, tooltips, item transfers and scroll actions.
     private static void PaintCells(object canvas,object player,string id,IReadOnlyList<UiControl> controls,float scale)
     {
+        var painter=Renderer.GetValue(canvas);
+        float progress=MoveFx && bags.TryGetValue(id,out var start)?Smooth(Phase(start,200)):1;
+        if (progress<1)
+        {
+            PushAlpha.Invoke(painter,[progress]);
+            PushShift.Invoke(painter,[new Vector2(0,10*scale*(1-progress))]);
+        }
+        try { PaintContents(canvas,player,id,controls,scale); }
+        finally
+        {
+            if (progress<1)
+            {
+                PopShift.Invoke(painter,null);
+                PopAlpha.Invoke(painter,null);
+            }
+        }
+    }
+
+    private static void PaintContents(object canvas,object player,string id,IReadOnlyList<UiControl> controls,float scale)
+    {
+        var inventory=Inventory.GetValue(player)!;
+        var held=LimbInput.Held.GetValue(inventory) as HeldItemView;
+        var member=held!=null && GearFx?Owner.Invoke(inventory,[id]) as CharacterSnapshot:null;
         var input=Input.GetValue(canvas);
         var renderer=Renderer.GetValue(canvas);
         var ptr=(Vector2)Pointer.GetValue(input)!;
@@ -74,12 +98,23 @@ internal sealed partial class NativeInventory
             {
                 if (c.Name.StartsWith("inventory-scroll",StringComparison.Ordinal))
                     PaintMethods.Scroll.Invoke(null,[canvas,c,ptr,scale]);
+                else if (IsGear(c.Name) && c.Skin.Contains("InventorySlot",StringComparison.Ordinal))
+                    SlotFeedback(canvas,id,c,member,inventory,held,ptr,scale);
                 else if (c.Skin.Contains("InventorySlot",StringComparison.Ordinal))
                     PaintMethods.Slot.Invoke(null,[canvas,c,scale,pageDark]);
                 else if (c.Name.EndsWith("-background",StringComparison.Ordinal))
-                    PaintMethods.Background.Invoke(null,[canvas,player,c,hovered,pageQuality,scale]);
+                    PaintMethods.Background.Invoke(null,[canvas,player,c,HoverFx?null:hovered,pageQuality,scale]);
                 else if (c.Name.EndsWith("-icon",StringComparison.Ordinal))
-                    LimbInput.Icon.Invoke(null,[canvas,LimbInput.Textures.GetValue(player),c]);
+                {
+                    if (!flights.ContainsKey(c.Name[..^5]))
+                        LimbInput.Icon.Invoke(null,[canvas,LimbInput.Textures.GetValue(player),c]);
+                }
+                else if (c.Properties.ContainsKey("tooltip_item"))
+                {
+                    ItemGlow(canvas,player,c,hovered,scale,cells.TryGetValue(c.Name,out var item) && item.Gear);
+                    if (!string.IsNullOrEmpty(c.Caption))
+                        PaintMethods.Text.Invoke(null,[canvas,c,false,QuantityScale(c,scale)]);
+                }
                 else if (c.Type=="Button")
                 {
                     var method=c.Name.StartsWith("slot-vis-",StringComparison.Ordinal)?PaintMethods.Eye:PaintMethods.Button;
@@ -127,6 +162,7 @@ internal sealed partial class NativeInventory
     internal static void FinishPage(object canvas,object player)
     {
         primary.Show(canvas,player,"inventory");
+        PaintFlights(canvas,player);
         partner.subject=null;
     }
 

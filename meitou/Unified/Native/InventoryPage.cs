@@ -238,6 +238,8 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
     internal static bool Docking=>docking;
     private const float TipScale=1.24f;
     internal static readonly List<int> Paragraphs=[];
+    private static string? shownTip;
+    private static long tipStart,lastTip;
     private static readonly MethodInfo MeasureText=AccessTools.Method(Player,"MeasureUiText");
     private static readonly PropertyInfo Standard=AccessTools.Property(Player,"StandardPixels");
 
@@ -303,15 +305,28 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         }
         float sx=(area.Width-20*Current.Scale)/Math.Max(1,w);
         float scale=Math.Min(TipScale,Math.Min(sx,area.Height/Math.Max(1,h)));
+        long now=Environment.TickCount64;
+        string title=rows.FirstOrDefault(row=>!string.IsNullOrEmpty(row.Caption))?.Caption??"";
+        if (shownTip!=title || now-lastTip>160) tipStart=now;
+        shownTip=title;
+        lastTip=now;
+        float elapsed=OverviewInventory.AnimateTips?(now-tipStart)/OverviewInventory.AnimationDuration:1000;
+        float reveal=Math.Clamp(elapsed/140,0,1);
+        float slide=6*scale*MathF.Pow(1-reveal,3);
+        int compareRow=0;
         for(int i=0;i<rows.Count;i++)
         {
             var c=rows[i];
             var b=c.Bounds;
-            var target=new UiRect(area.X+10*Current.Scale+(b.X-x)*sx,area.Y+(b.Y-y)*scale,b.Width*sx,b.Height*scale);
+            var target=new UiRect(area.X+10*Current.Scale+(b.X-x)*sx,area.Y+(b.Y-y)*scale+slide,b.Width*sx,b.Height*scale);
             var placed=c with {Bounds=target,Clip=area,TextScale=c.TextScale*scale};
+            bool difference=c.Name.Contains("-value-") && c.Caption is ['↑' or '↓',' ',..];
+            float alpha=difference?Math.Clamp((elapsed-45-Math.Min(10,compareRow++)*18)/120,0,1):reveal;
+            if (alpha<1)
+                placed=placed with {Properties=new Dictionary<string,string>(c.Properties)
+                    {["Alpha"]=(alpha*alpha*(3-2*alpha)).ToString(System.Globalization.CultureInfo.InvariantCulture)}};
             // Draw arrows independently of the installed font's Unicode coverage.
-            if (c.Name.Contains("-value-") && c.Caption is ['↑' or '↓',' ',..] &&
-                c.Properties.TryGetValue("TextColour",out var colour))
+            if (difference && c.Properties.TryGetValue("TextColour",out var colour))
             {
                 string value=c.Caption[2..];
                 var size=Measure(value,0);
@@ -324,7 +339,7 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
                     float width=k==4?3:1+2*k;
                     float top=k==4?(up?4:0):(up?k:6-k);
                     var strip=new UiRect(right-(6+width/2)*unit,target.Y+(2+top)*unit,width*unit,(k==4?3:1)*unit);
-                    controls.Add(new UiControl(c.Name+"-arrow-"+k,"Widget",strip,"","","",true,c.Properties,tint,
+                    controls.Add(new UiControl(c.Name+"-arrow-"+k,"Widget",strip,"","","",true,placed.Properties,tint,
                         Pickable:false,Clip:area));
                 }
                 placed=placed with {Caption=value};

@@ -35,12 +35,18 @@ internal sealed partial class NativeInventory
                 new Vector4(1,.76f,.34f,1) : new Vector4(.65f,.62f,.56f,.8f);
             var fill=compatible ? new Vector4(.18f,.45f,.14f,.52f) : new Vector4(.08f,.065f,.045f,.56f);
             Meter.Invoke(painter,[rect,fill,3*s,border,(compatible?3:1.5f)*s,0f]);
+            if (compatible && GearFx) eligibleSlots.Add((rect,s));
+            else if (HoverFx)
+            {
+                var pointer=(Vector2)Pointer.GetValue(Input.GetValue(canvas))!;
+                Glow(canvas,rect,Gold,Fade("limb/"+key,rect.Contains(pointer.X,pointer.Y)?1:0,140),s);
+            }
             var label=rect with {X=rect.X-5*s,Y=rect.Y-17*s,Width=rect.Width+10*s,Height=16*s};
             Meter.Invoke(painter,[label,new Vector4(.05f,.04f,.03f,.86f),2*s,null,1f,0f]);
             Caption(canvas,i switch {0=>"L Arm",1=>"R Arm",2=>"L Leg",_=>"R Leg"},label,13*s);
         }
         foreach(var c in controls)
-            if (c.Name.EndsWith("-icon",StringComparison.Ordinal))
+            if (c.Name.EndsWith("-icon",StringComparison.Ordinal) && !flights.ContainsKey(c.Name[..^5]))
                 LimbInput.Icon.Invoke(null,[canvas,LimbInput.Textures.GetValue(player),c]);
     }
 }

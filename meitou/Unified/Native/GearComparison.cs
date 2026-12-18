@@ -15,8 +15,8 @@ internal sealed partial class NativeInventory
 {
     private static class Comparison
     {
-        private static readonly Type Runtime=NativeHud.Ui("TooltipRuntime");
-        private static readonly Type Tip=AccessTools.Inner(Runtime,"ItemTip");
+        internal static readonly Type Runtime=NativeHud.Ui("TooltipRuntime");
+        internal static readonly Type Tip=AccessTools.Inner(Runtime,"ItemTip");
         internal static readonly MethodInfo Lines=AccessTools.Method(Runtime,"ItemLines");
         internal static readonly MethodInfo Of=AccessTools.Method(Tip,"Of",
             [typeof(InventoryItemView),typeof(TradeItemView),typeof(string)]);

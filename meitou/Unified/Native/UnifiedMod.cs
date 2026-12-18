@@ -14,6 +14,12 @@ public sealed class UnifiedMod : IMod
         public string InventoryInspector { get; set; } = "Empty";
         [Setting("Pause game while Overview is open")] public bool PauseOverview { get; set; } = true;
         [Setting("Animate and center overview tabs")] public bool CenterTabs { get; set; } = true;
+        [Setting("Fullscreen animation speed", Options=new[] {"Off","Fast","Normal","Slow"})]
+        public string AnimationSpeed { get; set; } = "Normal";
+        [Setting("Equipment animations",VisibleWhen=nameof(Inventory))] public bool EquipmentAnimations { get; set; } = true;
+        [Setting("Item movement animations",VisibleWhen=nameof(Inventory))] public bool MovementAnimations { get; set; } = true;
+        [Setting("Hover animations",VisibleWhen=nameof(Inventory))] public bool HoverAnimations { get; set; } = true;
+        [Setting("Tooltip animations",VisibleWhen=nameof(Inventory))] public bool TooltipAnimations { get; set; } = true;
         [Setting("Compass")] public bool Compass { get; set; } = true;
         [Setting("Alt names")] public bool AltCharacterNames { get; set; } = true;
         [Setting("Alt highlights")] public bool AltHighlights { get; set; } = true;

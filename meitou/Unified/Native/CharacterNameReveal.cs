@@ -18,9 +18,12 @@ internal static class CharacterNameReveal
     {
         options = settings;
         var view = typeof(IMod).Assembly.GetType("Meitou.Game.Ui.StealthView", true)!;
-        foreach (string method in new[] { "AddNameTags", "AddTag", "TagClearance", "Subtitles" })
-            context.Harmony.Patch(AccessTools.Method(view, method),
-            transpiler: new HarmonyMethod(typeof(CharacterNameReveal), nameof(OverrideVisibility)));
+        // 0.34 moved the visibility decision into ResolveTag. Keep the native
+        // visibility override and stealth checks, changing only ShowNames reads.
+        var visibility = new HarmonyMethod(typeof(CharacterNameReveal), nameof(OverrideVisibility));
+        foreach (var method in AccessTools.GetDeclaredMethods(view))
+            if (method.Name is "AddNameTags" or "AddTag" or "TagClearance" or "Subtitles" or "ResolveTag")
+                context.Harmony.Patch(method, transpiler: visibility);
     }
 
     private static IEnumerable<CodeInstruction> OverrideVisibility(IEnumerable<CodeInstruction> instructions)

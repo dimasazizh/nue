@@ -40,7 +40,7 @@ internal static partial class OverviewInventory
     {
         var player=TutorialOwner.GetValue(__instance);
         // The overview can still be drawing its closing fade after leaving the stack.
-        return !BarterOpen(player) && !ReferenceEquals(player,lastPlayer) &&
+        return !Motion.Holds(player) && !BarterOpen(player) && !ReferenceEquals(player,lastPlayer) &&
             !((List<string>)Stack.GetValue(Screens.GetValue(player))!).Contains("overview");
     }
 
@@ -92,7 +92,7 @@ internal static partial class OverviewInventory
 
     private static bool BarterOpen(object? player) => includeInventory && player!=null &&
         (((List<string>)Stack.GetValue(Screens.GetValue(player))!).Contains("trader") || LootOpen(player) || EquipmentLayout.ContainerScreen(player)!=null);
-    internal static bool CoversHud => BarterOpen(currentPlayer) || lastPlayer!=null && OpenOverview(lastPlayer);
+    internal static bool CoversHud => Motion.Holds(currentPlayer) || BarterOpen(currentPlayer) || lastPlayer!=null && OpenOverview(lastPlayer);
     private static bool AllowHudPortrait() => !CoversHud;
 
     private static void BlockHud(ref bool blockedByWindow)
@@ -110,7 +110,7 @@ internal static partial class OverviewInventory
 
     private static bool CaptureWorld(object __instance,ref bool __result)
     {
-        if (!BarterOpen(__instance) && !OpenOverview(__instance)) return true;
+        if (!Motion.Holds(__instance) && !BarterOpen(__instance) && !OpenOverview(__instance)) return true;
         __result=true;
         return false;
     }
@@ -120,7 +120,8 @@ internal static partial class OverviewInventory
         if (fading || lastTab!=Tab || !Embedded(player)) return;
         var box=target??InventoryPage.TrashTarget;
         if (box.Width<=0) return;
-        if (NativeArtwork.Icon(canvas,player,box,"nue_trash.png",1f))
+        var art=NativeInventory.TrashFeedback(canvas,player,box);
+        if (NativeArtwork.Icon(canvas,player,art,"nue_trash.png",1f))
         {
             trash=box;
             NativeInventory.IconHint(canvas,box,"Release here to drop the item on the ground");
@@ -131,11 +132,13 @@ internal static partial class OverviewInventory
     private static readonly FieldInfo Held=AccessTools.Field(Inventory.PropertyType,"Held");
     private static bool PlaceItem(object __instance,Vector2 p)
     {
+        if (NativeInventory.DropOnAvatar(__instance,p)) return false;
         if (lastPlayer is not {} player || !OpenOverview(player) || !Embedded(player) ||
             Inventory.GetValue(player)!=__instance || lastTab!=Tab || trash.Width<=0 ||
             !trash.Contains(p.X,p.Y) || Held.GetValue(__instance)==null ||
             NativeSubject.Session(player) is not {} session) return true;
         SayHeld.Invoke(__instance,[new DropHeld {Tick=session.CommandTick}]);
+        NativeInventory.TrashDropped();
         Held.SetValue(__instance,null);
         return false;
     }
@@ -166,7 +169,6 @@ internal static partial class OverviewInventory
         context.Harmony.Patch(AccessTools.Method(overview,"DrawActiveTab"),prefix:Hook(nameof(Content)));
         context.Harmony.Patch(AccessTools.Method(overview,"Draw"),prefix:Hook(nameof(StartOverview)),postfix:Hook(nameof(EndOverview)));
         context.Harmony.Patch(AccessTools.Method(Player,"ToggleWindow",[typeof(string)]),prefix:Hook(nameof(ToggleSkills)));
-        if (!includeInventory) return;
         context.Harmony.Patch(AccessTools.Method(typeof(Meitou.Game.Host.Input.InputBindings),"Resolve"),
             postfix:Hook(nameof(BlockShopActions)));
         context.Harmony.Patch(AccessTools.PropertyGetter(Player,"UiCapturesPointer"),postfix:Hook(nameof(CaptureTradeInput)));
@@ -174,6 +176,7 @@ internal static partial class OverviewInventory
             context.Harmony.Patch(AccessTools.Method(Player,method),postfix:Hook(nameof(CaptureTradeInput)));
         foreach (var method in AccessTools.GetDeclaredMethods(Player).Where(m=>m.Name is "WorldRightDown" or "WindowHotkey"))
             context.Harmony.Patch(method,prefix:Hook(nameof(StopTradeWorldAction)));
+        if (!includeInventory) return;
         var tooltip=NativeHud.Ui("TooltipRuntime");
         context.Harmony.Patch(AccessTools.Method(tooltip,"AddNativeTooltip"),prefix:Hook(nameof(AllowNativeTip)));
         context.Harmony.Patch(AccessTools.Method(tooltip,"AddControlTooltip"),prefix:Hook(nameof(AllowControlTip)));
@@ -287,15 +290,17 @@ internal static partial class OverviewInventory
     {
         if (!ReferenceEquals(__instance,pendingOverviewCanvas) || !__0.Equals(Viewport)) return;
         pendingOverviewCanvas=null;
+        Motion.Begin(__instance,currentPlayer!,false);
         __1=0f;    // radius
         __4=false; // drop shadow
     }
 
-    // The native plate has been drawn, and the overview fade is still active.
+    // Keep the fullscreen plate and Sands outside the moving foreground.
     private static bool Backdrop(object canvas,object player,ref bool __result)
     {
-        if (includeInventory && (fading ? lastTab is Tab or TradeTab : Selected(Screens.GetValue(player)!)))
-            if (Preferences.Current.Background) NativeArtwork.Sands(canvas,player,Viewport);
+        Motion.Sands(canvas,player,Viewport,includeInventory && Preferences.Current.Background &&
+            Selected(Screens.GetValue(player)!));
+        Motion.Foreground();
         __result=false;
         return false;
     }
@@ -320,8 +325,11 @@ internal static partial class OverviewInventory
         return false;
     }
 
-    private static void StartOverview(object canvas,object player,float viewportW,float viewportH)
+    private static void StartOverview(object canvas,object player,float viewportW,float viewportH,ref float ____openProgress)
     {
+        if (!includeInventory) currentPlayer=player;
+        // Our cached closing frame replaces the native fade, including when Off.
+        ____openProgress=OpenOverview(player)?1f:0f;
         NativeInventory.ClearSkillsPreview();
         // Clear the underlying HUD's hint before Overview registers its own hints.
         if (shared && OpenOverview(player)) HoverTip.SetValue(CanvasInput.GetValue(canvas),null);
@@ -335,8 +343,9 @@ internal static partial class OverviewInventory
             && !((List<string>)Stack.GetValue(host)!).Contains("overview");
     }
 
-    private static void EndOverview(object player,bool __result)
+    private static void EndOverview(object player,object canvas,bool __result)
     {
+        Motion.Finish(player,canvas);
         pendingOverviewCanvas=null;
         splitOverlay=false;
         fading=false;
@@ -357,6 +366,7 @@ internal static partial class OverviewInventory
     }
 
     private static UnifiedMod.Options settings=null!;
+    internal static bool AnimateTips=>settings.TooltipAnimations && AnimationDuration>0;
     private static readonly MethodInfo VisibleTabs=AccessTools.Method(NativeHud.Ui("Hud.MeitouOverviewWindow"),"ShownTabs");
     private static int stripCount,stripTarget;
     private static float stripStart;
@@ -395,13 +405,14 @@ internal static partial class OverviewInventory
             stripStart=stripTarget=target;
             stripTime=now;
         }
-        float t=Math.Clamp((now-stripTime)/260f,0,1);
+        float t=AnimationDuration==0?1:Math.Clamp((now-stripTime)/(280f*AnimationDuration),0,1);
         float center=stripStart+(stripTarget-stripStart)*t*t*(3-2*t);
         if ((stripTarget-target)%count!=0)
         {
             stripStart=center;
             stripTarget=(int)MathF.Round(center+Wrap(target-center));
             stripTime=now;
+            if (AnimationDuration==0) center=stripTarget;
         }
         if (!animate) stripCount=0;
         float pitch=barR.Width/(animate?count+1:count);
@@ -468,6 +479,7 @@ internal static partial class OverviewInventory
     private static bool Content(object canvas,object player,int activeTab,UiRect contentR,float s,
         Meitou.Game.Rendering.Gpu.SampledTexture? portraitAtlas,int portraitAtlasW,int portraitAtlasH)
     {
+        Motion.Tab(player,activeTab);
         if (activeTab is Tab or TradeTab or SkillsTab)
             NativeInventory.LoadPortraits(player,portraitAtlas,portraitAtlasW,portraitAtlasH);
         if (includeInventory && activeTab==TradeTab)
@@ -497,7 +509,8 @@ internal static partial class OverviewInventory
             NativeHud.Tab(canvas,0x4e55454d,body with {Height=36*unit},"Select a character to view inventory",false);
             return false;
         }
-        if (Owner.Invoke(Inventory.GetValue(player),null) is CharacterSnapshot owner)
+        var owner=Owner.Invoke(Inventory.GetValue(player),null) as CharacterSnapshot;
+        if (owner!=null)
             NativeInventory.Details(canvas,player,owner,body with {Height=44*unit},unit);
         if (!fading)
         {
@@ -509,6 +522,7 @@ internal static partial class OverviewInventory
                     lastPage.Add((id,controls));
             }
         }
+        NativeInventory.PrepareItems(player,canvas,$"inventory/{owner?.Id}",lastPage);
         foreach(var frame in lastPage)
             NativeInventory.PageControls(canvas,player,frame.Id,frame.Controls);
         NativeInventory.FinishPage(canvas,player);

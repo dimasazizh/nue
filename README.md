@@ -7,7 +7,7 @@ Only files under `meitou/Unified/Native` are compiled. The package contains no s
 
 The fullscreen overview starts with **Inventory**, **Skills**, and **Map**. The stats shortcut opens **Skills** with the selected character's attributes, skills, and training details. Money, hover details and character information occupy the left column. Use the controls inside the preview to change stance and scenery, drag to rotate and scroll to zoom. **Limbs** shows prosthetic drop targets over the avatar. **Inspector** shows armour estimates. Search highlights matching items in storage and on the character. Scroll over the backpack to reach additional rows or drag the lower scrollbar to reach extra columns. The inventory uses the game's cell dimensions.
 
-The source targets **MeitouClient 0.28.0**. The [latest published package](https://github.com/dimasazizh/nue/releases/latest) may target an earlier client.
+The default build targets **MeitouClient 0.34.0**. The [latest published package](https://github.com/dimasazizh/nue/releases/latest) may target an earlier client.
 
 In the Meitou HUD editor, use **Inspector** to choose Native, Tabbed or Detached. Tabbed starts on Health and remembers your last choice. Optional damage alerts temporarily show Health for five seconds. The **Item colour** button opens Meitou�s picker. Choose Native to clear the override.
 
@@ -33,7 +33,7 @@ Use the .NET 11 SDK. From the repository root, run one of these commands.
 
 The default version comes from `meitou/Unified/meitou.json`. Output goes to `bin/Release/<version>/NUE (Native UI Enhancement)`. Rebuilding replaces that generated folder. ZIPs go to `# beta dlls build/NUE-Unified-<version>.zip`.
 
-The script reads Meitou references from `C:\Portable\MeitouKenshi\versions\0.28.0` by default. Override with `-MeitouDir` or `MEITOU_DIR`. Close the game before using `-Deploy`. It copies the mod into `C:\Portable\Kenshi\mods` or the folder passed to `-ModsDir`, replacing matching files.
+PowerShell and GitHub Actions read the target MeitouClient version from `meitou/Unified/client-version.txt`. PowerShell looks under `C:\Portable\MeitouKenshi\versions` and falls back to the newest installed stable version that meets the manifest minimum. Override with `-MeitouDir` or `MEITOU_DIR`. Close the game before using `-Deploy`. It copies the mod into `C:\Portable\Kenshi\mods` or the folder passed to `-ModsDir`, replacing matching files.
 
 Run this from the NUE repository root to bypass the execution policy for this command only.
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -Zip -Deploy  

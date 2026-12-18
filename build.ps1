@@ -18,7 +18,11 @@ if ($manifest.gameVersion -notmatch '^>=(\d+\.\d+\.\d+)$') { throw 'Expected a m
 $baseline = $Matches[1]
 if ([string]::IsNullOrWhiteSpace($MeitouDir)) {
     $versionsRoot = 'C:\Portable\MeitouKenshi\versions'
-    $MeitouDir = Join-Path $versionsRoot $baseline
+    $clientVersion = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'meitou/Unified/client-version.txt') -Raw).Trim()
+    if ($clientVersion -notmatch '^\d+\.\d+\.\d+$' -or [version]$clientVersion -lt [version]$baseline) {
+        throw 'Invalid MeitouClient reference version.'
+    }
+    $MeitouDir = Join-Path $versionsRoot $clientVersion
     if (!(Test-Path -LiteralPath $MeitouDir -PathType Container) -and (Test-Path -LiteralPath $versionsRoot -PathType Container)) {
         $candidate = Get-ChildItem -LiteralPath $versionsRoot -Directory |
             Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' -and [version]$_.Name -ge [version]$baseline } |
@@ -29,7 +33,7 @@ if ([string]::IsNullOrWhiteSpace($MeitouDir)) {
 }
 foreach ($file in 'MeitouClient.dll','Meitou.Core.dll','Meitou.Simulation.dll','Meitou.Data.dll','0Harmony.dll') {
     if (!(Test-Path -LiteralPath (Join-Path $MeitouDir $file) -PathType Leaf)) {
-        throw "Missing $file in $MeitouDir. Pass -MeitouDir pointing to the MeitouClient $baseline directory."
+        throw "Missing $file in $MeitouDir. Pass -MeitouDir pointing to a MeitouClient installation ($baseline or newer)."
     }
 }
 $MeitouDir = (Resolve-Path -LiteralPath $MeitouDir).ProviderPath

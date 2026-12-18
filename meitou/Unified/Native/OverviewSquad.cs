@@ -15,6 +15,10 @@ internal sealed partial class NativeInventory
             Size=AccessTools.Property(Bar.PropertyType,"PortraitSize");
         internal static readonly System.Reflection.MethodInfo Cells=AccessTools.Method(Bar.PropertyType,"MemberCellsById"),
             Tile=AccessTools.Method(NativeHud.Ui("Kit.KitCanvas"),"PortraitTile");
+        // Reflection requires an argument for every optional parameter. Meitou
+        // 0.34 appended four status effects to the 15-argument portrait call.
+        internal static readonly object?[] StatusDefaults=Tile.GetParameters().Skip(15)
+            .Select(p=>p.DefaultValue).ToArray();
         internal static Dictionary<CharacterId,int> Index=[];
         internal static object? Atlas;
         internal static int Width,Height,Pixels;
@@ -45,7 +49,8 @@ internal sealed partial class NativeInventory
         bool down=member.Body is {Dead:true} or {Unconscious:true};
         bool hurt=member.HealthParts.Any(p=>p.Flesh-p.Stun<p.Maximum);
         var hit=((bool,bool,bool))Portraits.Tile.Invoke(canvas,[id+0x100000UL,tile,side,Portraits.Atlas,uv,
-            true,"",selected,true,hurt,member.CombatMode,down,"clip",expanded?null:selector?SelectorHelp:title,false])!;
+            true,"",selected,true,hurt,member.CombatMode,down,"clip",expanded?null:selector?SelectorHelp:title,false,
+            ..Portraits.StatusDefaults])!;
         NativeArtwork.PortraitStatus(canvas,member,tile);
         var label=expanded?rect with {Y=rect.Y+side+2,Height=rect.Height-side-2}:
             rect with {X=rect.X+side+2,Width=rect.Width-side-2};

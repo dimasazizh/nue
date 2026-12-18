@@ -109,13 +109,7 @@ internal static partial class OverviewInventory
             if (other) BindPartner(player,chosen);
             else NativeInventory.TradeSelect(player,chosen);
         })) return;
-        NativeInventory.BeginTradeBorders();
-        foreach(var frame in ((System.Collections.IEnumerable)LastFrame.GetValue(Screens.GetValue(player))!).Cast<object>().ToArray())
-        {
-            if (FrameId.GetValue(frame) is not string id || Controls.GetValue(frame) is not IReadOnlyList<UiControl> controls) continue;
-            if (id is "inventory" or "bag" || id==TradeSlot || id==TradeBag)
-                NativeInventory.TradeCells(canvas,player,id,controls,s,id is "inventory" or "bag"?left.Id:right.Id);
-        }
+        NativeInventory.TradePanels(canvas,player,left,right,ItemFrames(player),s);
         NativeInventory.TradePreview(canvas,left,right);
     }
 }
@@ -212,7 +206,33 @@ internal sealed partial class NativeInventory
     }
 
     private static readonly List<(UiRect Bounds,Vector4 Color)> tradeBorders=[];
-    internal static void BeginTradeBorders()=>tradeBorders.Clear();
+    // Snapshot both sides before painting either one. Native window stacking can
+    // change on click, so identify the transaction by its participants.
+    internal static void TradePanels(object canvas,object player,CharacterSnapshot left,CharacterSnapshot? right,
+        IEnumerable<(string Id,IReadOnlyList<UiControl> Cells)> source,float s,string? stockId=null,string? site=null)
+    {
+        tradeBorders.Clear();
+        var panels=new List<(string Id,IReadOnlyList<UiControl> Cells)>();
+        foreach(var (id,controls) in source)
+        {
+            var root=controls.FirstOrDefault(c=>c.Type=="Window");
+            if (root==null || root.Properties.GetValueOrDefault("NueBarter")!=site) continue;
+            if (id==stockId && right==null)
+            {
+                panels.Add((id,controls));
+                continue;
+            }
+            bool primarySide=id is "inventory" or "bag";
+            bool otherSide=stockId=="loot" ? id is "loot" or "loot-bag" :
+                stockId==null && (id==OverviewInventory.TradeSlot || id==OverviewInventory.TradeBag);
+            var member=primarySide?left:otherSide?right:null;
+            if (member!=null && root.Properties.GetValueOrDefault("NueTradeOwner")==member.Id.ToString())
+                panels.Add((id,controls));
+        }
+        PrepareItems(player,canvas,$"{stockId??"barter"}/{left.Id}/{right?.Id}/{site}",panels);
+        foreach(var (id,controls) in panels)
+            if (id!=stockId || right!=null) TradeCells(canvas,player,id,controls,s);
+    }
     private static class TradeQuality
     {
         internal static readonly PropertyInfo Tips=AccessTools.Property(PlayerType,"TooltipRuntime");
@@ -220,11 +240,8 @@ internal sealed partial class NativeInventory
         internal static readonly MethodInfo Color=AccessTools.Method(NativeHud.Ui("Hud.MeitouInventoryWindows"),"ItemQualityColour");
     }
 
-    internal static void TradeCells(object canvas,object player,string id,IReadOnlyList<UiControl> controls,float s,CharacterId owner)
+    private static void TradeCells(object canvas,object player,string id,IReadOnlyList<UiControl> controls,float s)
     {
-        // An inventory frame can outlive a selection change by one UI pass.
-        var root=controls.FirstOrDefault(c=>c.Type=="Window");
-        if (root?.Properties.GetValueOrDefault("NueTradeOwner")!=owner.ToString()) return;
         NativeArtwork.SetPlayer(player);
         InventoryPage.Active=true;
         PaintCells(canvas,player,id,controls,s);
@@ -249,6 +266,7 @@ internal sealed partial class NativeInventory
         var renderer=Renderer.GetValue(canvas);
         foreach(var (bounds,color) in tradeBorders)
             Meter.Invoke(renderer,[bounds,Vector4.Zero,0f,color,Math.Max(1f,TradeLayout.S),0f]);
+        if (itemPlayer!=null) PaintFlights(canvas,itemPlayer);
     }
 
     private void TradeSide(object canvas,CharacterSnapshot member,bool right)
@@ -289,22 +307,13 @@ internal sealed partial class NativeInventory
     private void InteractiveAvatar(object canvas,CharacterSnapshot member,UiRect view)
     {
         if (view.Width<=0 || view.Height<=0) return;
-        if (lastOwner!=member.Id)
-        {
-            lastOwner=member.Id;
-            image=null;
-            poseRig=null;
-            framePoints=null;
-            poseState.Reset();
-            yaw=member.Animal ? .85f : .12f;
-            zoom=1;
-        }
+        SelectAvatar(member);
         subject=member;
 
+        RegisterAvatar(member,view);
         Orbit(canvas,view);
         pixelWidth=(int)view.Width;
         pixelHeight=(int)view.Height;
-        if (image is {} sampled)
-            Texture.Invoke(Renderer.GetValue(canvas),[sampled,view,new Vector4(0,0,1,1),Vector4.One,0f,true,null,0f,0f,0f,0f]);
+        PaintAvatar(canvas,view);
     }
 }
