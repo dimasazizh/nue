@@ -9,6 +9,17 @@ public sealed class UnifiedMod : IMod
         [Setting("Inspector layouts")] public bool Tabs { get; set; } = true;
         [Setting("Hover inspection")] public bool Hover { get; set; } = true;
         [Setting("Inventory preview and equipment (restart)")] public bool Inventory { get; set; } = true;
+        [Setting("Default inventory inspector", VisibleWhen=nameof(Inventory),
+            Options=new[] {"Empty","Spider chart","Armor stack graph","Health bars"})]
+        public string InventoryInspector { get; set; } = "Empty";
+        [Setting("Pause game while Overview is open")] public bool PauseOverview { get; set; } = true;
+        [Setting("Animate and center overview tabs")] public bool CenterTabs { get; set; } = true;
+        [Setting("Fullscreen animation speed", Options=new[] {"Off","Fast","Normal","Slow"})]
+        public string AnimationSpeed { get; set; } = "Normal";
+        [Setting("Equipment animations",VisibleWhen=nameof(Inventory))] public bool EquipmentAnimations { get; set; } = true;
+        [Setting("Item movement animations",VisibleWhen=nameof(Inventory))] public bool MovementAnimations { get; set; } = true;
+        [Setting("Hover animations",VisibleWhen=nameof(Inventory))] public bool HoverAnimations { get; set; } = true;
+        [Setting("Tooltip animations",VisibleWhen=nameof(Inventory))] public bool TooltipAnimations { get; set; } = true;
         [Setting("Compass")] public bool Compass { get; set; } = true;
         [Setting("Alt names")] public bool AltCharacterNames { get; set; } = true;
         [Setting("Alt highlights")] public bool AltHighlights { get; set; } = true;
@@ -20,7 +31,9 @@ public sealed class UnifiedMod : IMod
         var options = new Options();
         context.AddSettings(options);
         NativeHud.Install(context, options);
-        if (options.Inventory) NativeInventory.Install(context);
+        FullscreenOverview.Install(context);
+        OverviewInventory.Install(context,options);
+        NativeInventory.Install(context,options);
         if (options.AltCharacterNames) CharacterNameReveal.Install(context, options);
         if (options.AltHighlights) CharacterNameReveal.InstallHighlights(context);
         if (options.Map) WorldMapRegions.Install(context);

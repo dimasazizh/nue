@@ -34,6 +34,7 @@ internal static class NativeHud
     internal static void Install(ModContext context, UnifiedMod.Options options)
     {
         Preferences.Log = message => context.Log(message);
+        Preferences.Load();
         tabs = options.Tabs;
         stats = Settings.LastStats;
         hover = options.Hover;
@@ -57,17 +58,10 @@ internal static class NativeHud
             () => "Orders: " + OrderMode, CycleOrders));
         api.AddHudDockOption("right-command", MeitouDockOption.Toggle("nue-icons", "NUE icons",
             "Use the original NUE command icons", () => Settings.Icons, value => Settings.Icons = value));
-        api.AddHudDockOption("squad", MeitouDockOption.Toggle("nue-status", "Portrait status", "Show resting, unconscious and dead squad members",
+        api.AddHudDockOption("squad", MeitouDockOption.Toggle("nue-status", "Portrait status", "Animate combat and health alerts and show sleep and death indicators",
             () => Settings.ShowStatus, value => Settings.ShowStatus = value));
-        api.AddPortraitOverlay((_, character, canvas, rect) =>
-        {
-            if (!Settings.ShowStatus) return;
-            float pulse = .5f + .5f * MathF.Sin(Environment.TickCount64 * .005f);
-            if (character.Body is { Dead: true } or { Unconscious: true })
-                canvas.Text("+", rect.X + 4, rect.Y + 2, 15, new Vector4(1, .32f, .2f, .65f + .35f*pulse));
-            else if (character.InBed)
-                canvas.Text("Zzz", rect.X + 4, rect.Y + 3 - 2*pulse, 12);
-        });
+        api.AddPortraitOverlay((_, member, canvas, rect) =>
+            NativeArtwork.HudPortrait(canvas,member,rect));
 
         void Hook(string type, string method, string? before = null, string? after = null, string? rewrite = null)
         {
@@ -80,6 +74,7 @@ internal static class NativeHud
         Hook("Hud.HudEditOverlay", "Save", after: nameof(SaveEdit));
         Hook("Hud.HudEditOverlay", "Draw", nameof(EditDocks));
         Hook("Hud.InspectorDock", "Draw", nameof(InspectorCache), rewrite: nameof(InspectorSize));
+        NativeInventory.InstallHealthArrows(context);
         if (tabs)
         {
             Hook("Hud.InspectorDock", "DrawCharacterInspector", nameof(Inspector), rewrite: nameof(Divider));
@@ -206,8 +201,8 @@ internal static class NativeHud
             }
         }
         character = false;
-        preview = hover ? NativeSubject.Hover(player) : null;
-        if (tabs || hover) cacheAllowed = false;
+        preview = hover && !OverviewInventory.CoversHud && !OverviewInventory.OpenOverview(player) ? NativeSubject.Hover(player) : null;
+        cacheAllowed = false; // Health arrows continue pulsing between simulation ticks.
     }
 
     internal static bool Tab(object canvas, ulong id, UiRect rect, string label, bool selected) =>
@@ -250,7 +245,7 @@ internal static class NativeHud
         var pointer = (Vector2)Pointer.GetValue(Input.GetValue(canvas))!;
         bool leftTab = Tab(canvas, 0x4e554501, tab, "Health", !stats);
         bool rightTab = Tab(canvas, 0x4e554502, right, "Stats", stats);
-        if (Settings.HoverTabs && snapshot == null)
+        if (Settings.HoverTabs && snapshot == null && !OverviewInventory.CoversHud)
         {
             leftTab |= tab.Contains(pointer.X, pointer.Y);
             rightTab |= right.Contains(pointer.X, pointer.Y);
@@ -353,9 +348,10 @@ internal static class NativeHud
         return code;
     }
 
-    private static void Squad(object __instance, ref HudDockPlacement placement, ref bool cacheAllowed,
+    private static void Squad(object __instance, object player, ref HudDockPlacement placement, ref bool cacheAllowed,
         ref bool solidDock, ref string tabMode)
     {
+        NativeArtwork.SetPlayer(player);
         if (!integrated) return;
         cacheAllowed = false;
         solidDock = false;
@@ -468,6 +464,6 @@ internal static class NativeHud
         if (!normal) return;
         foreach (var (name, dock) in detached)
             list.Add(Activator.CreateInstance(Editable, "nue-" + name, name, dock.Bounds, dock.Placement,
-                null, false, 120f, 1280f, 72f, 420f));
+                null, false, 120f, 1280f, 72f, 420f, false));
     }
 }

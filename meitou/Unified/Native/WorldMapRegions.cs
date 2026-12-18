@@ -79,6 +79,10 @@ internal static class WorldMapRegions
 
     private static UiRect viewport;
     private static readonly PropertyInfo Renderer = AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"), "Renderer");
+    private static readonly PropertyInfo Input = AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"), "Input");
+    private static readonly PropertyInfo Pointer = AccessTools.Property(Input.PropertyType, "Pointer");
+    private static readonly PropertyInfo Blocked = AccessTools.Property(Input.PropertyType, "BlockedByWindow");
+    private static readonly MethodInfo Hint = AccessTools.Method(Input.PropertyType,"SetTooltip",[typeof(UiRect),typeof(string)]);
     private static readonly MethodInfo Text = AccessTools.Method(NativeHud.Ui("Kit.KitCanvas"), "DrawCenteredText");
 
     private static void NativeToolbar(object canvas, ref UiRect r, float s)
@@ -106,9 +110,19 @@ internal static class WorldMapRegions
         var clip = viewport.Intersect(imageBounds);
         if (layer == "elevation" || clip.Width <= 0 || clip.Height <= 0 || State(player) is not {} state) return;
         var renderer = Renderer.GetValue(canvas)!;
-        state.Mesh!.DrawNative(renderer, imageBounds, clip, state.Colours, showFill);
-        state.Borders?.DrawNative(renderer, imageBounds, clip, state.BorderColours, false, 2.5f);
-        if (!names) return;
+        var input=Input.GetValue(canvas);
+        var pointer=(Vector2)Pointer.GetValue(input)!;
+        int Hover(WorldMapRegionMesh mesh)=>Blocked.GetValue(input) is true?-1:mesh.HoveredRegion(imageBounds,clip,pointer);
+        int hovered=Hover(state.Mesh!);
+        state.Mesh!.DrawNative(renderer, imageBounds, clip, state.Colours, showFill, hovered);
+        if (state.Borders is {} borders)
+            borders.DrawNative(renderer,imageBounds,clip,state.BorderColours,false,Hover(borders),2.5f);
+        if (!names)
+        {
+            if (state.Entries.TryGetValue(hovered,out var entry))
+                Hint.Invoke(input,[new UiRect(pointer.X-2,pointer.Y-2,4,4),entry.Label]);
+            return;
+        }
         var labels = new List<(string Caption, UiRect Bounds)>();
         DrawNames(labels, state, imageBounds, clip);
         foreach (var label in labels)

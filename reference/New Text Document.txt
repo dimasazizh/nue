@@ -1,0 +1,1 @@
+Add the Trade with member button on the right side of the squad selector in the inventory tab like in the reference. Clicking it should let me select another squad member and open both inventories side by side.

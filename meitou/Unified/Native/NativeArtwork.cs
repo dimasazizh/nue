@@ -7,7 +7,7 @@ using Meitou.Modding;
 
 namespace Nue.Unified;
 
-internal static class NativeArtwork
+internal static partial class NativeArtwork
 {
     private static readonly PropertyInfo Renderer = AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"), "Renderer");
     private static readonly MethodInfo Texture = AccessTools.Method(Renderer.PropertyType, "Texture");
@@ -22,11 +22,59 @@ internal static class NativeArtwork
     private static string folder = "";
     private static object? store;
     internal static void SetPlayer(object player) => store = Textures.GetValue(player);
-    internal static void Landscape(object canvas, object player, UiRect rect, bool swamp)
+
+    private static string sands="";
+    internal static bool Icon(object canvas,object player,UiRect rect,string asset,float opacity)
     {
-        var path = Path.Combine(folder,swamp ? "Swamp.png" : "Desert.png");
-        if (Sample.Invoke(Textures.GetValue(player),["file:"+path]) is System.Runtime.CompilerServices.ITuple sample)
-            Texture.Invoke(Renderer.GetValue(canvas),[sample[0],rect,new Vector4(0,0,1,1),Vector4.One,0f,false,null,0f,0f,0f,0f]);
+        if (Sample.Invoke(Textures.GetValue(player),["file:"+Path.Combine(folder,asset)])
+            is not System.Runtime.CompilerServices.ITuple image || image[0]==null) return false;
+        Texture.Invoke(Renderer.GetValue(canvas),[image[0],rect,new Vector4(0,0,1,1),
+            new Vector4(1,1,1,opacity),0f,false,null,0f,0f,0f,0f]);
+        return true;
+    }
+
+    internal static void Sands(object canvas,object player,UiRect viewport,float opacity=.30f)
+    {
+        if (viewport.Width<=0 || viewport.Height<=0 ||
+            Sample.Invoke(Textures.GetValue(player),[sands]) is not System.Runtime.CompilerServices.ITuple image ||
+            image[1] is not int w || image[2] is not int h || w<=0 || h<=0) return;
+        float cover=Math.Max(viewport.Width/w,viewport.Height/h);
+        float u=(1-viewport.Width/(w*cover))/2, v=(1-viewport.Height/(h*cover))/2;
+        Texture.Invoke(Renderer.GetValue(canvas),[image[0],viewport,new Vector4(u,v,1-u,1-v),
+            new Vector4(1,1,1,opacity),0f,false,null,0f,0f,0f,0f]);
+    }
+
+    private static string gearSheet="";
+    private static readonly int[] GearColumns=[375,893,1411,1929];
+    private static readonly int[] GearRows=[336,860,1383];
+
+    // Sample only the artwork above each caption on the 2304 x 1728 reference sheet.
+    private static void EmptyGear(object canvas,UiControl c)
+    {
+        if (store==null || !c.Properties.ContainsKey("NueEmptyGear")) return;
+        int index=c.Name switch
+        {
+            "back" or "back_2" or "hip"=>0,
+            "shirt"=>1, "gloves"=>2, "belt" or "eyes_belts"=>3,
+            "backpack_attach"=>4, "eyes_hats"=>5, "head"=>6, "eyes_eyes"=>7,
+            "neck"=>8, "armour"=>9, "legs"=>10, "boots"=>11,
+            _=>-1
+        };
+        if (index<0 || Sample.Invoke(store,[gearSheet]) is not System.Runtime.CompilerServices.ITuple sample) return;
+        int x=GearColumns[index%4], y=GearRows[index/4];
+        var uv=new Vector4((x-168)/2304f,(y-168)/1728f,(x+168)/2304f,(y+168)/1728f);
+        var r=c.Bounds;
+        if (c.Properties.ContainsKey("NueTrade"))
+        {
+            float inset=16*TradeLayout.S;
+            r=r with {Y=r.Y+inset,Height=r.Height-inset};
+        }
+        float glow=NativeInventory.EmptySlotHover;
+        float side=Math.Min(r.Width,r.Height)*(.88f+.08f*glow);
+        var icon=new UiRect(r.X+(r.Width-side)/2,r.Y+(r.Height-side)/2,side,side);
+        Texture.Invoke(Renderer.GetValue(canvas),[sample[0],icon,uv,Vector4.One,0f,false,null,0f,0f,0f,0f]);
+        if (glow>0)
+            Texture.Invoke(Renderer.GetValue(canvas),[sample[0],icon,uv,new Vector4(1,1,1,.6f*glow),0f,false,null,0f,0f,0f,0f]);
     }
 
     internal static bool HasIcon(int i) => store != null && Sample.Invoke(store, [Icons[i]]) != null;
@@ -50,6 +98,10 @@ internal static class NativeArtwork
     internal static void Install(ModContext context)
     {
         folder = Path.Combine(context.Folder, "artwork");
+        sands="file:"+Path.Combine(folder,"Sands.jpeg");
+        gearSheet="file:"+Path.Combine(folder,"nue_gear_slots.png");
+        context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("Hud.MeitouInventoryWindows"),"DrawInventorySlot"),
+            postfix:new HarmonyMethod(typeof(NativeArtwork),nameof(EmptyGear)));
         for (int i = 0; i < Commands.Length; i++)
             Icons[i] = "file:" + Path.Combine(folder, $"nue_icon_{Commands[i]}.png");
         context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("Hud.MeitouBuildWindow"), "DrawCategoriesRail"),

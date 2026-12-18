@@ -2,7 +2,7 @@
   "id": "nue.unified",
   "version": "2.0.0",
   "apiVersion": 2,
-  "gameVersion": ">=0.28.0",
+  "gameVersion": ">=0.34.0",
   "loadAfter": ["ItemMarkers", "timelight-map", "Brutality"],
   "assemblies": ["Nue.Unified.dll"],
   "entry": "Nue.Unified.UnifiedMod"

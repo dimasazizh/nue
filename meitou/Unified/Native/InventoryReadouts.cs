@@ -16,94 +16,69 @@ internal sealed partial class NativeInventory
 {
     private static readonly Type Panels = NativeHud.Ui("HudPanels");
     private static readonly Type PlayerType = Game("PlayerInterface");
-    private static readonly System.Reflection.MethodInfo StatsLines = AccessTools.Method(Panels,"StatsLines"),
-        ExtendedLines = AccessTools.Method(Panels,"ExtendedLines");
+    private static readonly System.Reflection.MethodInfo StatsLines = AccessTools.Method(Panels,"StatsLines");
     private static readonly System.Reflection.PropertyInfo Session = AccessTools.Property(PlayerType,"Session"),
-        Colour = AccessTools.Property(PlayerType,"StatLabelColour"), Speed = AccessTools.Property(PlayerType,"SpeedUnit");
+        Colour = AccessTools.Property(PlayerType,"StatLabelColour");
 
-    private void Vitals(object canvas, object player, CharacterSnapshot owner, UiRect box, float s)
+    private static void Caption(object canvas,string title,UiRect rect,float size,bool paper=false)
     {
-        void Label(UiRect rect,string value)
-        {
-            var fit = Fit.Invoke(Renderer.GetValue(canvas),[value,rect.Width,13*s,0f,false]);
-            Text.Invoke(canvas,[fit,rect,13*s,new Vector4(.94f,.86f,.7f,1),0f,false]);
-        }
+        var fit=Fit.Invoke(Renderer.GetValue(canvas),[title,rect.Width,size,0f,false]);
+        Text.Invoke(canvas,[fit,rect,size,paper?new Vector4(.11f,.075f,.04f,1):new Vector4(.95f,.87f,.72f,1),0f,false]);
+    }
+
+    private static readonly System.Reflection.MethodInfo Burden=AccessTools.Method(NativeHud.Ui("InventoryLayout"),"BurdenText");
+    private void Vitals(object canvas,object player,CharacterSnapshot owner,UiRect box,float s)
+    {
+        UiRect Header(float x,float w)=>new(box.X+x*s,box.Y+6*s,w*s,25*s);
         if (Session.GetValue(player) is WorldSession session)
-            Label(box with {Height=30*s},$"Money     c.{session.World.Player.Money:N0}");
-        if (owner.Hud is not {} hud) return;
-        var tab=box with {Y=box.Y+(EquipmentLayout.PreviewHeight+104)*s,Height=26*s};
-        if (InventoryButton(canvas,Id+13,tab,stats ? "Stats" : "Health",false)) stats=!stats;
-        float columnWidth=box.Width/2-2*s;
-        void Column(int column,List<string> lines)
+            Caption(canvas,$"c.{session.World.Player.Money:N0}",Header(180,110),13*s,true);
+        if (owner.ItemGrid is {} grid)
         {
-            float height=165*s/Math.Max(5,lines.Count);
-            var row=new UiRect(box.X+column*box.Width/2,tab.Y+29*s,columnWidth,height);
-            foreach(var line in lines)
-            {
-                Label(row,line);
-                row=row with {Y=row.Y+height};
-            }
+            var burden=((string,string?))Burden.Invoke(null,[owner.Hud?.Encumbrance ?? grid.Burden])!;
+            Caption(canvas,$"{grid.TotalWeight:0}/{grid.CarryCapacity:0}  {burden.Item1}",Header(290,225),13*s,true);
         }
+        string disguise=owner.Disguise?.Faction ?? "";
+        Caption(canvas,"Disguise: "+(disguise.Length==0?"None":disguise),Header(515,210),13*s,true);
+        if (owner.Hud is not {} hud) return;
+        var tab=new UiRect(box.X+12*s,box.Y+681*s,87*s,36*s);
+        if (InventoryButton(canvas,Id+13,tab,stats?"Stats":"Health",false)) stats=!stats;
+        var lines=new List<string>();
         if (stats)
         {
-            List<string> Lines(System.Reflection.MethodInfo method,object? arg)
+            foreach(var line in (Array)StatsLines.Invoke(null,[owner,Colour.GetValue(player)])!)
             {
-                var result=new List<string>();
-                foreach(var line in (Array)method.Invoke(null,[owner,arg])!)
-                {
-                    if (line==null) continue;
-                    var type=line.GetType();
-                    result.Add($"{AccessTools.Property(type,"Label").GetValue(line)}   {AccessTools.Property(type,"Value").GetValue(line)}");
-                }
-                return result;
+                if (line==null) continue;
+                var type=line.GetType();
+                lines.Add($"{AccessTools.Property(type,"Label").GetValue(line)} {AccessTools.Property(type,"Value").GetValue(line)}");
             }
-            Column(0,Lines(StatsLines,Colour.GetValue(player)));
-            Column(1,Lines(ExtendedLines,Speed.GetValue(player)));
-            return;
         }
-        var health=new List<(string Label,float Value,float Max)>
-            {(hud.Robot?"Oil":"Blood",hud.Blood,hud.BloodCapacity)};
-        health.AddRange(owner.HealthParts.Select(p=>(p.Name,p.Flesh-p.Stun,p.Maximum)));
-        if (!hud.Robot && owner.Body is {} status) health.Add(("Hunger",status.Hunger*100,300));
-        int rows=(health.Count+1)/2;
-        for(int i=0;i<health.Count;i++)
+        else
         {
-            var bar=health[i];
-            float step=165*s/rows;
-            var rect=new UiRect(box.X+(i/rows)*box.Width/2,tab.Y+29*s+(i%rows)*step,columnWidth,step-2*s);
-            float fill=Math.Clamp(bar.Value/Math.Max(1,bar.Max),0,1);
-            Meter.Invoke(Renderer.GetValue(canvas),[rect with {Width=rect.Width*fill},
-                new Vector4(.27f,.36f,.16f,.88f),0f,null,1f,0f]);
-            Label(rect,$"{bar.Label}   {bar.Value:0}");
+            lines.Add($"{(hud.Robot?"Oil":"Blood")} {hud.Blood:0}");
+            lines.AddRange(owner.HealthParts.Select(p=>$"{p.Name} {p.Flesh-p.Stun:0}"));
+            if (!hud.Robot && owner.Body is {} status) lines.Add($"Hunger {status.Hunger*100:0}");
         }
+        int cols=Math.Max(1,lines.Count>5 ? (lines.Count+1)/2 : lines.Count);
+        float w=574*s/cols;
+        for (int i=0;i<lines.Count;i++)
+            Caption(canvas,lines[i],new UiRect(box.X+103*s+(i%cols)*w,box.Y+(lines.Count>5?678+21*(i/cols):688)*s,w-3*s,20*s),12*s);
     }
 
     private static GameDatabase? data;
     private string? selectedPart;
     private sealed record Gear(InventoryItemView Item, ArmourPiece Armour);
-    private readonly record struct Protection(float Coverage, float Cut, float Blunt, float Harpoon);
+    private readonly record struct Protection(float Coverage, float Cut, float Blunt, float Harpoon, float Efficiency=0);
 
     private void Inspector(object canvas, CharacterSnapshot owner, UiRect box, float s, Action<string,UiRect,float> label)
     {
-        if (data is not {} database || owner.ItemGrid is not {} grid) return;
-        var gear = new List<Gear>();
-        foreach (var item in grid.Items)
-        {
-            if (!InventoryCommands.IsEquipmentSection(item.Section) ||
-                database.Find(item.Record) is not { Type: FcsRecordType.Armour } record) continue;
-
-            var piece = ArmourData.From(record);
-            gear.Add(new(item, ArmourPiece.Create(piece, ArmourPiece.QualityOf(piece, item.Level), ArmourPiece.Graded(piece, item.Level))));
-        }
-
-
+        if (data is not {} database || owner.ItemGrid==null) return;
+        var gear=EquippedArmour(database,owner);
         NativeHud.Panel(canvas,box);
         var parts=owner.HealthParts;
         var estimates=parts.Select(p=>Estimate(p.Id,gear)).ToArray();
         int selected=Array.FindIndex(parts.ToArray(),p=>p.Id==selectedPart);
         var value=selected<0 ? Average(estimates) : estimates[selected];
         var row=box with {Height=26*s};
-        label("Armour coverage",row,15);
         if (parts.Count>=3)
             Radar(canvas,box,s,parts.Select(p=>(p.Name,Shape(database,p.Id))).ToArray(),estimates,selected,label);
         for(int i=0;i<parts.Count;i++)
@@ -123,20 +98,157 @@ internal sealed partial class NativeInventory
         }
     }
 
+    private static List<Gear> EquippedArmour(GameDatabase database,CharacterSnapshot owner)
+    {
+        var gear = new List<Gear>();
+        foreach (var item in owner.ItemGrid!.Items)
+        {
+            if (!InventoryCommands.IsEquipmentSection(item.Section) ||
+                database.Find(item.Record) is not { Type: FcsRecordType.Armour } record) continue;
+
+            var piece = ArmourData.From(record);
+            gear.Add(new(item, ArmourPiece.Create(piece, ArmourPiece.QualityOf(piece, item.Level), ArmourPiece.Graded(piece, item.Level))));
+        }
+        return gear;
+    }
+
+    private static UnifiedMod.Options? inspectorSettings;
+    private static readonly string[] Views=["Empty","Spider chart","Armor stack graph","Health bars"];
+    private int inspectorView;
+    private static readonly System.Reflection.FieldInfo SplitStacks=AccessTools.Field(NativeHud.Ui("InventoryWindows"),"SplitStacks"),
+        RotateItems=AccessTools.Field(NativeHud.Ui("InventoryWindows"),"RotateItems");
+    internal static void ResetInspector() =>
+        primary.inspectorView=Math.Max(0,Array.IndexOf(Views,inspectorSettings?.InventoryInspector));
+
+    private void OverviewChart(object canvas,object player,CharacterSnapshot owner,UiRect box,float s)
+    {
+        var limbs=InventoryPage.Current.LimbButton;
+        var toggle=limbs with {X=box.X+box.Width-limbs.Width};
+        var input=Input.GetValue(canvas);
+        var pointer=(Vector2)Pointer.GetValue(input)!;
+        int next=(inspectorView+1)%Views.Length;
+        bool forward=InventoryButton(canvas,Id+24,toggle,next==0?"Close":Views[next],false);
+        if (!OverviewInventory.FadingInventory)
+        {
+            if (toggle.Contains(pointer.X,pointer.Y) && RosterRight.GetValue(input) is true)
+                inspectorView=(inspectorView+Views.Length-1)%Views.Length;
+            else if (forward) inspectorView=next;
+        }
+        float unit=Math.Min(s,box.Width/340);
+        if (inspectorView==0)
+        {
+            Shortcuts(canvas,player,box with {Height=toggle.Y-box.Y-6*s},unit,null);
+            return;
+        }
+        if (inspectorView==3)
+        {
+            HealthBars(canvas,owner,box with {Height=toggle.Y-box.Y-6*s},unit);
+            return;
+        }
+        if (data is not {} database || owner.ItemGrid==null || owner.HealthParts.Count==0) return;
+        var gear=EquippedArmour(database,owner);
+        var parts=owner.HealthParts;
+        var estimates=parts.Select(p=>Estimate(p.Id,gear)).ToArray();
+        if (inspectorView==1 && parts.Count>=3)
+        {
+            var plot=new UiRect(box.X+(box.Width-340*unit)/2,toggle.Y-244*unit,340*unit,243*unit);
+            Radar(canvas,plot,unit,parts.Select(p=>(p.Name,Shape(database,p.Id))).ToArray(),estimates,-1,
+                (title,rect,size)=>Caption(canvas,title,rect,size*unit));
+            return;
+        }
+
+        ChartLegend(canvas,box,unit);
+        float step=(toggle.Y-box.Y-32*s)/parts.Count;
+        float names=92*unit, width=box.Width-names-6*unit;
+        var renderer=Renderer.GetValue(canvas);
+        for(int i=0;i<parts.Count;i++)
+        {
+            float y=box.Y+28*s+i*step;
+            Caption(canvas,parts[i].Name,new(box.X,y,names,step),13*unit);
+            var track=new UiRect(box.X+names,y+step*.17f,width,step*.66f);
+            Meter.Invoke(renderer,[track,new Vector4(.06f,.05f,.04f,.75f),0f,null,1f,0f]);
+            var p=estimates[i];
+            // Each metric has a 0-100% range. Keep a common 300-point axis for all rows.
+            float x=track.X;
+            for(int k=0;k<3;k++)
+            {
+                float value=Math.Clamp(k switch {0=>p.Coverage,1=>p.Blunt,_=>p.Efficiency},0,1);
+                if (value<=0) continue;
+                var segment=track with {X=x,Width=width*value/3};
+                Meter.Invoke(renderer,[segment,Palette[colours[k]],0f,null,1f,0f]);
+                if (segment.Width>=36*unit)
+                    Text.Invoke(canvas,[$"{value:P0}",segment,11*unit,new Vector4(.08f,.06f,.04f,1),0f,false]);
+                x+=segment.Width;
+            }
+        }
+    }
+
+    private static void HealthBars(object canvas,CharacterSnapshot owner,UiRect area,float s)
+    {
+        inventoryTrends.Select(owner.Id);
+        var rows=new List<(string Label,float Value,float Max,string Rate)>();
+        if (owner.Hud is {} hud)
+            rows.Add((hud.Robot?"Oil":"Blood",hud.Blood,hud.BloodCapacity,
+                new string('<',Math.Min(5,(int)MathF.Ceiling(Math.Abs(hud.Bleeding)/.05f)))));
+        float? ko=owner.Hud?.KoPoint??owner.Hud?.Extended?.KoPoint;
+        foreach(var part in owner.HealthParts)
+            rows.Add((part.Name,part.Flesh-part.Stun,part.Maximum,
+                ((string)PartArrows.Invoke(null,[part,ko])!).Trim()));
+        if (owner.Hud is {Robot:false} && owner.Body is {} body)
+            rows.Add(("Hunger",body.Hunger*100,300,owner.Hud.Fed>0?">":body.Hunger<2?"<!":owner.InBed?"":"<"));
+        if (rows.Count==0) return;
+        float step=area.Height/rows.Count;
+        float font=Math.Min(13*s,step*.7f);
+        for(int i=0;i<rows.Count;i++)
+        {
+            var (title,value,max,rate)=rows[i];
+            float ratio=max>0?Math.Clamp(value/max,0,1):0;
+            var row=new UiRect(area.X,area.Y+i*step,area.Width,step);
+            var track=new UiRect(row.X+96*s,row.Y+.2f*step,row.Width-154*s,.6f*step);
+            Gauge(canvas,track,ratio,ratio<.3f?new Vector4(.82f,.28f,.18f,1):
+                ratio<.65f?new Vector4(.88f,.61f,.23f,1):new Vector4(.56f,.73f,.39f,1));
+            Caption(canvas,title,row with {Width=92*s},font);
+            if (rate.StartsWith('!')) Caption(canvas,rate,track,font);
+            else DrawArrows(canvas,track,rate,inventoryTrends.Update(title,ratio),0);
+            Caption(canvas,$"{value:0}",row with {X=track.X+track.Width,Width=58*s},font);
+        }
+    }
+
+    private static readonly string[] Metrics=["Coverage","Blunt","Cut efficiency"];
+    private void ChartLegend(object canvas,UiRect box,float s)
+    {
+        var input=Input.GetValue(canvas);
+        for(int k=0;k<Metrics.Length;k++)
+        {
+            var cell=new UiRect(box.X+k*box.Width/3,box.Y,box.Width/3,26*s);
+            RegisterOverlay.Invoke(input,[cell]);
+            var hit=((bool,bool,bool,bool,bool))Interact.Invoke(input,
+                [Id+20+(ulong)k,cell,"Left-click for next color, right-click for previous",false,false])!;
+            if (!OverviewInventory.FadingInventory)
+            {
+                int direction=hit.Item5?-1:hit.Item3?1:0;
+                colours[k]=(colours[k]+Palette.Length+direction)%Palette.Length;
+            }
+            Text.Invoke(canvas,[Metrics[k],cell,13*s,Palette[colours[k]],0f,false]);
+        }
+    }
+
     private static Protection Estimate(string part, List<Gear> gear)
     {
-        float uncovered = 1, cutRemaining = 1, bluntRemaining = 1, harpoon = 0;
+        float uncovered = 1, cutRemaining = 1, bluntRemaining = 1, harpoon = 0, prevented = 0;
         foreach (var item in gear)
         {
             var piece = item.Armour;
             float chance = Math.Clamp(piece.Data.CoverageOf(part), 0, 100) / 100f;
             // Coverage rolls are independent, while cut and blunt stack on damage remaining.
             uncovered *= 1 - chance;
+            prevented += cutRemaining * chance * piece.CutDefence * (1 - piece.CutIntoStun);
             cutRemaining *= 1 - chance * piece.CutDefence;
             bluntRemaining *= 1 - chance * piece.BluntDefence;
             harpoon += chance * piece.PierceDefence;
         }
-        return new(1 - uncovered, 1 - cutRemaining, 1 - bluntRemaining, harpoon);
+        return new(1 - uncovered, 1 - cutRemaining, 1 - bluntRemaining, harpoon,
+            cutRemaining<1 ? prevented/(1-cutRemaining) : 0);
     }
 
     private static Protection Average(ICollection<Protection> estimates) => estimates.Count == 0 ? default :
@@ -172,8 +284,8 @@ internal sealed partial class NativeInventory
         Protection[] estimates,int selected,Action<string,UiRect,float> label)
     {
         var painter=Renderer.GetValue(canvas);
-        var input=Input.GetValue(canvas);
-        var centre=new Vector2(box.X+box.Width/2,box.Y+124*s);
+        ChartLegend(canvas,box,s);
+        var centre=new Vector2(box.X+box.Width/2,box.Y+134*s);
         int n=parts.Length;
         var order=Enumerable.Range(0,n).OrderBy(i=>
         {
@@ -193,7 +305,7 @@ internal sealed partial class NativeInventory
             var dir=new Vector2(MathF.Sin(angle),-MathF.Cos(angle));
             axes[i]=dir*70*s;
             var p=estimates[order[i]];
-            values[i]=Vector3.Clamp(new(p.Coverage,p.Cut,p.Blunt),Vector3.Zero,Vector3.One);
+            values[i]=Vector3.Clamp(new(p.Coverage,p.Blunt,p.Efficiency),Vector3.Zero,Vector3.One);
             bool highlighted=order[i]==selected;
             Line(centre,centre+axes[i],highlighted?2:1,highlighted?Vector4.One:new Vector4(.8f,.72f,.6f,.45f));
             var pos=centre+new Vector2(dir.X*126*s,dir.Y*86*s);
@@ -207,13 +319,7 @@ internal sealed partial class NativeInventory
         }
         for(int k=0;k<3;k++)
         {
-            var cell=new UiRect(box.X+(5+110*k)*s,box.Y+215*s,110*s,28*s);
-            RegisterOverlay.Invoke(input,[cell]);
-            var hit=((bool,bool,bool,bool,bool))Interact.Invoke(input,[Id+20+(ulong)k,cell,"Click to change colour",false,false])!;
-            if (hit.Item3) colours[k]=(colours[k]+1)%Palette.Length;
             var ink=Palette[colours[k]];
-            string title=k switch {0=>"Coverage",1=>"Cut",_=>"Blunt"};
-            Text.Invoke(canvas,[title,cell,13*s,ink,0f,false]);
             for(int i=0;i<n;i++)
             {
                 int j=(i+1)%n;

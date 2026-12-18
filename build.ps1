@@ -1,3 +1,5 @@
+#run with : powershell -ExecutionPolicy Bypass -File .\build.ps1 -Deploy  
+
 [CmdletBinding()]
 param(
     [string]$Version,
@@ -17,11 +19,23 @@ if ($Version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
 if ($manifest.gameVersion -notmatch '^>=(\d+\.\d+\.\d+)$') { throw 'Expected a minimum MeitouClient version in meitou.json.' }
 $baseline = $Matches[1]
 if ([string]::IsNullOrWhiteSpace($MeitouDir)) {
-    $MeitouDir = Join-Path 'C:\Portable\MeitouKenshi\versions' $baseline
+    $versionsRoot = 'C:\Portable\MeitouKenshi\versions'
+    $clientVersion = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'meitou/Unified/client-version.txt') -Raw).Trim()
+    if ($clientVersion -notmatch '^\d+\.\d+\.\d+$' -or [version]$clientVersion -lt [version]$baseline) {
+        throw 'Invalid MeitouClient reference version.'
+    }
+    $MeitouDir = Join-Path $versionsRoot $clientVersion
+    if (!(Test-Path -LiteralPath $MeitouDir -PathType Container) -and (Test-Path -LiteralPath $versionsRoot -PathType Container)) {
+        $candidate = Get-ChildItem -LiteralPath $versionsRoot -Directory |
+            Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' -and [version]$_.Name -ge [version]$baseline } |
+            Sort-Object { [version]$_.Name } -Descending |
+            Select-Object -First 1
+        if ($candidate) { $MeitouDir = $candidate.FullName }
+    }
 }
 foreach ($file in 'MeitouClient.dll','Meitou.Core.dll','Meitou.Simulation.dll','Meitou.Data.dll','0Harmony.dll') {
     if (!(Test-Path -LiteralPath (Join-Path $MeitouDir $file) -PathType Leaf)) {
-        throw "Missing $file in $MeitouDir. Pass -MeitouDir pointing to the MeitouClient $baseline directory."
+        throw "Missing $file in $MeitouDir. Pass -MeitouDir pointing to a MeitouClient installation ($baseline or newer)."
     }
 }
 $MeitouDir = (Resolve-Path -LiteralPath $MeitouDir).ProviderPath
@@ -62,12 +76,12 @@ foreach ($asset in "$mod.mod", "_$mod.img", "_$mod.info") {
 # Never deploy the legacy skin directory, layout files or shared texture atlases.
 $art = Join-Path $stage 'artwork'
 New-Item -ItemType Directory -Path $art | Out-Null
-$images = @('Desert.png', 'Swamp.png', 'nue_build_menu_icons.png', 'nue_build_menu_icons_selected.png')
+$images = @('Sands.jpeg', 'nue_bg_on.png', 'nue_bg_off.png', 'nue_trash.png', 'nue_build_menu_icons.png', 'nue_build_menu_icons_selected.png', 'nue_gear_slots.png', 'nue_portrait_bite.png', 'nue_portrait_selection_combat.png')
 foreach ($command in 'block','hold','passive','jobs','ranged','taunt','sneak','rescue','medic','prospect') {
     $images += "nue_icon_$command.png"
 }
 foreach ($image in $images) {
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "$mod/gui/gfx/Skimsands/$image") -Destination $art
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "artwork/$image") -Destination $art
 }
 $manifest.version = $Version
 [IO.File]::WriteAllText((Join-Path $stage 'meitou.json'), ($manifest | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
@@ -80,21 +94,21 @@ if ($Zip) {
     $archive = Join-Path $beta "NUE-Unified-$Version.zip"
     $zipPath = Join-Path $release ("package-" + [guid]::NewGuid().ToString('N') + '.zip')
     [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zipPath, [IO.Compression.CompressionLevel]::Optimal, $true)
-    $zip = [IO.Compression.ZipFile]::OpenRead($zipPath)
+    $archiveZip = [IO.Compression.ZipFile]::OpenRead($zipPath)
     try {
       # Windows PowerShell and PowerShell 7 can use different ZIP path separators.
       $entries = @{}
-      foreach ($entry in $zip.Entries) { $entries[$entry.FullName.Replace('\','/')] = $true }
+      foreach ($entry in $archiveZip.Entries) { $entries[$entry.FullName.Replace('\','/')] = $true }
       $required = @("$mod.mod", 'meitou.json', 'Nue.Unified.dll', "_$mod.info", "_$mod.img")
       foreach ($image in $images) { $required += "artwork/$image" }
       foreach ($file in $required) {
           if (!$entries.ContainsKey("$mod/$file")) { throw "The package is missing $file." }
       }
       if ($entries.Count -ne $required.Count) { throw 'Unexpected files in native package.' }
-      $assemblies = @($zip.Entries | Where-Object Name -Like '*.dll')
+      $assemblies = @($archiveZip.Entries | Where-Object Name -Like '*.dll')
       if ($assemblies.Count -ne 1) { throw 'The ZIP should contain only the NUE assembly.' }
     } finally {
-      $zip.Dispose()
+      $archiveZip.Dispose()
     }
     Move-Item -LiteralPath $zipPath -Destination $archive -Force
     $digest = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
@@ -113,7 +127,7 @@ if ($Deploy) {
         if (!$old.PSIsContainer -or ($old.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
             throw "Unexpected deployment path $destination."
         }
-        $legacy = @('gui','InventoryInspection.layout') | Where-Object {
+        $legacy = @('gui','InventoryInspection.layout','artwork/Desert.png','artwork/Swamp.png') | Where-Object {
             Test-Path -LiteralPath (Join-Path $destination $_)
         }
         if ($legacy) {
