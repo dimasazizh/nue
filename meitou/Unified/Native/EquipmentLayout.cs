@@ -26,7 +26,10 @@ internal static partial class EquipmentLayout
     internal static readonly MethodInfo ToggleBag = AccessTools.Method(Windows,"ToggleBag");
     private static readonly MethodInfo HasLimbs = AccessTools.Method(Windows,"HasLimbWindow");
 
-    internal static void Install(ModContext context)
+    internal static bool ExtraSlots {get;private set;}
+    private static readonly string[] Extras=["eyes_hats","eyes_eyes","neck","gloves","eyes_belts"];
+
+    internal static void Install(ModContext context,bool extraSlots)
     {
         // Preserve NUE section IDs, attachment types and capacities for existing saves.
         void Slot(string section, string label, int attach, int columns, int rows, bool secondary = false, int limit = 1)
@@ -37,11 +40,17 @@ internal static partial class EquipmentLayout
                 Label = label, MaxItems = limit, Secondary = secondary, RollFromClothing = !secondary
             });
         }
-        Slot("eyes_eyes","Eyes",4,3,1);
-        Slot("eyes_hats","Extra Hat",3,3,1,true);
-        Slot("eyes_belts","Extra Belt",14,3,1,true);
-        Slot("gloves","Hands",10,2,2,limit:4);
-        Slot("neck","Neck",11,2,2);
+        ExtraSlots=extraSlots;
+        if (ExtraSlots)
+        {
+            Slot("eyes_eyes","Eyes",4,3,1);
+            Slot("eyes_hats","Extra Hat",3,3,1,true);
+            Slot("eyes_belts","Extra Belt",14,3,1,true);
+            Slot("gloves","Hands",10,2,2,limit:4);
+            Slot("neck","Neck",11,2,2);
+            context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("InventoryLayout"),"AddModSlots"),
+                postfix:new HarmonyMethod(typeof(EquipmentLayout),nameof(NativeExtras)));
+        }
 
         context.Harmony.Patch(AccessTools.Method(Geometry,"FitCharacter"),
             postfix: new HarmonyMethod(typeof(EquipmentLayout),nameof(Arrange)));
@@ -70,7 +79,7 @@ internal static partial class EquipmentLayout
     // Both visible targets belong to the same two-row native equipment section.
     private static void PrimarySections(string screen,ref (string Widget,string Section)[] __result)
     {
-        if (screen is "inventory" or "loot" || screen==OverviewInventory.TradeSlot) __result=[..__result,("back_2","back")];
+        if (!OverviewInventory.NativeWindows && (screen is "inventory" or "loot" || screen==OverviewInventory.TradeSlot)) __result=[..__result,("back_2","back")];
     }
 
     private static void PrimaryDrop(object __instance,string section,ref UiControl slot,ref Vector2 topLeft)
@@ -84,33 +93,57 @@ internal static partial class EquipmentLayout
         if (offset>0) slot=slot with {Bounds=box with {Y=box.Y-offset}};
     }
 
-    private static bool StockSummary(CharacterSnapshot __1) => __1.Animal;
+    private static bool StockSummary(CharacterSnapshot __1) => OverviewInventory.NativeWindows || __1.Animal;
 
     // Intact limbs are visible but remain disabled by the native limb grid.
     private static void ShowLimbs(CharacterSnapshot __0, ref bool __result)
     {
-        if (__0 is { Animal: false, ItemGrid: not null }) __result = true;
+        if (!OverviewInventory.NativeWindows && __0 is { Animal: false, ItemGrid: not null }) __result = true;
     }
 
     // Meitou still checks whether this character actually has an equipped bag.
     private static void KeepBagOpen(CharacterId id, HashSet<CharacterId> ____bagClosed, ref bool __result)
     {
-        if (!____bagClosed.Contains(id)) __result=true;
+        if (!OverviewInventory.NativeWindows && !____bagClosed.Contains(id)) __result=true;
     }
 
     // The fullscreen layout has no separate open-bag button. Meitou still
     // checks that a loot window and a real backpack exist before opening it.
     private static void OpenLootBag(bool ____lootLinked,ref bool ___LootBagOpen)
     {
-        if (____lootLinked) ___LootBagOpen=true;
+        if (!OverviewInventory.NativeInteractions && ____lootLinked) ___LootBagOpen=true;
     }
 
     private static void AnimalBag(object __instance,CharacterSnapshot? __0,ref bool __result)
     {
-        if (__0 is not {Animal:true,ItemGrid:{BagWidth:>0,BagHeight:>0}}) return;
+        if (OverviewInventory.NativeWindows || __0 is not {Animal:true,ItemGrid:{BagWidth:>0,BagHeight:>0}}) return;
         var player=WindowPlayer.GetValue(__instance)!;
         if (OverviewInventory.Embedded(player) || Trading.GetValue(Trade.GetValue(player)) is true || OverviewInventory.LootOpen(player) || ContainerScreen(player)!=null)
             __result=true;
+    }
+
+    // Place the registered slots before the native item painter creates its hit targets.
+    private const float ExtraWidth=110;
+    private static void NativeExtras(List<UiControl> controls)
+    {
+        if (!OverviewInventory.NativeWindows || controls.Find(c=>c.Type=="Window") is not {} root ||
+            !controls.Exists(c=>c.Name=="belt")) return;
+        var window=root.Bounds;
+        float s=window.Height/(1080*.572266f);
+        for(int i=0;i<Extras.Length;i++)
+        {
+            string name=Extras[i];
+            int index=controls.FindIndex(c=>c.Name==name);
+            if (index<0) continue;
+            var slot=controls[index];
+            float center=window.X+window.Width-ExtraWidth*s/2;
+            float y=window.Y+(80+100*i)*s;
+            controls[index]=slot with {Bounds=slot.Bounds with {X=center-slot.Bounds.Width/2,Y=y}};
+            int label=controls.FindIndex(c=>c.Name==name+"Label");
+            if (label<0) continue;
+            var text=controls[label];
+            controls[label]=text with {Bounds=text.Bounds with {X=center-48*s,Y=y-text.Bounds.Height-2*s,Width=96*s}};
+        }
     }
 
     // FitCharacter runs only for humanoid inventory/loot windows, before Meitou binds
@@ -125,6 +158,11 @@ internal static partial class EquipmentLayout
         // The stock character window is 0.572266 of a 1080-line reference viewport.
         float s = original.Height / (1080*.572266f);
         if (!float.IsFinite(s) || s <= 0) return;
+        if (OverviewInventory.NativeWindows)
+        {
+            if (ExtraSlots) Bounds.SetValue(root,original with {Width=original.Width+ExtraWidth*s});
+            return;
+        }
         var grid=Read(main);
         float height=WindowHeight;
         Resize.Invoke(root,[WindowWidth*s,height*s]);
@@ -152,6 +190,7 @@ internal static partial class EquipmentLayout
         // are applied after the native item controls have been generated.
         foreach (var tile in Tiles)
         {
+            if (!ExtraSlots && Extras.Contains(tile.Key)) continue;
             Place(tile.Key,tile.X,tile.Y,80,60);
             Place(tile.Label,tile.X,tile.Y-19,80,18);
         }
@@ -198,7 +237,8 @@ internal static partial class EquipmentLayout
     // Move every native item, caption, clip and hit rectangle together after item cells exist.
     private static void Dock(object __instance, string id, List<UiControl> controls)
     {
-        if (id is "inventory" or "bag" or "loot" or "loot-bag" or "trader" or "storage" or "bench" or "building" && BarterDock(Player.GetValue(__instance)!,id,controls)) return;
+        if (OverviewInventory.NativeWindows) return;
+        if (!OverviewInventory.NativeInteractions && id is ("inventory" or "bag" or "loot" or "loot-bag" or "trader" or "storage" or "bench" or "building") && BarterDock(Player.GetValue(__instance)!,id,controls)) return;
         if (OverviewInventory.TradingPage && TradeDock(Player.GetValue(__instance)!,id,controls)) return;
         if (id is not ("inventory" or "loot" or "bag" or "loot-bag" or "limbs" or "trader" or "storage" or "building" or "bench")
             && !id.StartsWith("machine",StringComparison.Ordinal)) return;
@@ -331,9 +371,11 @@ internal static partial class EquipmentLayout
             controls[root]=controls[root] with {Bounds=page.Area,Clip=page.Area,Pickable=false};
             InventoryPage.Grid(player,id,controls,owner,page.Main,unit);
         }
+        float pitch=embedded && !ExtraSlots ? Math.Max(80,(page.View.Height/unit-110)/4) : 94;
         bool inspect=!embedded && NativeInventory.Inspecting(right,owner.Id);
         foreach (var tile in Tiles)
         {
+            if (!ExtraSlots && Extras.Contains(tile.Key)) continue;
             var area=new UiRect(body+tile.X*unit,y+tile.Y*unit,80*unit,60*unit);
             if (embedded)
             {
@@ -341,9 +383,9 @@ internal static partial class EquipmentLayout
                 bool onRight=row>=0;
                 if (!onRight) row=Array.IndexOf(LeftSlots,tile.Key);
                 bool pack=tile.Key=="backpack_attach";
-                if (onRight) row=pack?0:row+1;
+                if (onRight && ExtraSlots) row=pack?0:row+1;
                 float column=onRight?602:3;
-                area=new UiRect(body+column*unit,y+(39+94*row)*unit,80*unit,60*unit);
+                area=new UiRect(body+column*unit,y+(39+pitch*row)*unit,80*unit,60*unit);
             }
             Position(controls,tile.Key,area,area.Width,area.Height);
             int eye=controls.FindIndex(c=>c.Name=="slot-vis-"+tile.Key);
@@ -377,7 +419,7 @@ internal static partial class EquipmentLayout
                 ["NuePrimaryRow"]="1"
             };
             if (blocked) secondProps["State"]="disabled";
-            var area2=new UiRect(body+3*unit,y+(embedded?133:278)*unit,80*unit,60*unit);
+            var area2=new UiRect(body+3*unit,y+(embedded?39+pitch:278)*unit,80*unit,60*unit);
             controls.Insert(backIdx+1,backCtrl with
             {
                 Name="back_2", Bounds=area2, Clip=area2, Enabled=backCtrl.Enabled && !blocked,
@@ -387,7 +429,7 @@ internal static partial class EquipmentLayout
         int lblIdx=controls.FindIndex(c=>c.Name=="lbWeapon1");
         if (lblIdx>=0)
         {
-            var cap2=new UiRect(body+3*unit,y+(embedded?114:259)*unit,80*unit,18*unit);
+            var cap2=new UiRect(body+3*unit,y+(embedded?20+pitch:259)*unit,80*unit,18*unit);
             controls.Insert(lblIdx+1,controls[lblIdx] with
             {
                 Name="lbWeapon1_2", Bounds=cap2, Clip=cap2, Caption="Primary II", Enabled=!twoTall
@@ -444,8 +486,12 @@ internal static partial class EquipmentLayout
         }
     }
 
-    internal static readonly string[] RightSlots=["eyes_hats","head","eyes_eyes","neck","armour","legs","boots","backpack_attach"];
-    internal static readonly string[] LeftSlots=["back","back_2","hip","shirt","gloves","belt","eyes_belts"];
+    private static readonly string[] FullRight=["eyes_hats","head","eyes_eyes","neck","armour","legs","boots","backpack_attach"];
+    private static readonly string[] FullLeft=["back","back_2","hip","shirt","gloves","belt","eyes_belts"];
+    private static readonly string[] BasicRight=["backpack_attach","head","armour","legs","boots"];
+    private static readonly string[] BasicLeft=["back","back_2","hip","shirt","belt"];
+    internal static string[] RightSlots=>ExtraSlots?FullRight:BasicRight;
+    internal static string[] LeftSlots=>ExtraSlots?FullLeft:BasicLeft;
     internal static readonly string[] Limbs=["left_arm_replace","right_arm_replace","left_leg_replace","right_leg_replace"];
 
     private static void LimbColumn(List<UiControl> controls,CharacterSnapshot owner,UiRect view,float unit)

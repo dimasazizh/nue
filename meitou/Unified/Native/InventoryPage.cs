@@ -130,7 +130,9 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
 
     private static void SaveScroll(object __instance, string id, out float __state)
     {
-        __state = ((id == "bag" || id == "loot-bag" || id==OverviewInventory.TradeBag || id is "storage" or "bench") ? Offsets(__instance).GetValueOrDefault(id) : 0f);
+        __state = (!OverviewInventory.NativeWindows &&
+            (id == "bag" || id == "loot-bag" || id==OverviewInventory.TradeBag || id is "storage" or "bench")
+            ? Offsets(__instance).GetValueOrDefault(id) : 0f);
     }
 
     private static void RestoreScroll(object __instance, string id, float __state)

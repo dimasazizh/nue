@@ -9,6 +9,10 @@ public sealed class UnifiedMod : IMod
         [Setting("Inspector layouts")] public bool Tabs { get; set; } = true;
         [Setting("Hover inspection")] public bool Hover { get; set; } = true;
         [Setting("Inventory preview and equipment (restart)")] public bool Inventory { get; set; } = true;
+        [Setting("Use native windows for world trade, barter and looting",VisibleWhen=nameof(Inventory))]
+        public bool NativeInteractions { get; set; }
+        [Setting("Extra inventory slots (restart)",VisibleWhen=nameof(Inventory))]
+        public bool ExtraSlots { get; set; } = true;
         [Setting("Default inventory inspector", VisibleWhen=nameof(Inventory),
             Options=new[] {"Empty","Spider chart","Armor stack graph","Health bars"})]
         public string InventoryInspector { get; set; } = "Empty";

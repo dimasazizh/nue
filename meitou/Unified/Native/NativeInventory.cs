@@ -82,7 +82,7 @@ internal sealed partial class NativeInventory
         // Skills uses the stage even when inventory replacement is disabled.
         if (options.Inventory)
         {
-            EquipmentLayout.Install(context);
+            EquipmentLayout.Install(context,options.ExtraSlots);
             InstallItemMotion(context);
             var windows = NativeHud.Ui("Hud.MeitouInventoryWindows");
             context.Harmony.Patch(AccessTools.Method(windows, "Draw"), prefix: Patch(nameof(Begin)), postfix: Patch(nameof(Panel)));
@@ -185,6 +185,7 @@ internal sealed partial class NativeInventory
 
     private static bool ObserveBounds(string screenId,IReadOnlyList<UiControl> controls)
     {
+        if (OverviewInventory.NativeWindows && !OverviewInventory.FadingInventory) return true;
         if (controls.FirstOrDefault(c=>c.Type=="Window") is not {} root) return true;
         frames[screenId]=controls;
         windows[screenId]=root.Bounds;
@@ -196,6 +197,11 @@ internal sealed partial class NativeInventory
         if (!__runOriginal) return;
         if (OverviewInventory.ShowingSkills(player)) return;
         ClearSkillsPreview();
+        if (OverviewInventory.NativeWindows)
+        {
+            primary.subject=partner.subject=null;
+            return;
+        }
         if (DrawBarter(canvas,player))
         {
             OverviewInventory.Motion.EndForeground();

@@ -15,11 +15,26 @@ internal static partial class OverviewInventory
     internal static bool ShowingSkills(object player) =>
         OpenOverview(player) && SkillsSelected(player) && !BarterOpen(player);
 
-    private static bool ToggleSkills(object __instance,string action)
+    private static bool ToggleOverviewWindow(object __instance,string action)
     {
-        if (action!="stats") return true;
+        if (action!="stats" && !(action=="inventory" && NativeWindows)) return true;
         var host=Screens.GetValue(__instance)!;
         var open=(List<string>)Stack.GetValue(host)!;
+        if (action=="inventory")
+        {
+            // The hotkey and HUD button both call ToggleWindow. World interactions
+            // open their linked screens directly, without taking this path.
+            if (Owner.Invoke(Inventory.GetValue(__instance),null) is not CharacterSnapshot owner ||
+                owner.Body is {Dead:true}) return true;
+            foreach(var id in open.Where(id=>LinkedWindow(id) || id=="character-trade").ToArray())
+                Close.Invoke(host,[id]);
+            // SwitchTab opens NUE's inventory once the linked native screens
+            // have finished releasing their inventory and bag windows.
+            if (open.Contains("inventory")) CloseInventory.Invoke(Inventory.GetValue(__instance),null);
+            if (!open.Contains("overview")) Open.Invoke(host,["overview"]);
+            Choose(host,Tab);
+            return false;
+        }
         if (open.Contains("overview") && SkillsSelected(__instance))
         {
             Close.Invoke(host,["overview"]);

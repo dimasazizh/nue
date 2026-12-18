@@ -90,7 +90,9 @@ internal static partial class OverviewInventory
         return open.Contains("loot") && open.Contains("inventory");
     }
 
-    private static bool BarterOpen(object? player) => includeInventory && player!=null &&
+    internal static bool NativeInteractions=>includeInventory && settings.NativeInteractions;
+    internal static bool NativeWindows=>NativeInteractions && !shared;
+    private static bool BarterOpen(object? player) => includeInventory && !NativeInteractions && player!=null &&
         (((List<string>)Stack.GetValue(Screens.GetValue(player))!).Contains("trader") || LootOpen(player) || EquipmentLayout.ContainerScreen(player)!=null);
     internal static bool CoversHud => Motion.Holds(currentPlayer) || BarterOpen(currentPlayer) || lastPlayer!=null && OpenOverview(lastPlayer);
     private static bool CaptureCamera=>CoversHud || currentPlayer!=null && OpenOverview(currentPlayer);
@@ -175,7 +177,7 @@ internal static partial class OverviewInventory
         context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("Kit.KitInput"),"BeginFrame"),prefix:Hook(nameof(BlockHud)));
         context.Harmony.Patch(AccessTools.Method(overview,"DrawActiveTab"),prefix:Hook(nameof(Content)));
         context.Harmony.Patch(AccessTools.Method(overview,"Draw"),prefix:Hook(nameof(StartOverview)),postfix:Hook(nameof(EndOverview)));
-        context.Harmony.Patch(AccessTools.Method(Player,"ToggleWindow",[typeof(string)]),prefix:Hook(nameof(ToggleSkills)));
+        context.Harmony.Patch(AccessTools.Method(Player,"ToggleWindow",[typeof(string)]),prefix:Hook(nameof(ToggleOverviewWindow)));
         context.Harmony.Patch(AccessTools.Method(typeof(Meitou.Game.Host.Input.InputBindings),"Resolve"),
             postfix:Hook(nameof(BlockShopActions)));
         // HostInput polls Ctrl directly for mouse capture before Resolve runs.
@@ -214,6 +216,7 @@ internal static partial class OverviewInventory
     // the owner's children immediately above it even after a click raises it.
     private static void OrderChildren(List<string> ____open)
     {
+        if (NativeWindows) return;
         void Above(string parent,string child)
         {
             int p=____open.IndexOf(parent), c=____open.IndexOf(child);
@@ -241,6 +244,9 @@ internal static partial class OverviewInventory
     private static bool Selected(object host) => (int)GetTab.Invoke(host,["overview","TabsMain"])! is Tab or TradeTab;
     private static void Choose(object host,int tab) => SetTab.Invoke(host,["overview","TabsMain",tab]);
 
+    private static bool LinkedWindow(string id)=>id is "loot" or "trader" or "storage" or "building" or "bench" ||
+        id.StartsWith("machine",StringComparison.Ordinal);
+
     internal static bool Begin(object player)
     {
         if (!ReferenceEquals(currentPlayer,player))
@@ -253,7 +259,7 @@ internal static partial class OverviewInventory
         var host=Screens.GetValue(player)!;
         var open=(List<string>)Stack.GetValue(host)!;
         bool inventory=open.Contains("inventory"), overview=open.Contains("overview");
-        bool linked=open.Any(id=>id is "loot" or "trader" or "storage" or "building" or "bench" || id.StartsWith("machine",StringComparison.Ordinal));
+        bool linked=open.Any(LinkedWindow);
         if (!shared) inventoryBounds=default;
         if (shared && waitingForOwner && overview && Selected(host) && !linked)
         {
@@ -271,7 +277,9 @@ internal static partial class OverviewInventory
             if (inventory && !linked) CloseInventory.Invoke(Inventory.GetValue(player),null);
             return linked;
         }
-        if (!shared && inventory && !linked && (!overview || open.IndexOf("inventory")>open.IndexOf("overview")))
+        // With native interactions enabled, only an explicit Overview tab or
+        // inventory action should embed a character window.
+        if (!NativeInteractions && !shared && inventory && !linked && (!overview || open.IndexOf("inventory")>open.IndexOf("overview")))
         {
             if (!overview) Open.Invoke(host,["overview"]);
             Choose(host,Tab);
@@ -391,6 +399,11 @@ internal static partial class OverviewInventory
         if (fading) activeTab=lastTab;
         else if (SkillsSelected(player)) activeTab=SkillsTab;
         else if (shared) activeTab=TradingPage?TradeTab:Tab;
+        // Meitou clamps its own tab index to 0..8 before drawing the strip.
+        // An explicit Inventory request reaches this frame before SwitchTab
+        // has created the embedded inventory window.
+        else if (NativeWindows && (int)GetTab.Invoke(Screens.GetValue(player),["overview","TabsMain"])! == Tab)
+            activeTab=Tab;
         // Grow upward into the former header, keeping native content bounds intact.
         float height=barR.Y+barR.Height-8*s;
         barR=barR with {Y=8*s,Height=height};

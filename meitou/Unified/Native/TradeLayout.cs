@@ -13,20 +13,22 @@ internal readonly record struct TradeLayout(bool Right)
     internal static UiRect Middle=>new(Area.X+Area.Width*.41f,Area.Y+58*S,Area.Width*.18f,Area.Height-58*S);
     internal UiRect Side=>new(Area.X+(Right?.596f:0)*Area.Width,Middle.Y,Area.Width*.404f,Middle.Height);
     internal float Pitch=>Math.Min(Side.Height*.50f/7,Side.Width/9);
-    internal float SlotWidth=>Math.Min((Side.Width-4*Pitch-48*S)/3,Pitch*1.45f);
-    internal UiRect Preview=>new(Side.X+(Side.Width-Pitch*4-SlotWidth-6*S)/2,Side.Y+40*S,Pitch*4,Pitch*7);
+    private float SlotPitch=>EquipmentLayout.ExtraSlots?Pitch:Pitch*7/5;
+    internal float SlotWidth=>Math.Min((Side.Width-4*Pitch-48*S)/(EquipmentLayout.ExtraSlots?3:2),SlotPitch*1.45f);
+    internal UiRect Preview=>new(Side.X+(Side.Width-Pitch*4-(EquipmentLayout.ExtraSlots?SlotWidth+6*S:0))/2,
+        Side.Y+40*S,Pitch*4,Pitch*7);
     internal UiRect Slot(string key)
     {
         bool pack=key=="backpack_attach";
         int row=Array.IndexOf(EquipmentLayout.RightSlots,key);
         float x=Preview.X+Preview.Width+10*S;
-        if (pack) {row=0;x+=SlotWidth+6*S;}
+        if (pack && EquipmentLayout.ExtraSlots) {row=0;x+=SlotWidth+6*S;}
         else if (row<0)
         {
             row=Array.IndexOf(EquipmentLayout.LeftSlots,key);
             x=Preview.X-10*S-SlotWidth;
         }
-        return new(x,Preview.Y+row*Pitch,SlotWidth,Pitch-4*S);
+        return new(x,Preview.Y+row*SlotPitch,SlotWidth,SlotPitch-4*S);
     }
     private static readonly bool[] hasBag=new bool[2];
     internal bool HasBag=>hasBag[Right?1:0];
