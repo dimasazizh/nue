@@ -229,7 +229,7 @@ internal sealed partial class NativeInventory
             if (member!=null && root.Properties.GetValueOrDefault("NueTradeOwner")==member.Id.ToString())
                 panels.Add((id,controls));
         }
-        PrepareItems(player,canvas,$"{stockId??"barter"}/{left.Id}/{right?.Id}/{site}",panels);
+        PrepareItems(player,$"{stockId??"barter"}/{left.Id}/{right?.Id}/{site}",panels);
         foreach(var (id,controls) in panels)
             if (id!=stockId || right!=null) TradeCells(canvas,player,id,controls,s);
     }

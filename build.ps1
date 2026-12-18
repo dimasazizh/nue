@@ -1,3 +1,5 @@
+#run with : powershell -ExecutionPolicy Bypass -File .\build.ps1 -Deploy  
+
 [CmdletBinding()]
 param(
     [string]$Version,

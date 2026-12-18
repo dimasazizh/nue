@@ -522,7 +522,7 @@ internal static partial class OverviewInventory
                     lastPage.Add((id,controls));
             }
         }
-        NativeInventory.PrepareItems(player,canvas,$"inventory/{owner?.Id}",lastPage);
+        NativeInventory.PrepareItems(player,$"inventory/{owner?.Id}",lastPage);
         foreach(var frame in lastPage)
             NativeInventory.PageControls(canvas,player,frame.Id,frame.Controls);
         NativeInventory.FinishPage(canvas,player);

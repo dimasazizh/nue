@@ -96,12 +96,16 @@ internal sealed partial class NativeInventory
     {
         internal bool Visible=>Hit.Clip is not {} clip || Hit.Bounds.Intersect(clip) is {Width:>0,Height:>0};
     }
-    private sealed record Flight(UiRect Origin,long Start,int Duration,bool Settle,bool Bounce=false)
+    private sealed record Flight(UiRect Origin,long Start,float TravelMs,bool Settle,bool Bounce=false,bool ClipToGrid=false)
     {
-        internal int TravelMs=>Settle?Duration:Duration/2;
-        internal int Lifetime=>TravelMs+(Bounce?220:0);
+        internal float Lifetime=>TravelMs+(Bounce?220:0);
     }
-    private static bool interacted;
+    // At normal speed a 480-pixel transfer retains the previous 120 ms timing.
+    private static Flight Slide(UiRect origin,Cell target,bool clipToGrid=false,bool bounce=false)
+    {
+        float distance=Vector2.Distance(Centre(origin),Centre(target.Icon.Bounds));
+        return new(origin,NowMs,Math.Max(1f,distance/4f),false,bounce,clipToGrid);
+    }
     private static readonly List<(UiRect Box,float Scale)> eligibleSlots=[];
     private static Dictionary<string,Cell> before=[],cells=[];
     private static readonly Dictionary<string,Flight> flights=[];
@@ -128,7 +132,7 @@ internal sealed partial class NativeInventory
         if (pendingDrop is {} drop && NowMs-drop.Time>1200) pendingDrop=null;
     }
 
-    internal static void PrepareItems(object player,object canvas,string context,
+    internal static void PrepareItems(object player,string context,
         IEnumerable<(string Id,IReadOnlyList<UiControl> Cells)> panels)
     {
         if (scanned) return;
@@ -143,7 +147,6 @@ internal sealed partial class NativeInventory
             cells.Clear();
             return;
         }
-        var windows=Inventory.GetValue(player);
         var tips=(IDictionary)ItemTips.GetValue(TradeQuality.Tips.GetValue(player))!;
         (before,cells)=(cells,before);
         cells.Clear();
@@ -177,7 +180,6 @@ internal sealed partial class NativeInventory
         bool sameContext=context==contextKey;
         if (!sameContext)
         {
-            interacted=false;
             before.Clear();
             flights.Clear();
             ghosts.Clear();
@@ -189,10 +191,6 @@ internal sealed partial class NativeInventory
             failedReturn=null;
             pendingDrop=null;
         }
-        var input=Input.GetValue(canvas);
-        bool pressed=JustPressed.GetValue(input) is true || RosterRight.GetValue(input) is true;
-        if (sameContext && (pressed || pendingDrop!=null || LimbInput.Held.GetValue(windows)!=null))
-            interacted=true;
         // Native item indices are recycled on pickup, placement and sorting.
         foreach(var (name,old) in before)
         {
@@ -202,9 +200,22 @@ internal sealed partial class NativeInventory
             stackPulse.Remove(name);
         }
         foreach(var key in bags.Keys.Where(k=>!visibleBags.Contains(k)).ToArray()) bags.Remove(key);
-        foreach(var id in visibleBags) bags.TryAdd(id,interacted?NowMs:0);
-        // Returning the only item in a window has an empty previous grid.
-        if (interacted && (MoveFx || GearFx)) MatchItems();
+        foreach(var id in visibleBags)
+        {
+            if (bags.ContainsKey(id)) continue;
+            // A bag panel can arrive a frame late on selection. Only animate
+            // opening when the backpack itself came from a visible item or drop.
+            string? parent=id switch {"bag"=>"inventory","loot-bag"=>"loot",_=>OverviewInventory.TradeSlot};
+            var slot=parent!=null && avatarSlots.TryGetValue(parent,out var controls)
+                ? controls.FirstOrDefault(c=>c.Name=="backpack_attach"):null;
+            bool equipped=sameContext && slot!=null && cells.Values.Any(c=>
+                c.Panel==parent && c.Gear && slot.Bounds.Contains(Centre(c.Hit.Bounds).X,Centre(c.Hit.Bounds).Y) &&
+                (pendingDrop?.Record==c.Kind.Record || before.Values.Any(old=>old.Kind==c.Kind && !old.Gear)));
+            bags[id]=equipped?NowMs:0;
+        }
+        // The first snapshot seeds the new roster selection. Native inventory
+        // actions can consume the click before Kit exposes it to the painter.
+        if (sameContext && (MoveFx || GearFx)) MatchItems();
         else flights.Clear();
         TrackFailedReturn();
     }
@@ -280,15 +291,15 @@ internal sealed partial class NativeInventory
             if (old is {Gear:true} equipped && GearFx) ghosts.Add((equipped.Icon,NowMs));
             if (dropped && MoveFx && pendingDrop is {} drop)
             {
-                next[name]=new(drop.Cancel?At(cell.Icon.Bounds,drop.Point):cell.Icon.Bounds,NowMs,
-                    drop.Cancel?200:GearFx && cell.Gear?220:150,!drop.Cancel);
+                next[name]=drop.Cancel?Slide(At(cell.Icon.Bounds,drop.Point),cell):
+                    new(cell.Icon.Bounds,NowMs,GearFx && cell.Gear?220:150,true);
                 pendingDrop=null;
             }
             else if (MoveFx && old is {Visible:true} origin)
             {
                 var start=flights.TryGetValue(origin.Hit.Name,out var running)?Position(origin,running):origin.Icon.Bounds;
                 bool transfer=origin.Panel!=cell.Panel || origin.Gear!=cell.Gear;
-                next[name]=new(start,NowMs,transfer?240:300,false,GearFx && cell.Gear);
+                next[name]=Slide(start,cell,!transfer && !cell.Gear,GearFx && cell.Gear);
             }
             if (GearFx && cell.Gear && (old!=null || dropped) && !next.ContainsKey(name))
                 next[name]=new(cell.Icon.Bounds,NowMs,220,true);
@@ -300,7 +311,7 @@ internal sealed partial class NativeInventory
             if (!target.Visible) continue;
             var source=before.Values.Concat(reduced).FirstOrDefault(c=>c.Kind==target.Kind && c.Visible);
             if (source.Hit==null) continue;
-            merges.Add((target,new(source.Icon.Bounds,NowMs,240,false)));
+            merges.Add((target,Slide(source.Icon.Bounds,target)));
             before.Remove(source.Hit.Name);
             reduced.Remove(source);
         }
@@ -347,7 +358,7 @@ internal sealed partial class NativeInventory
         foreach(var (key,flight) in flights)
         {
             if (!cells.TryGetValue(key,out var item) || !item.Visible) continue;
-            bool clip=flight.Duration==300 && item.Icon.Clip.HasValue;
+            bool clip=flight.ClipToGrid && item.Icon.Clip.HasValue;
             if (clip) PaintMethods.Clip.Invoke(renderer,[item.Icon.Clip]);
             try { LimbInput.Icon.Invoke(null,[canvas,textures,item.Icon with {Bounds=Position(item,flight)}]); }
             finally { if (clip) PaintMethods.Pop.Invoke(renderer,null); }
