@@ -120,36 +120,6 @@ internal sealed partial class NativeInventory
     internal static void ResetInspector() =>
         primary.inspectorView=Math.Max(0,Array.IndexOf(Views,inspectorSettings?.InventoryInspector));
 
-    private static void Shortcuts(object canvas,object player,UiRect box,float s)
-    {
-        var windows=Inventory.GetValue(player);
-        bool split=SplitStacks.GetValue(windows) is true;
-        float y=box.Y+8*s;
-        Caption(canvas,"INVENTORY SHORTCUTS",new(box.X,y,box.Width,28*s),16*s);
-        y+=34*s;
-        void Row(string key,string action)
-        {
-            float half=box.Width/2;
-            Caption(canvas,key,new(box.X,y,half,26*s),14*s);
-            Caption(canvas,action,new(box.X+half,y,half,26*s),14*s);
-            y+=27*s;
-        }
-        Row("Left click",split?"Pick up stack":"Pick up one");
-        if (split)
-        {
-            Row("Shift + left click","Pick up half");
-            Row("Alt + left click","Pick up one");
-            Row("Shift + Alt + left click","Choose quantity");
-        }
-        else Row("Shift or Ctrl + left click","Pick up stack");
-        Row("Right click","Cancel drag");
-        if (RotateItems.GetValue(windows) is true && NativeSubject.Session(player) is {} session)
-        {
-            string key=session.Bindings.Format(Meitou.Game.Host.Input.InputAction.RotateItem);
-            if (key.Length>0) Row(key,"Rotate item");
-        }
-    }
-
     private void OverviewChart(object canvas,object player,CharacterSnapshot owner,UiRect box,float s)
     {
         var limbs=InventoryPage.Current.LimbButton;
@@ -167,7 +137,7 @@ internal sealed partial class NativeInventory
         float unit=Math.Min(s,box.Width/340);
         if (inspectorView==0)
         {
-            Shortcuts(canvas,player,box,unit);
+            Shortcuts(canvas,player,box with {Height=toggle.Y-box.Y-6*s},unit,null);
             return;
         }
         if (inspectorView==3)

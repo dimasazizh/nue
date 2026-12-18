@@ -7,7 +7,7 @@ Only files under `meitou/Unified/Native` are compiled. The package contains no s
 
 The fullscreen overview starts with **Inventory**, **Skills**, and **Map**. The stats shortcut opens **Skills** with the selected character's attributes, skills, and training details. Money, hover details and character information occupy the left column. Use the controls inside the preview to change stance and scenery, drag to rotate and scroll to zoom. **Limbs** shows prosthetic drop targets over the avatar. **Inspector** shows armour estimates. Search highlights matching items in storage and on the character. Scroll over the backpack to reach additional rows or drag the lower scrollbar to reach extra columns. The inventory uses the game's cell dimensions.
 
-The default build targets **MeitouClient 0.34.0**. The [latest published package](https://github.com/dimasazizh/nue/releases/latest) may target an earlier client.
+NUE targets **MeitouClient 0.34.0 and newer**, including 0.35.0. Builds use 0.34.0 as the reference version. Later clients can load the mod as long as their APIs and UI hooks remain compatible. The [latest published package](https://github.com/dimasazizh/nue/releases/latest) may target an earlier client.
 
 In the Meitou HUD editor, use **Inspector** to choose Native, Tabbed or Detached. Tabbed starts on Health and remembers your last choice. Optional damage alerts temporarily show Health for five seconds. The **Item colour** button opens Meitou�s picker. Choose Native to clear the override.
 
@@ -15,7 +15,11 @@ In the HUD editor, select **Command** and click **Layout** to cycle through Nati
 
 In the world map, toggle Biomes and Political independently. Selecting both shows biome fills with faction borders and joint labels. Ownership is estimated from the most common non-player town faction in each region. Default clears both overlays.
 
-NUE saves its choices in `%LOCALAPPDATA%\NUE\ui.json`. Meitou stores dock positions and scales in its HUD layout.
+NUE stores `ui.json` and `item-locks.json` in your Windows **Documents\Kenshi\NUE** folder. On first use, NUE copies existing preferences from `%LOCALAPPDATA%\NUE\ui.json` if the new file is absent. Meitou stores dock positions and scales in its HUD layout.
+
+**Ctrl + right-click** toggles a padlock on a squad member's item. Arrange can move locked items in either grid. **Transfer All** skips them. **Shift + Alt + right-click** opens the quantity picker for a stack.
+
+Locks are separate from game saves. Saves sharing a world seed share a lock list, including earlier saves and Save As copies. NUE uses a character's existing lasting ID when available, otherwise their record and name, with the character slot to distinguish duplicates. Identical copies of an item can be ambiguous after rearrangement. Back up the two JSON files when moving to another computer.
 
 ![Descriptive alt text](images/c.jpg)
 ![Descriptive alt text](images/a(5).jpeg)

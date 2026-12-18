@@ -133,19 +133,28 @@ internal static partial class OverviewInventory
 {
     internal static void CloseBarter(object player,string id)=>Close.Invoke(Screens.GetValue(player),[id]);
 
-    // Kit has already processed UI events. Suppress the remaining world actions
-    // and edge pan without clearing modifiers needed by native item transfers.
+    private static readonly MethodInfo? SetCameraAction=AccessTools.Method(typeof(ActionState),"Set",
+        [typeof(InputAction),typeof(bool),typeof(bool),typeof(bool)]);
+
+    // Keep map navigation and shortcuts active while suppressing camera orbit.
     private static void BlockShopActions(InputBindings __instance,ref ActionState __result)
     {
-        if (currentPlayer is not {} player || !(TradeOpen(player) || Motion.Closing(player)) ||
+        if (currentPlayer is not {} player || !CaptureCamera ||
             NativeSubject.Session(player) is not {} session || session.Bindings!=__instance) return;
         session.Camera.Strategy.EdgePointer=null;
-        __result=ActionState.None;
+        if (TradeOpen(player) || Motion.Closing(player)) __result=ActionState.None;
+        else if (__result.Held(InputAction.Orbit) || __result.Pressed(InputAction.Orbit) || __result.Released(InputAction.Orbit))
+            SetCameraAction?.Invoke(__result,[InputAction.Orbit,false,false,false]);
     }
 
     private static void CaptureTradeInput(object __instance,ref bool __result)
     {
         if (TradeOpen(__instance) || Motion.Closing(__instance)) __result=true;
+    }
+
+    private static void CaptureOverviewPointer(object __instance,ref bool __result)
+    {
+        if (OpenOverview(__instance) || TradeOpen(__instance) || Motion.Closing(__instance)) __result=true;
     }
 
     private static readonly PropertyInfo Hotkeys=AccessTools.Property(typeof(Meitou.Modding.IMod).Assembly
@@ -355,6 +364,7 @@ internal sealed partial class NativeInventory
             StockSearch(canvas,player,trade,machine,stock,right,s);
         }
         TradePreview(canvas,customer,loot);
+        TradeShortcuts(canvas,player,id,customer,loot);
         return true;
     }
 }

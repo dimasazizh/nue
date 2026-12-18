@@ -111,6 +111,7 @@ internal static partial class OverviewInventory
         })) return;
         NativeInventory.TradePanels(canvas,player,left,right,ItemFrames(player),s);
         NativeInventory.TradePreview(canvas,left,right);
+        NativeInventory.TradeShortcuts(canvas,player,"barter",left,right);
     }
 }
 

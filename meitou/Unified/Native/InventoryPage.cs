@@ -21,7 +21,7 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
 
     internal UiRect Chart => Left with {Y=Top+Left.Height-276*Scale,Height=276*Scale};
     internal static bool Barter;
-    internal UiRect Tip => Barter || OverviewInventory.TradingPage ? TradeLayout.Middle : Left with {Height=Left.Height-284*Scale};
+    internal UiRect Tip => Barter || OverviewInventory.TradingPage ? NativeInventory.TradeTip : Left with {Height=Left.Height-284*Scale};
 
     internal UiRect Main => Storage with
     {
@@ -258,6 +258,11 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         docking=false;
         if (controls.Count<=__state) return;
         var area=Current.Tip;
+        if (area.Height<=0)
+        {
+            controls.RemoveRange(__state,controls.Count-__state);
+            return;
+        }
         var rows=controls.GetRange(__state,controls.Count-__state);
         // Keep the native text and its colours, without the floating tooltip chrome.
         rows.RemoveAll(c=>c.Name is "tooltip-plate" or "tooltip-panel" or "tooltip-box");

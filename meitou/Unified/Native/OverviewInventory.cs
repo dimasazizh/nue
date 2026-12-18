@@ -93,6 +93,13 @@ internal static partial class OverviewInventory
     private static bool BarterOpen(object? player) => includeInventory && player!=null &&
         (((List<string>)Stack.GetValue(Screens.GetValue(player))!).Contains("trader") || LootOpen(player) || EquipmentLayout.ContainerScreen(player)!=null);
     internal static bool CoversHud => Motion.Holds(currentPlayer) || BarterOpen(currentPlayer) || lastPlayer!=null && OpenOverview(lastPlayer);
+    private static bool CaptureCamera=>CoversHud || currentPlayer!=null && OpenOverview(currentPlayer);
+    private static bool AllowCameraLook(ref bool __result)
+    {
+        if (!CaptureCamera) return true;
+        __result=false;
+        return false;
+    }
     private static bool AllowHudPortrait() => !CoversHud;
 
     private static void BlockHud(ref bool blockedByWindow)
@@ -132,7 +139,7 @@ internal static partial class OverviewInventory
     private static readonly FieldInfo Held=AccessTools.Field(Inventory.PropertyType,"Held");
     private static bool PlaceItem(object __instance,Vector2 p)
     {
-        if (NativeInventory.DropOnAvatar(__instance,p)) return false;
+        if (NativeInventory.BlockLockedSwap(__instance,p) || NativeInventory.DropOnAvatar(__instance,p)) return false;
         if (lastPlayer is not {} player || !OpenOverview(player) || !Embedded(player) ||
             Inventory.GetValue(player)!=__instance || lastTab!=Tab || trash.Width<=0 ||
             !trash.Contains(p.X,p.Y) || Held.GetValue(__instance)==null ||
@@ -171,7 +178,13 @@ internal static partial class OverviewInventory
         context.Harmony.Patch(AccessTools.Method(Player,"ToggleWindow",[typeof(string)]),prefix:Hook(nameof(ToggleSkills)));
         context.Harmony.Patch(AccessTools.Method(typeof(Meitou.Game.Host.Input.InputBindings),"Resolve"),
             postfix:Hook(nameof(BlockShopActions)));
-        context.Harmony.Patch(AccessTools.PropertyGetter(Player,"UiCapturesPointer"),postfix:Hook(nameof(CaptureTradeInput)));
+        // HostInput polls Ctrl directly for mouse capture before Resolve runs.
+        var hostInput=Player.Assembly.GetType("Meitou.Game.Host.Input.HostInput");
+        if (hostInput!=null)
+            foreach(string method in new[]{"OrbitHeld","MouseLook"})
+                if (AccessTools.Method(hostInput,method,Type.EmptyTypes) is {ReturnType:var result} target && result==typeof(bool))
+                    context.Harmony.Patch(target,prefix:Hook(nameof(AllowCameraLook)));
+        context.Harmony.Patch(AccessTools.PropertyGetter(Player,"UiCapturesPointer"),postfix:Hook(nameof(CaptureOverviewPointer)));
         foreach (string method in new[]{"UiScroll","UiKey"})
             context.Harmony.Patch(AccessTools.Method(Player,method),postfix:Hook(nameof(CaptureTradeInput)));
         foreach (var method in AccessTools.GetDeclaredMethods(Player).Where(m=>m.Name is "WorldRightDown" or "WindowHotkey"))

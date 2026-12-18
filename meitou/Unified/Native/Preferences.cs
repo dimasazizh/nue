@@ -2,11 +2,46 @@ using System.Text.Json;
 
 namespace Nue.Unified;
 
+internal static class NueFiles
+{
+    private static string Location(string name)
+    {
+        var documents=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments,
+            Environment.SpecialFolderOption.DoNotVerify);
+        if (!Path.IsPathFullyQualified(documents)) throw new IOException("Documents folder is unavailable.");
+        return Path.Combine(documents,"Kenshi","NUE",name);
+    }
+
+    internal static T? Read<T>(string name) where T:class
+    {
+        try { return JsonSerializer.Deserialize<T>(File.ReadAllText(Location(name))); }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return null; }
+    }
+
+    internal static void Write<T>(string name,T value)
+    {
+        try
+        {
+            var file=Location(name);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            var temp=file+"."+Guid.NewGuid().ToString("N")+".tmp";
+            try
+            {
+                File.WriteAllText(temp,JsonSerializer.Serialize(value));
+                File.Move(temp,file,true);
+            }
+            finally { File.Delete(temp); }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            Preferences.Log?.Invoke($"NUE could not save {name}: {e.Message}");
+        }
+    }
+}
+
 internal sealed record Preferences
 {
-    private static readonly string FileName = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NUE", "ui.json");
-    internal static Preferences Current { get; set; } = Load();
+    internal static Preferences Current { get; set; } = new();
     internal static Action<string>? Log;
     public string Inspector { get; set; } = "Native";
     public string Command { get; set; } = "Integrated";
@@ -26,23 +61,20 @@ internal sealed record Preferences
     public bool Labels { get; set; } = true;
     public bool Fill { get; set; } = true;
 
-    private static Preferences Load()
-    {
-        try { return JsonSerializer.Deserialize<Preferences>(File.ReadAllText(FileName)) ?? new(); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return new(); }
-    }
-
-    internal static void Save()
+    internal static void Load()
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FileName)!);
-            File.WriteAllText(FileName + ".tmp", JsonSerializer.Serialize(Current));
-            File.Move(FileName + ".tmp", FileName, true);
+            if (NueFiles.Read<Preferences>("ui.json") is {} saved) { Current=saved; return; }
+            var legacy=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NUE","ui.json");
+            if (!File.Exists(legacy)) return;
+            Current=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(legacy)) ?? new();
+            Save();
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
-            Log?.Invoke($"NUE could not save layout preferences: {e.Message}");
+            Log?.Invoke($"NUE could not read ui.json: {e.Message}");
         }
     }
+    internal static void Save()=>NueFiles.Write("ui.json",Current);
 }

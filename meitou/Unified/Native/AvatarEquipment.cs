@@ -55,6 +55,7 @@ internal sealed partial class NativeInventory
                 var occupied=grid.Items.Where(i=>i.Section==section &&
                     (section!="back" || i.Y<y+height && y<i.Y+i.Height)).ToArray();
                 if (occupied.Length>1 || replace!=(occupied.Length==1)) continue;
+                if (replace && IsProtected(id,occupied[0])) continue;
                 var space=replace?StowSpace(member,grid,occupied[0]):null;
                 if (replace && space==null) continue;
                 SendHeld.Invoke(windows,[new PlaceHeld(owner,section,0,y){Tick=session.CommandTick}]);

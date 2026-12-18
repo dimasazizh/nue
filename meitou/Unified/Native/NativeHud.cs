@@ -34,6 +34,7 @@ internal static class NativeHud
     internal static void Install(ModContext context, UnifiedMod.Options options)
     {
         Preferences.Log = message => context.Log(message);
+        Preferences.Load();
         tabs = options.Tabs;
         stats = Settings.LastStats;
         hover = options.Hover;

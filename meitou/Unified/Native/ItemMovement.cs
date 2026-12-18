@@ -37,6 +37,8 @@ internal sealed partial class NativeInventory
     {
         HarmonyMethod Hook(string name)=>new(typeof(NativeInventory),name);
         var type=Inventory.PropertyType;
+        context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("WorldMap"),"InventoryRightClick"),prefix:Hook(nameof(ItemShortcut)));
+        context.Harmony.Patch(AccessTools.Method(type,"LiftAt"),prefix:Hook(nameof(AllowPickup)));
         context.Harmony.Patch(AccessTools.Method(type,"Hold"),postfix:Hook(nameof(LiftedItem)));
         context.Harmony.Patch(AccessTools.Method(type,"AddInventoryDrag"),postfix:Hook(nameof(LiftArt)));
         context.Harmony.Patch(AccessTools.Method(type,"ReturnHeldItem"),prefix:Hook(nameof(ReturnArt)));
@@ -122,6 +124,9 @@ internal sealed partial class NativeInventory
         avatarSlots.Clear();
         if (!scanned || !ReferenceEquals(itemPlayer,player))
         {
+            shortcutScreen=null;
+            shortcutsExpanded=false;
+            inventoryScroll=tradeScroll=0;
             fades.Clear();
             contextKey=null;
             pendingDrop=null;
@@ -137,6 +142,7 @@ internal sealed partial class NativeInventory
     {
         if (scanned) return;
         scanned=itemScreen=true;
+        RefreshLocks(player,panels);
         foreach(var (id,controls) in panels)
             if (id is "inventory" or "loot" || id==OverviewInventory.TradeSlot)
                 avatarSlots[id]=controls;
@@ -372,6 +378,7 @@ internal sealed partial class NativeInventory
         }
         foreach(var (box,scale) in eligibleSlots)
             Glow(canvas,box,Gold,Breathe(),scale,outlineOnly:true);
+        DrawLocks(canvas);
         float flash=Phase(rejected,180);
         if (GearFx && flash<1 && rejectedBox.Width>0)
             Glow(canvas,rejectedBox with {X=rejectedBox.X+4*Shake(flash)},new(1,.13f,.06f,1),1-flash,1);
