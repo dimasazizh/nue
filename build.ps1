@@ -73,7 +73,7 @@ Copy-Item -LiteralPath $dll -Destination $stage
 foreach ($asset in "$mod.mod", "_$mod.img", "_$mod.info") {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "$mod/$asset") -Destination $stage -Recurse
 }
-# Package the GUI graphics and atlas image definitions while excluding legacy skin and layout overrides.
+# Package GUI graphics, image definitions, pointers and fonts while excluding legacy skin and layout overrides.
 $gui = Join-Path $stage 'gui'
 New-Item -ItemType Directory -Path $gui | Out-Null
 $guiGfx = Join-Path $PSScriptRoot "$mod/gui/gfx"
@@ -87,6 +87,19 @@ $guiImages = Join-Path $gui 'images'
 New-Item -ItemType Directory -Path $guiImages | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot "$mod/gui/images/kenshi_images.xml") -Destination $guiImages
 $guiFiles += 'gui/images/kenshi_images.xml'
+$guiPointers = Join-Path $gui 'pointer'
+New-Item -ItemType Directory -Path $guiPointers | Out-Null
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot "$mod/gui/pointer/kenshi_pointers.xml") -Destination $guiPointers
+$guiFiles += 'gui/pointer/kenshi_pointers.xml'
+$guiFonts = Join-Path $gui 'fonts'
+New-Item -ItemType Directory -Path $guiFonts | Out-Null
+foreach ($fontFile in 'kenshi_fonts.xml', 'Retro Floral.ttf') {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "$mod/gui/fonts/$fontFile") -Destination $guiFonts
+    $guiFiles += "gui/fonts/$fontFile"
+}
+# Native banner and loading renderers also look up the original font name directly.
+Copy-Item -LiteralPath (Join-Path $guiFonts 'Retro Floral.ttf') -Destination (Join-Path $guiFonts 'MailartRubberstamp-Regular.ttf')
+$guiFiles += 'gui/fonts/MailartRubberstamp-Regular.ttf'
 $art = Join-Path $stage 'artwork'
 New-Item -ItemType Directory -Path $art | Out-Null
 $images = @('Sands.jpeg', 'nue_bg_on.png', 'nue_bg_off.png', 'nue_trash.png', 'nue_build_menu_icons.png', 'nue_build_menu_icons_selected.png', 'nue_gear_slots.png', 'nue_portrait_bite.png', 'nue_portrait_selection_combat.png')

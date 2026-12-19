@@ -94,7 +94,7 @@
 	<Resource type="ResourceImageSet" name="pic_PointerMine">
 		<Group name="Pointer" texture="Kenshi_UI.png" size="32 32">
 			<Index name="Pointer">
-				<Frame point="181 53"/>
+				<Frame point="181 52"/>
 			</Index>
 		</Group>
 	</Resource>
@@ -122,7 +122,7 @@
 	<Resource type="ResourceImageSet" name="pic_PointerTalk">
 		<Group name="Pointer" texture="Kenshi_UI.png" size="48 32">
 			<Index name="Pointer">
-				<Frame point="47 1"/>
+				<Frame point="47 0"/>
 			</Index>
 		</Group>
 	</Resource>
@@ -162,7 +162,7 @@
 		</Group>
 	</Resource>
 	<Resource type="ResourceImageSet" name="pic_PointerLockpick">
-		<Group name="Pointer" texture="Kenshi_UI.png" size="34 38">
+		<Group name="Pointer" texture="Kenshi_UI.png" size="34 39">
 			<Index name="Pointer" rate="0">
 				<Frame point="163 122"/>
 			</Index>
@@ -206,7 +206,7 @@
 	<Resource type="ResourceImageSet" name="pic_PointerLight">
 		<Group name="Pointer" texture="Kenshi_UI.png" size="30 40">
 			<Index name="Pointer" rate="0">
-				<Frame point="95 1"/>
+				<Frame point="95 0"/>
 			</Index>
 		</Group>
 	</Resource>
@@ -238,6 +238,13 @@
 			</Index>
 		</Group>
 	</Resource>
+	<Resource type="ResourceImageSet" name="pic_PointerHelp">
+		<Group name="Pointer" texture="Kenshi_UI.png" size="24 33">
+			<Index name="Pointer">
+				<Frame point="150 49"/>
+			</Index>
+		</Group>
+	</Resource>
 	<Resource type="ResourceImageSet" name="Kenshi_CharacterSpeedSet">
 		<Group name="Icons" texture="Kenshi_UI.png" size="50 50">
 			<Index name="Walk">
@@ -255,9 +262,9 @@
 		</Group>
 	</Resource>
 	<Resource type="ResourceImageSet" name="Kenshi_SquadButtonCombatImage">
-		<Group name="Group1" texture="Kenshi_UI.png" size="89 23">
+		<Group name="Group1" texture="Kenshi_UI.png" size="117 29">
 			<Index name="Index1" rate="0">
-				<Frame point="1085 541"/>
+				<Frame point="1070 539"/>
 			</Index>
 		</Group>
 	</Resource>
@@ -270,33 +277,33 @@
 				<Frame point="392 335"/>
 			</Index>
 		</Group>
-		<Group name="BackOverlay" texture="Kenshi_UI.png" size="128 128">
+		<Group name="BackOverlay" texture="Kenshi_UI.png" size="130 128">
 			<Index name="Combat" rate="0">
-				<Frame point="16 265"/>
+				<Frame point="15 265"/>
 			</Index>
 			<Index name="Hunger" rate="0">
-				<Frame point="647 97"/>
+				<Frame point="645 97"/>
 			</Index>
 		</Group>
-		<Group name="FrontOverlay" texture="Kenshi_UI.png" size="122 131">
+		<Group name="FrontOverlay" texture="Kenshi_UI.png" size="124 131">
 			<Index name="Slave" rate="0">
-				<Frame point="146 262"/>
+				<Frame point="145 261"/>
 			</Index>
 			<Index name="Prison" rate="0">
-				<Frame point="268 262"/>
+				<Frame point="267 262"/>
 			</Index>
 			<Index name="Eaten" rate="0">
-				<Frame point="808 88"/>
+				<Frame point="807 96"/>
 			</Index>
 		</Group>
 	</Resource>
 	<Resource type="ResourceImageSet" name="Kenshi_MiscImages">
-		<Group name="Arrows" texture="Kenshi_UI.png" size="26 19">
+		<Group name="Arrows" texture="Kenshi_UI.png" size="31 24">
 			<Index name="Up" rate="0">
-				<Frame point="721 464"/>
+				<Frame point="718 460"/>
 			</Index>
 			<Index name="Down" rate="0">
-				<Frame point="751 465"/>
+				<Frame point="750 460"/>
 			</Index>
 		</Group>
 	</Resource>
@@ -383,15 +390,15 @@
 				<Frame point="80 126"/>
 			</Index>
 		</Group>
-		<Group name="LightLevel" texture="Kenshi_UI.png" size="32 32">
+		<Group name="LightLevel" texture="Kenshi_UI.png" size="36 36">
 			<Index name="LightLevel" rate="0">
-				<Frame point="270 2"/>
-				<Frame point="302 2"/>
-				<Frame point="334 2"/>
-				<Frame point="366 2"/>
-				<Frame point="398 2"/>
-				<Frame point="430 2"/>
-				<Frame point="462 2"/>
+				<Frame point="268 0"/>
+				<Frame point="300 0"/>
+				<Frame point="332 0"/>
+				<Frame point="364 0"/>
+				<Frame point="396 0"/>
+				<Frame point="428 0"/>
+				<Frame point="460 0"/>
 			</Index>
 		</Group>
 	</Resource>
