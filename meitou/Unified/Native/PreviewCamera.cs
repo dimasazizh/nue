@@ -11,7 +11,7 @@ internal sealed partial class NativeInventory
     private readonly Vector2?[] anchors=new Vector2?[4];
     internal static Vector2 LimbCentre(CharacterId owner,int index)
     {
-        var panel=partner.lastOwner==owner ? partner : primary;
+        var panel=extraViews.FirstOrDefault(p=>p.subject?.Id==owner) ?? (partner.lastOwner==owner ? partner : primary);
         bool arm=index<2;
         float sign=index%2==0 ? 1 : -1;
         var point=panel.anchors[index] ?? new Vector2(114+sign*(arm?54:25),arm?116:239);
@@ -45,6 +45,7 @@ internal sealed partial class NativeInventory
     {
         primary.Frame(__instance,r,ref __result);
         partner.Frame(__instance,r,ref __result);
+        foreach(var panel in extraViews) panel.Frame(__instance,r,ref __result);
     }
 
     private void Frame(object __instance, EditorStageRequest r, ref (Vector3 Eye, Vector3 Pivot) __result)

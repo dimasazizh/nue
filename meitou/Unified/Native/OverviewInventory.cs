@@ -225,6 +225,12 @@ internal static partial class OverviewInventory
             ____open.RemoveAt(c);
             ____open.Insert(p,child);
         }
+        foreach(var p in More)
+        {
+            Above("overview",p.Slot);
+            Above(p.Slot,p.Bag);
+            Above(p.Slot,"limbs");
+        }
         Above("inventory","bag");
         Above("loot","loot-bag");
         Above("inventory","limbs");
@@ -262,6 +268,7 @@ internal static partial class OverviewInventory
         var open=(List<string>)Stack.GetValue(host)!;
         bool inventory=open.Contains("inventory"), overview=open.Contains("overview");
         bool linked=open.Any(LinkedWindow);
+        if (More.Count>0 && !TradingPage && !BarterOpen(player)) ClearMore(player);
         if (!shared) inventoryBounds=default;
         if (shared && waitingForOwner && overview && Selected(host) && !linked)
         {
@@ -341,7 +348,7 @@ internal static partial class OverviewInventory
         foreach(var frame in (System.Collections.IEnumerable)LastFrame.GetValue(Screens.GetValue(player))!)
         {
             if (FrameId.GetValue(frame) is string id &&
-                (id is "inventory" or "bag" or "limbs" or "loot" or "loot-bag" or "trader" or "storage" or "bench" or "building" || id==TradeSlot || id==TradeBag) &&
+                (id is "inventory" or "bag" or "limbs" or "loot" or "loot-bag" or "trader" or "storage" or "bench" or "building" || IsTradeSlot(id) || IsTradeBag(id)) &&
                 Controls.GetValue(frame) is IReadOnlyList<UiControl> controls && controls.Contains(hit))
                 return true;
         }

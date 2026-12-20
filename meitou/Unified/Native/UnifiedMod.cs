@@ -17,6 +17,12 @@ public sealed class UnifiedMod : IMod
         [Setting("Default inventory inspector", VisibleWhen=nameof(Inventory),
             Options=new[] {"Empty","Spider chart","Armor stack graph","Health bars"})]
         public string InventoryInspector { get; set; } = "Empty";
+        [Setting("Default squad members in Barter", VisibleWhen=nameof(Inventory),
+            Options=new[] {"2","3","4"})]
+        public string BarterMembers { get; set; } = "2";
+        [Setting("Default squad members in vendor trade and looting", VisibleWhen=nameof(Inventory),
+            Options=new[] {"1","2","3"})]
+        public string TradeMembers { get; set; } = "1";
         [Setting("Pause game while Overview is open")] public bool PauseOverview { get; set; } = true;
         [Setting("Animate and center overview tabs")] public bool CenterTabs { get; set; } = true;
         [Setting("Fullscreen animation speed", Options=new[] {"Off","Fast","Normal","Slow"})]

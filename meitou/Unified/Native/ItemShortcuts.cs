@@ -54,7 +54,7 @@ internal sealed partial class NativeInventory
         foreach(var (id,controls) in panels)
         {
             if (id is not ("inventory" or "bag" or "limbs") &&
-                id!=OverviewInventory.TradeSlot && id!=OverviewInventory.TradeBag) continue;
+                !OverviewInventory.IsTradeSlot(id) && !OverviewInventory.IsTradeBag(id)) continue;
             if (Owner.Invoke(windows,[id]) is not CharacterSnapshot {IsPlayer:true,ItemGrid:{} grid} member) continue;
             MatchLocks(member,grid,session.CurrentSnapshot);
             foreach(var item in grid.Items)

@@ -19,6 +19,7 @@ internal static partial class OverviewInventory
     // Native sync only recognises the primary inventory and the loot target.
     private static bool SyncTradeLimbs(object __instance)
     {
+        if (More.Count>0 && LimbOwner.GetValue(__instance) is CharacterId extra && More.Any(p=>p.Member.Id==extra)) return false;
         if (!HasTradePair || TradeSlot==null || currentPlayer==null ||
             LimbOwner.GetValue(__instance) is not CharacterId id || id!=partnerId) return true;
         var open=(List<string>)Stack.GetValue(Screens.GetValue(currentPlayer))!;
@@ -28,14 +29,20 @@ internal static partial class OverviewInventory
     private static class Pins
     {
         internal static readonly MethodInfo Free=AccessTools.Method(Inventory.PropertyType,"FreePinnedSlot"),
-            Bag=AccessTools.Method(Inventory.PropertyType,"PinnedBagOf"),
+            Bag=AccessTools.Method(Inventory.PropertyType,"BagOf",[typeof(string)])
+                ?? AccessTools.Method(Inventory.PropertyType,"PinnedBagOf",[typeof(string)]),
             Set=AccessTools.Method(Host,"SetPinned",[typeof(string),typeof(bool)]);
         internal static readonly FieldInfo LimbOwner=AccessTools.Field(Inventory.PropertyType,"LimbsOwner");
         internal static readonly FieldInfo Map=AccessTools.Field(Inventory.PropertyType,"PinnedInventories");
     }
 
-    private static void EndTrade(object player)
+    private static void EndTrade(object player,bool keepExtras=false)
     {
+        if (!keepExtras)
+        {
+            barterOverride=null;
+            ClearMore(player);
+        }
         if (TradeSlot!=null)
         {
             var host=Screens.GetValue(player)!;
@@ -63,7 +70,7 @@ internal static partial class OverviewInventory
         var pins=(Dictionary<string,CharacterId>)Pins.Map.GetValue(windows)!;
         if (TradeSlot!=null && pins.TryGetValue(TradeSlot,out var bound) && bound==member.Id &&
             ((List<string>)Stack.GetValue(host)!).Contains(TradeSlot)) return;
-        EndTrade(player);
+        EndTrade(player,true);
         TradeSlot=(string)Pins.Free.Invoke(windows,null)!;
         TradeBag=(string)Pins.Bag.Invoke(null,[TradeSlot])!;
         pins[TradeSlot]=member.Id;
@@ -102,23 +109,24 @@ internal static partial class OverviewInventory
         int a=Array.FindIndex(members,c=>c.Id==left.Id), b=Array.IndexOf(members,right);
         int Next(int index,int skip,int step)
         {
-            do index=(index+step+members.Length)%members.Length; while(index==skip);
+            do index=(index+step+members.Length)%members.Length; while(index==skip || More.Any(p=>p.Member.Id==members[index].Id));
             return index;
         }
         var change=NativeInventory.TradeHeader(canvas,left,right,Name(left),Name(right),a,b,members.Length);
-        if (change!=0)
+        MultiHeader(player,canvas,members,left,right,false,snapshot.Held!=null);
+        if (change!=0 && snapshot.Held==null)
         {
             NativeInventory.ResetTradePicker();
-            if (members.Length==2)
+            if (members.Length==2+More.Count)
             {
-                EndTrade(player);
+                EndTrade(player,true);
                 NativeInventory.TradeSelect(player,right);
             }
             else if (Math.Abs(change)==1) NativeInventory.TradeSelect(player,members[Next(a,b,change)]);
             else BindPartner(player,members[Next(b,a,Math.Sign(change))]);
             return;
         }
-        if (NativeInventory.TradePicker(canvas,members,Name,left,right,(other,chosen)=>
+        if (NativeInventory.TradePicker(canvas,player,members,Name,left,right,(other,chosen)=>
         {
             if (other) BindPartner(player,chosen);
             else NativeInventory.TradeSelect(player,chosen);
@@ -153,15 +161,23 @@ internal sealed partial class NativeInventory
         if (tradePickerSide!=0) ResetRoster();
     }
 
-    private static int TradeSelector(object canvas,CharacterSnapshot member,string name,int index,int count,bool other=false)
+    internal static int TradeSelector(object canvas,CharacterSnapshot member,string name,int index,int count,bool other=false,int extra=-1)
     {
         float s=TradeLayout.S;
         var area=TradeLayout.Area;
-        float x=other?area.X+area.Width-340*s:area.X+8*s;
-        ulong key=other?0x4e55a020UL:0x4e55a010UL;
+        float x=other?area.X+area.Width-340*s:area.X+48*s;
+        if(TradeLayout.Count>2)
+        {
+            var box=new TradeLayout(other,extra).Side;
+            float inset=!other && extra<0 && TradeLayout.Count==4?44*s:0;
+            s=Math.Min(s,(box.Width-inset)/334);
+            x=box.X+inset+(box.Width-inset-332*s)/2;
+        }
+        int side=extra>=0?3+extra:other?2:1;
+        if(quickSearch && tradePickerSide!=side) return 0;
+        ulong key=0x4e55a000UL+(ulong)side*16;
         UiRect Rect(float dx,float w)=>new(x+dx*s,area.Y+6*s,w*s,32*s);
         if (InventoryButton(canvas,key,Rect(0,34),"<",false)) return -1;
-        int side=other?2:1;
         var field=Rect(40,180);
         var input=Input.GetValue(canvas)!;
         var pointer=(Vector2)Pointer.GetValue(input)!;
@@ -205,17 +221,28 @@ internal sealed partial class NativeInventory
         float distance=MathF.Sqrt(delta.X*delta.X+delta.Z*delta.Z);
         string status=distance<=60?"Close enough to trade":distance>1000?"Out of trading range":"Trade range depends on location and custody";
         int l=TradeSelector(canvas,left,first,a,count),r=TradeSelector(canvas,right,second,b,count,true);
-        if (!quickSearch) Caption(canvas,status,new(area.X+350*s,area.Y,area.Width-700*s,44*s),15*s);
+        if (!quickSearch && TradeLayout.Count==2) Caption(canvas,status,new(area.X+386*s,area.Y,area.Width-730*s,44*s),15*s);
         return l!=0?l:r*2;
     }
 
-    internal static bool TradePicker(object canvas,CharacterSnapshot[] members,Func<CharacterSnapshot,string> name,
+    internal static bool TradePicker(object canvas,object player,CharacterSnapshot[] members,Func<CharacterSnapshot,string> name,
         CharacterSnapshot left,CharacterSnapshot? right,Action<bool,CharacterSnapshot> pick)
     {
         if (tradePickerSide==0) return false;
+        int extra=tradePickerSide-3;
+        if(extra>=0)
+        {
+            var pins=OverviewInventory.More;
+            if(extra>=pins.Count) { ResetRoster(); return false; }
+            var active=pins[extra].Member;
+            var choices=members.Where(m=>m.Id!=left.Id && m.Id!=right?.Id &&
+                (m.Id==active.Id || !pins.Any(p=>p.Member.Id==m.Id))).ToArray();
+            return RosterChoices(canvas,TradeLayout.Area,TradeLayout.S,tradeField,choices,
+                [active],name,member=>OverviewInventory.SelectExtra(player,extra,member),false,true);
+        }
         bool other=tradePickerSide==2 && right!=null;
         var excluded=other?left:right;
-        var eligible=excluded==null?members:members.Where(m=>m.Id!=excluded.Id).ToArray();
+        var eligible=members.Where(m=>m.Id!=excluded?.Id && !OverviewInventory.More.Any(p=>p.Member.Id==m.Id)).ToArray();
         return RosterChoices(canvas,TradeLayout.Area,TradeLayout.S,tradeField,eligible,
             [other?right!:left],name,member=>pick(other,member),false,true);
     }
@@ -235,6 +262,13 @@ internal sealed partial class NativeInventory
             {
                 frames[id]=controls;
                 panels.Add((id,controls));
+                continue;
+            }
+            int extra=OverviewInventory.ExtraIndex(id);
+            if(extra>=0)
+            {
+                if(root?.Properties.GetValueOrDefault("NueTradeOwner")==OverviewInventory.More[extra].Member.Id.ToString())
+                    panels.Add((id,controls));
                 continue;
             }
             if (root==null || root.Properties.GetValueOrDefault("NueBarter")!=site) continue;
@@ -280,6 +314,8 @@ internal sealed partial class NativeInventory
 
     internal static void TradePreview(object canvas,CharacterSnapshot left,CharacterSnapshot? right)
     {
+        for(int i=0;i<OverviewInventory.More.Count;i++)
+            extraViews[i].TradeSide(canvas,OverviewInventory.More[i].Member,false,i);
         primary.TradeSide(canvas,left,false);
         if (right!=null) partner.TradeSide(canvas,right,true);
         else ClearTrade();
@@ -290,9 +326,9 @@ internal sealed partial class NativeInventory
         if (itemPlayer!=null) PaintFlights(canvas,itemPlayer);
     }
 
-    private void TradeSide(object canvas,CharacterSnapshot member,bool right)
+    private void TradeSide(object canvas,CharacterSnapshot member,bool right,int extra=-1)
     {
-        var layout=new TradeLayout(right);
+        var layout=new TradeLayout(right,extra);
         float s=TradeLayout.S;
         var side=layout.Side;
         if (member.ItemGrid is not {} grid)

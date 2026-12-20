@@ -101,7 +101,7 @@ internal static partial class EquipmentLayout
     // Both visible targets belong to the same two-row native equipment section.
     private static void PrimarySections(string screen,ref (string Widget,string Section)[] __result)
     {
-        if (!OverviewInventory.NativeWindows && (screen is "inventory" or "loot" || screen==OverviewInventory.TradeSlot)) __result=[..__result,("back_2","back")];
+        if (!OverviewInventory.NativeWindows && (screen is "inventory" or "loot" || OverviewInventory.IsTradeSlot(screen))) __result=[..__result,("back_2","back")];
     }
 
     private static void PrimaryDrop(object __instance,string section,ref UiControl slot,ref Vector2 topLeft)
@@ -261,6 +261,7 @@ internal static partial class EquipmentLayout
     {
         if (OverviewInventory.NativeWindows) return;
         if (!OverviewInventory.NativeInteractions && id is ("inventory" or "bag" or "loot" or "loot-bag" or "trader" or "storage" or "bench" or "building") && BarterDock(Player.GetValue(__instance)!,id,controls)) return;
+        if (OverviewInventory.ExtraIndex(id)>=0 && TradeDock(Player.GetValue(__instance)!,id,controls,true)) return;
         if (OverviewInventory.TradingPage && TradeDock(Player.GetValue(__instance)!,id,controls)) return;
         if (id is not ("inventory" or "loot" or "bag" or "loot-bag" or "limbs" or "trader" or "storage" or "building" or "bench")
             && !id.StartsWith("machine",StringComparison.Ordinal)) return;
@@ -273,7 +274,7 @@ internal static partial class EquipmentLayout
             Owner.Invoke(windows,[id]) is CharacterSnapshot wearer)
         {
             var other=Owner.Invoke(windows,[OverviewInventory.TradeSlot??"loot"]) as CharacterSnapshot;
-            var view=new TradeLayout(other?.Id==wearer.Id).AvatarView;
+            var view=new TradeLayout(other?.Id==wearer.Id,OverviewInventory.More.FindIndex(p=>p.Member.Id==wearer.Id)).AvatarView;
             if (view.Height>0 && view.Width>0)
                 LimbColumn(controls,wearer,view,Math.Min(view.Width/228,view.Height/340)*1.18f);
             return;

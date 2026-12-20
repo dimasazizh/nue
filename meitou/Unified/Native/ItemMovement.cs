@@ -16,7 +16,7 @@ internal static partial class OverviewInventory
         foreach(var frame in (IEnumerable)LastFrame.GetValue(Screens.GetValue(player))!)
         {
             if (FrameId.GetValue(frame) is not string id || Controls.GetValue(frame) is not IReadOnlyList<UiControl> cells) continue;
-            if (id is "inventory" or "bag" or "limbs" || id==TradeSlot || id==TradeBag ||
+            if (id is "inventory" or "bag" or "limbs" || IsTradeSlot(id) || IsTradeBag(id) ||
                 InventoryPage.Barter && id is "loot" or "loot-bag" or "trader" or "bench" or "storage" or "building")
                 yield return (id,cells);
         }
@@ -75,6 +75,21 @@ internal sealed partial class NativeInventory
     // non-pickable held icon gets a short lift and shadow.
     private static void LiftArt(List<UiControl> controls)
     {
+        // Meitou sizes held-target from the weapon footprint. NUE clips each
+        // weapon slot separately, including the two rows of the primary grid.
+        if (itemPlayer!=null && !OverviewInventory.NativeWindows)
+        {
+            int target=controls.FindLastIndex(c=>c.Name=="held-target");
+            if (target>=0 && controls[target].Clip is {} clip)
+            {
+                foreach (var (_,cells) in OverviewInventory.ItemFrames(itemPlayer))
+                {
+                    if (!cells.Any(c=>c.Name is ("back" or "back_2" or "hip") && c.Bounds.Equals(clip))) continue;
+                    controls[target]=controls[target] with {Bounds=clip};
+                    break;
+                }
+            }
+        }
         if (!itemScreen || !MoveFx) return;
         int i=controls.FindLastIndex(c=>c.Name=="held-item-icon");
         if (i<0) return;
@@ -144,7 +159,7 @@ internal sealed partial class NativeInventory
         scanned=itemScreen=true;
         RefreshLocks(player,panels);
         foreach(var (id,controls) in panels)
-            if (id is "inventory" or "loot" || id==OverviewInventory.TradeSlot)
+            if (id is "inventory" or "loot" || OverviewInventory.IsTradeSlot(id))
                 avatarSlots[id]=controls;
         if (!GearFx && !MoveFx && !HoverFx)
         {
@@ -161,7 +176,7 @@ internal sealed partial class NativeInventory
         {
             var root=list.FirstOrDefault(c=>c.Type=="Window");
             if (root==null) continue;
-            bool bag=id is "bag" or "loot-bag" || id==OverviewInventory.TradeBag;
+            bool bag=id is "bag" or "loot-bag" || OverviewInventory.IsTradeBag(id);
             if (bag) visibleBags.Add(id);
             var grid=list.FirstOrDefault(c=>c.Name is "main" or "backpack_content");
             var gear=list.Where(c=>IsGear(c.Name)).Select(c=>c.Bounds).ToArray();
@@ -211,7 +226,7 @@ internal sealed partial class NativeInventory
             if (bags.ContainsKey(id)) continue;
             // A bag panel can arrive a frame late on selection. Only animate
             // opening when the backpack itself came from a visible item or drop.
-            string? parent=id switch {"bag"=>"inventory","loot-bag"=>"loot",_=>OverviewInventory.TradeSlot};
+            string? parent=id switch {"bag"=>"inventory","loot-bag"=>"loot",_=>OverviewInventory.More.FirstOrDefault(p=>p.Bag==id)?.Slot??OverviewInventory.TradeSlot};
             var slot=parent!=null && avatarSlots.TryGetValue(parent,out var controls)
                 ? controls.FirstOrDefault(c=>c.Name=="backpack_attach"):null;
             bool equipped=sameContext && slot!=null && cells.Values.Any(c=>

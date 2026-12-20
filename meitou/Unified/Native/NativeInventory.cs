@@ -65,7 +65,7 @@ internal sealed partial class NativeInventory
         framePoints=null;
     }
     private string query = "";
-    private ulong Id => ReferenceEquals(this,primary) ? 0x4e554550UL : 0x4e555550UL;
+    private ulong Id => ReferenceEquals(this,primary) ? 0x4e554550UL : this==partner?0x4e555550UL:this==extraViews[0]?0x4e565550UL:0x4e575550UL;
     private CharacterId? lastOwner;
     private CharacterSnapshot? subject;
     private object? renderer;
@@ -197,7 +197,7 @@ internal sealed partial class NativeInventory
         if (controls.FirstOrDefault(c=>c.Type=="Window") is not {} root) return true;
         frames[screenId]=controls;
         windows[screenId]=root.Bounds;
-        return screenId!="limbs" && !root.Properties.ContainsKey("NueBarter");
+        return screenId!="limbs" && OverviewInventory.ExtraIndex(screenId)<0 && !root.Properties.ContainsKey("NueBarter");
     }
 
     private static void Panel(object canvas, object player, bool __runOriginal)
@@ -461,6 +461,7 @@ internal sealed partial class NativeInventory
     {
         primary.Queue(__instance,list);
         partner.Queue(__instance,list);
+        foreach(var panel in extraViews) panel.Queue(__instance,list);
     }
 
     private void Queue(object __instance, CharacterDrawList list)
@@ -493,21 +494,27 @@ internal sealed partial class NativeInventory
               WeaponDrawn = drawn, BackDrawn = back });
         if (pixelWidth <= 0 || pixelHeight <= 0) return;
         request = new EditorStageRequest(key,pixelWidth,pixelHeight,yaw,.09f,54*Math.Max(1,c.Scale)*zoom,false,.66f,0);
-        if (this==primary || primary.request==null) Stage.SetValue(renderer,request);
+        if (this==primary || this==partner && primary.request==null) Stage.SetValue(renderer,request);
     }
 
     private static void Paint(object __instance)
     {
         primary.RenderImage(__instance);
-        if (partner.request is not {} other || partner.renderer!=__instance) return;
+        partner.RenderSecondary(__instance,PartnerTargets);
+        foreach(var panel in extraViews) panel.RenderSecondary(__instance,panel.extraTargets);
+    }
+
+    private void RenderSecondary(object __instance,object?[] targets)
+    {
+        if (request is not {} other || renderer!=__instance) return;
         if (Stage.GetValue(__instance) is {} current && !Equals(current,other)) return;
-        SwapTargets(__instance);
+        SwapTargets(__instance,targets);
         try
         {
             Stage.SetValue(__instance,other);
-            partner.RenderImage(__instance);
+            RenderImage(__instance);
         }
-        finally { SwapTargets(__instance); }
+        finally { SwapTargets(__instance,targets); }
     }
 
     private void RenderImage(object __instance)
@@ -527,7 +534,7 @@ internal sealed partial class NativeInventory
             if (StageView.GetValue(renderer) != null && Picture.GetValue(renderer) is ValueTuple<GpuTexture,SampledTexture> pair)
             {
                 image = pair.Item2;
-                OverviewInventory.Motion.UpdateStage(this==partner,pair.Item2,
+                if (this==primary || this==partner) OverviewInventory.Motion.UpdateStage(this==partner,pair.Item2,
                     frozenTargets[2] is SampledTexture held ? held : default);
             }
         }
@@ -558,18 +565,21 @@ internal sealed partial class NativeInventory
     private static void ReleasePartnerTargets(object __instance)
     {
         if (!ReferenceEquals(targetOwner,__instance)) return;
-        foreach(var targets in new[]{PartnerTargets,primary.frozenTargets,partner.frozenTargets})
+        foreach(var targets in new[]{PartnerTargets,primary.frozenTargets,partner.frozenTargets,extraViews[0].extraTargets,extraViews[1].extraTargets,extraViews[0].frozenTargets,extraViews[1].frozenTargets})
         {
             for (int i=0;i<2;i++) (targets[i] as IDisposable)?.Dispose();
             Array.Clear(targets);
         }
         primary.CancelAvatarFade();
         partner.CancelAvatarFade();
+        foreach(var panel in extraViews) panel.CancelAvatarFade();
         targetOwner = null;
     }
 
     private static void IncludePartnerPose(HashSet<long> ____portraitKeys)
     {
+        foreach(var panel in extraViews)
+            if(panel.request is {} r) ____portraitKeys.Add(r.Key);
         if (partner.request is {} stage) ____portraitKeys.Add(stage.Key);
     }
 }

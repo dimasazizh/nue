@@ -6,21 +6,31 @@ using Meitou.Simulation.Items;
 
 namespace Nue.Unified;
 
-internal readonly record struct TradeLayout(bool Right)
+internal readonly record struct TradeLayout(bool Right,int Extra=-1)
 {
     internal static UiRect Area;
     internal static float S;
-    internal static UiRect Middle=>new(Area.X+Area.Width*.41f,Area.Y+58*S,Area.Width*.18f,Area.Height-58*S);
-    internal UiRect Side=>new(Area.X+(Right?.596f:0)*Area.Width,Middle.Y,Area.Width*.404f,Middle.Height);
+    internal static int Count=>OverviewInventory.More.Count+2;
+    internal int Index=>Right?Count-1:Extra+1;
+    internal static UiRect Column(int index)
+    {
+        float tip=Count==3?Area.Width*.16f:0;
+        float width=(Area.Width-tip)/Count;
+        float x=index<0?0:tip+index*width;
+        return new(Area.X+x+4*S,Area.Y+58*S,(index<0?tip:width)-8*S,Area.Height-58*S);
+    }
+    internal static UiRect Middle=>Count==3?Column(-1):new(Area.X+Area.Width*.41f,Area.Y+58*S,Area.Width*.18f,Area.Height-58*S);
+    internal UiRect Side=>Count>2?Column(Index):new(Area.X+(Right?.596f:0)*Area.Width,Middle.Y,Area.Width*.404f,Middle.Height);
     internal float Pitch=>Math.Min(Side.Height*.50f/7,Side.Width/9);
     private float SlotPitch=>EquipmentLayout.ExtraSlots?Pitch:Pitch*7/5;
     internal float SlotWidth=>Math.Min((Side.Width-4*Pitch-48*S)/(EquipmentLayout.ExtraSlots?3:2),SlotPitch*1.45f);
-    internal UiRect Preview=>new(Side.X+(Side.Width-Pitch*4-(EquipmentLayout.ExtraSlots?SlotWidth+6*S:0))/2,
+    internal UiRect Preview=>Count>2?new(Side.X+Side.Width/2-Pitch*2,Side.Y+40*S,Pitch*4,Pitch*7):new(Side.X+(Side.Width-Pitch*4-(EquipmentLayout.ExtraSlots?SlotWidth+6*S:0))/2,
         Side.Y+40*S,Pitch*4,Pitch*7);
     internal UiRect LimbButton
     {
         get
         {
+            if(Count>2) return new(Preview.X+Preview.Width*.2f,Preview.Y+Pitch*6-30*S,Preview.Width*.6f,26*S);
             var bottom=Slot("boots");
             float w=Math.Min(Preview.Width,130*S), h=Math.Min(bottom.Height,28*S);
             return new(Preview.X+(Preview.Width-w)/2,bottom.Y+(bottom.Height-h)/2,w,h);
@@ -29,6 +39,7 @@ internal readonly record struct TradeLayout(bool Right)
     internal UiRect AvatarView=>Preview with {Height=LimbButton.Y-Preview.Y-4*S};
     internal UiRect Slot(string key)
     {
+        if(Count>2) return CompactSlot(key);
         bool pack=key=="backpack_attach";
         int row=Array.IndexOf(EquipmentLayout.RightSlots,key);
         float x=Preview.X+Preview.Width+10*S;
@@ -40,22 +51,46 @@ internal readonly record struct TradeLayout(bool Right)
         }
         return new(x,Preview.Y+row*SlotPitch,SlotWidth,SlotPitch-4*S);
     }
-    private static readonly bool[] hasBag=new bool[2];
-    internal bool HasBag=>hasBag[Right?1:0];
-    internal void SetBag(bool equipped)=>hasBag[Right?1:0]=equipped;
+    private static readonly string[] CompactLeft=["eyes_hats","head","eyes_eyes","neck","armour","shirt"];
+    private static readonly string[] CompactRight=["gloves","belt","eyes_belts","legs","boots","backpack_attach"];
+    private static readonly string[] SimpleLeft=["head","armour","shirt"];
+    private static readonly string[] SimpleRight=["belt","legs","boots"];
+    private UiRect CompactSlot(string key)
+    {
+        float width=Math.Min(Pitch*1.35f,(Side.Width-Preview.Width)/2-10*S);
+        int weapon=key switch {"back"=>0,"back_2"=>1,"hip"=>2,"backpack_attach" when !EquipmentLayout.ExtraSlots=>3,_=>-1};
+        if(weapon>=0)
+            return new(Side.X+(Side.Width-width)/2+(weapon-(EquipmentLayout.ExtraSlots?1f:1.5f))*(width+6*S),Preview.Y+6*Pitch,width,Pitch-4*S);
+        var left=EquipmentLayout.ExtraSlots?CompactLeft:SimpleLeft;
+        var right=EquipmentLayout.ExtraSlots?CompactRight:SimpleRight;
+        int row=Array.IndexOf(left,key);
+        float x=Side.X+5*S;
+        if(row<0) {row=Array.IndexOf(right,key);x=Side.X+Side.Width-width-5*S;}
+        float step=Pitch*6/left.Length;
+        return new(x,Preview.Y+step*row,width,step-4*S);
+    }
+    private static readonly bool[] hasBag=new bool[4];
+    internal bool HasBag=>hasBag[Index];
+    internal void SetBag(bool equipped)=>hasBag[Index]=equipped;
     // Each character frame is arranged before its associated bag.
-    private static readonly float[] personalWidths=new float[2];
+    private static readonly float[] personalWidths=new float[4];
     internal void MeasurePersonal(UiRect grid,float gutter)
     {
         float width=grid.Width+(grid.Height>Grid(false).Height ? gutter : 0);
-        personalWidths[Right?1:0]=width;
+        personalWidths[Index]=width;
     }
 
     internal UiRect Grid(bool bag)
     {
         float y=Preview.Y+Preview.Height+42*S;
+        if (Count>2)
+        {
+            float h=Math.Max(1,Area.Y+Area.Height-y-8*S);
+            float split=HasBag?h*.43f:h;
+            return new(Side.X+6*S,bag?y+split+38*S:y,Side.Width-12*S,bag?Math.Max(1,h-split-38*S):split);
+        }
         float available=Side.Width-28*S;
-        float personal=Math.Clamp(personalWidths[Right?1:0],168*S,available*.55f);
+        float personal=Math.Clamp(personalWidths[Index],168*S,available*.55f);
         float w=bag?available-personal:personal;
         if (!bag && !HasBag)
             return new(Side.X+(Side.Width-w)/2,y,w,Area.Y+Area.Height-y-8*S);
@@ -68,15 +103,16 @@ internal static partial class EquipmentLayout
     private static bool TradeDock(object player,string id,List<UiControl> controls,bool barter=false)
     {
         bool right=id is "loot" or "loot-bag" || id==OverviewInventory.TradeSlot || id==OverviewInventory.TradeBag;
-        if (!right && id is not ("inventory" or "bag")) return false;
-        if (!barter && !OverviewInventory.HasTradePair)
+        int extra=OverviewInventory.ExtraIndex(id);
+        if (extra<0 && !right && id is not ("inventory" or "bag")) return false;
+        if (extra<0 && !barter && !OverviewInventory.HasTradePair)
         {
             controls.RemoveAll(c=>c.Type!="Window");
             for(int i=0;i<controls.Count;i++) controls[i]=controls[i] with {Pickable=false};
             return true;
         }
-        bool bag=id is "bag" or "loot-bag" || id==OverviewInventory.TradeBag;
-        var layout=new TradeLayout(right);
+        bool bag=id is "bag" or "loot-bag" || OverviewInventory.IsTradeBag(id);
+        var layout=new TradeLayout(right,extra);
         var windows=Inventory.GetValue(player);
         if (layout.Side.Width<=0 || Owner.Invoke(windows,[id]) is not CharacterSnapshot owner ||
             owner.ItemGrid is not {} grid) return true;
