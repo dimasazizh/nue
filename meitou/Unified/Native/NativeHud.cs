@@ -14,6 +14,8 @@ internal static class NativeHud
 {
     internal static Type Ui(string name) => typeof(IMod).Assembly.GetType("Meitou.Game.Ui." + name, true)!;
     private static readonly MethodInfo Button = AccessTools.Method(Ui("Kit.KitCanvas"), "ForgedButton");
+    // Meitou 0.39.1 appended the optional silent argument.
+    private static readonly bool ButtonHasSilent = Button.GetParameters().Length == 10;
     private static readonly MethodInfo Plate = AccessTools.Method(Ui("Kit.KitCanvas"), "Plate");
     private static readonly PropertyInfo Layout = AccessTools.Property(Ui("Hud.HudComposer"), "Layout");
     private static Preferences Settings => Preferences.Current;
@@ -206,7 +208,9 @@ internal static class NativeHud
     }
 
     internal static bool Tab(object canvas, ulong id, UiRect rect, string label, bool selected) =>
-        Button.Invoke(canvas, [id, rect, label, selected, false, false, 11f, true, null]) is true;
+        Button.Invoke(canvas, ButtonHasSilent
+            ? [id, rect, label, selected, false, false, 11f, true, null, false]
+            : [id, rect, label, selected, false, false, 11f, true, null]) is true;
 
     internal static void Panel(object canvas, UiRect r) =>
         Plate.Invoke(canvas, [r, -1f, default(System.Numerics.Vector2), null, true]);

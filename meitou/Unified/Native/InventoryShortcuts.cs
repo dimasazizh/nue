@@ -90,7 +90,8 @@ internal sealed partial class NativeInventory
         rows.Add(("Shift + Alt + right click",screen=="trader"?"Buy/sell quantity":"Transfer quantity"));
         rows.Add(("Ctrl + right click","Lock / unlock item"));
         rows.Add(("Right click while held","Cancel pickup"));
-        if (RotateItems.GetValue(windows) is true && NativeSubject.Session(player) is {} session)
+        if (NativeSubject.Session(player) is {} session &&
+            (SessionRotation?.GetValue(session) ?? LegacyRotation?.GetValue(windows)) is true)
         {
             string key=session.Bindings.Format(InputAction.RotateItem);
             if (key.Length>0) rows.Add((key,"Rotate item"));
