@@ -2,6 +2,9 @@ using System.Collections;
 using System.Reflection;
 using System.Numerics;
 using HarmonyLib;
+using Meitou.Data;
+using Meitou.Data.Characters;
+using Meitou.Data.Fcs;
 using Meitou.Data.Ui;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -27,6 +30,22 @@ internal static partial class EquipmentLayout
     private static readonly MethodInfo HasLimbs = AccessTools.Method(Windows,"HasLimbWindow");
 
     internal static bool ExtraSlots {get;private set;}
+    private static readonly HashSet<int> ExtraAttachments = [];
+
+    // Meitou keeps only the last armour record per attachment. Restore distinct
+    // layers before that record so it retains its native draw order.
+    private static void RestoreWornLayers(List<GameRecord> __0, List<GameRecord> __result)
+    {
+        if (__0.Count <= __result.Count) return;
+        foreach (var item in __0)
+        {
+            if (item.Type != FcsRecordType.Armour) continue;
+            int attachment = item.GetInt("slot", 5);
+            if (!ExtraAttachments.Contains(attachment) || __result.Contains(item)) continue;
+            int top = __result.FindLastIndex(worn => worn.GetInt("slot", 5) == attachment);
+            if (top >= 0) __result.Insert(top, item);
+        }
+    }
     private static readonly string[] Extras=["eyes_hats","eyes_eyes","neck","gloves","eyes_belts"];
 
     internal static void Install(ModContext context,bool extraSlots)
@@ -35,6 +54,7 @@ internal static partial class EquipmentLayout
         void Slot(string section, string label, int attach, int columns, int rows, bool secondary = false, int limit = 1)
         {
             var tile=Tiles.First(t=>t.Key==section);
+            ExtraAttachments.Add(attach);
             context.AddEquipmentSlot(new ModSlot(section,attach,columns,rows,tile.X,tile.Y)
             {
                 Label = label, MaxItems = limit, Secondary = secondary, RollFromClothing = !secondary
@@ -48,6 +68,8 @@ internal static partial class EquipmentLayout
             Slot("eyes_belts","Extra Belt",14,3,1,true);
             Slot("gloves","Hands",10,2,2,limit:4);
             Slot("neck","Neck",11,2,2);
+            context.Harmony.Patch(AccessTools.Method(typeof(CharacterAppearance),"WornArmour"),
+                postfix:new HarmonyMethod(typeof(EquipmentLayout),nameof(RestoreWornLayers)));
             context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("InventoryLayout"),"AddModSlots"),
                 postfix:new HarmonyMethod(typeof(EquipmentLayout),nameof(NativeExtras)));
         }
@@ -247,6 +269,15 @@ internal static partial class EquipmentLayout
         if (origin.Width<=0 || origin.Height<=0) return;
         var player = Player.GetValue(__instance)!;
         var windows = Inventory.GetValue(player);
+        if (id=="limbs" && OverviewInventory.TradeSurface(player) &&
+            Owner.Invoke(windows,[id]) is CharacterSnapshot wearer)
+        {
+            var other=Owner.Invoke(windows,[OverviewInventory.TradeSlot??"loot"]) as CharacterSnapshot;
+            var view=new TradeLayout(other?.Id==wearer.Id).AvatarView;
+            if (view.Height>0 && view.Width>0)
+                LimbColumn(controls,wearer,view,Math.Min(view.Width/228,view.Height/340)*1.18f);
+            return;
+        }
         var loot = Owner.Invoke(windows,["loot"]) as CharacterSnapshot;
         bool right = id is "loot" or "loot-bag" || (id=="limbs" && loot!=null &&
             Owner.Invoke(windows,["limbs"]) is CharacterSnapshot limbOwner && limbOwner.Id==loot.Id);
@@ -507,6 +538,7 @@ internal static partial class EquipmentLayout
             var centre=NativeInventory.LimbCentre(owner.Id,i);
             float h=arm ? 76 : 95;
             var area=new UiRect(view.X+centre.X*view.Width/228-19*unit,view.Y+centre.Y*view.Height/340-h*unit/2,38*unit,h*unit);
+            area=area with {Y=Math.Clamp(area.Y,view.Y,Math.Max(view.Y,view.Y+view.Height-area.Height))};
             Position(controls,Limbs[i],area,19*unit);
         }
         FitItems(controls,owner);

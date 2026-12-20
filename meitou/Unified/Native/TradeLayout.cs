@@ -17,6 +17,16 @@ internal readonly record struct TradeLayout(bool Right)
     internal float SlotWidth=>Math.Min((Side.Width-4*Pitch-48*S)/(EquipmentLayout.ExtraSlots?3:2),SlotPitch*1.45f);
     internal UiRect Preview=>new(Side.X+(Side.Width-Pitch*4-(EquipmentLayout.ExtraSlots?SlotWidth+6*S:0))/2,
         Side.Y+40*S,Pitch*4,Pitch*7);
+    internal UiRect LimbButton
+    {
+        get
+        {
+            var bottom=Slot("boots");
+            float w=Math.Min(Preview.Width,130*S), h=Math.Min(bottom.Height,28*S);
+            return new(Preview.X+(Preview.Width-w)/2,bottom.Y+(bottom.Height-h)/2,w,h);
+        }
+    }
+    internal UiRect AvatarView=>Preview with {Height=LimbButton.Y-Preview.Y-4*S};
     internal UiRect Slot(string key)
     {
         bool pack=key=="backpack_attach";

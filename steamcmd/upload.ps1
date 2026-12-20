@@ -24,7 +24,7 @@ foreach ($file in 'meitou.json', 'Nue.Unified.dll', 'NUE (Native UI Enhancement)
 }
 
 if (-not $SteamCmd) {
-    $SteamCmd = 'D:\SteamRIP\SteamCMD\steamcmd.exe'
+    $SteamCmd = 'C:\Portable\SteamCMD\steamcmd.exe'
     if (-not (Test-Path -LiteralPath $SteamCmd -PathType Leaf)) {
         $SteamCmd = 'steamcmd.exe'
     }

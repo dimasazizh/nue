@@ -7,6 +7,10 @@ on:
         description: Mod version for this ZIP (blank uses meitou/Unified/meitou.json)
         required: false
         type: string
+      meitou_version:
+        description: Meitou reference version (blank uses client-version.txt, minimum 0.34.0)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -29,13 +33,17 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          REQUESTED_CLIENT: ${{ inputs.meitou_version }}
         run: |
           $ErrorActionPreference = 'Stop'
           $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }
           $manifest = Get-Content -LiteralPath 'meitou/Unified/meitou.json' -Raw | ConvertFrom-Json
           if ($manifest.gameVersion -notmatch '^>=(\d+\.\d+\.\d+)$') { throw 'Invalid gameVersion.' }
           $minimum = [version]$Matches[1]
-          $clientVersion = (Get-Content -LiteralPath 'meitou/Unified/client-version.txt' -Raw).Trim()
+          $clientVersion = "$env:REQUESTED_CLIENT".Trim()
+          if (!$clientVersion) {
+            $clientVersion = (Get-Content -LiteralPath 'meitou/Unified/client-version.txt' -Raw).Trim()
+          }
           if ($clientVersion -notmatch '^\d+\.\d+\.\d+$' -or [version]$clientVersion -lt $minimum) {
             throw 'Invalid MeitouClient reference version.'
           }

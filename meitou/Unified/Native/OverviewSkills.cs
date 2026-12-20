@@ -17,6 +17,7 @@ internal static partial class OverviewInventory
 
     private static bool ToggleOverviewWindow(object __instance,string action)
     {
+        if (openingNativeInventory) return true;
         if (action!="stats" && !(action=="inventory" && NativeWindows)) return true;
         var host=Screens.GetValue(__instance)!;
         var open=(List<string>)Stack.GetValue(host)!;

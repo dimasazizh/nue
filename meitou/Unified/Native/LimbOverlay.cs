@@ -12,6 +12,7 @@ internal sealed partial class NativeInventory
     private static class LimbInput
     {
         internal static readonly FieldInfo Held=AccessTools.Field(Inventory.PropertyType,"Held");
+        internal static readonly MethodInfo Toggle=AccessTools.Method(Inventory.PropertyType,"ToggleLimbs");
         internal static readonly MethodInfo Spot=AccessTools.Method(Inventory.PropertyType,"Spot");
         internal static readonly PropertyInfo Shows=AccessTools.Property(Spot.ReturnType,"Shows");
         internal static readonly PropertyInfo Textures=AccessTools.Property(PlayerType,"UiTextures");

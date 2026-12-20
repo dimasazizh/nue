@@ -146,6 +146,14 @@ internal sealed partial class NativeInventory
         Text.Invoke(canvas,[title,box with {X=box.X+offset},size,ink,0f,true]);
     }
 
+    internal static bool WindowIcon(object canvas,object player,UiRect box,bool enabled)
+    {
+        NativeArtwork.Icon(canvas,player,box,"window.png",1f);
+        if (!enabled) return false;
+        IconHint(canvas,box,"Open native inventory");
+        return BareClick(canvas,0x4e55b602UL,box,out _);
+    }
+
     internal static void BackgroundIcon(object canvas,object player,UiRect box,bool enabled)
     {
         float height=box.Width/2;

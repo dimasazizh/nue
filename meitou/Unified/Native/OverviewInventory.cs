@@ -196,6 +196,7 @@ internal static partial class OverviewInventory
         context.Harmony.Patch(AccessTools.Method(tooltip,"AddNativeTooltip"),prefix:Hook(nameof(AllowNativeTip)));
         context.Harmony.Patch(AccessTools.Method(tooltip,"AddControlTooltip"),prefix:Hook(nameof(AllowControlTip)));
         context.Harmony.Patch(AccessTools.Method(Host,"Arrange"),prefix:Hook(nameof(OrderChildren)));
+        context.Harmony.Patch(AccessTools.Method(Inventory.PropertyType,"SyncLimbsScreen"),prefix:Hook(nameof(SyncTradeLimbs)));
         context.Harmony.Patch(AccessTools.Method(Inventory.PropertyType,"PlaceHeldAt"),prefix:Hook(nameof(PlaceItem)));
         context.Harmony.Patch(Register,prefix:Hook(nameof(AllowInventoryInput)));
     }
@@ -235,6 +236,7 @@ internal static partial class OverviewInventory
             {
                 Above("overview",TradeSlot);
                 Above(TradeSlot,TradeBag!);
+                Above(TradeSlot,"limbs");
             }
             Above("inventory","bag");
             Above("inventory","limbs");
@@ -364,12 +366,30 @@ internal static partial class OverviewInventory
             && !((List<string>)Stack.GetValue(host)!).Contains("overview");
     }
 
+    private static bool requestNativeInventory,openingNativeInventory;
     private static void EndOverview(object player,object canvas,bool __result)
     {
         Motion.Finish(player,canvas);
         pendingOverviewCanvas=null;
         splitOverlay=false;
         fading=false;
+        if (requestNativeInventory)
+        {
+            requestNativeInventory=false;
+            var hostScreens=Screens.GetValue(player)!;
+            EndTrade(player);
+            shared=waitingForOwner=false;
+            lastPage.Clear();
+            lastTab=-1;
+            lastPlayer=null;
+            Close.Invoke(hostScreens,["overview"]);
+            CloseInventory.Invoke(Inventory.GetValue(player),null);
+            openingNativeInventory=true;
+            try { AccessTools.Method(Player,"ToggleWindow",[typeof(string)]).Invoke(player,["inventory"]); }
+            finally { openingNativeInventory=false; }
+            SyncPause(player);
+            return;
+        }
         if (!__result)
         {
             lastPage.Clear();
@@ -411,6 +431,13 @@ internal static partial class OverviewInventory
         {
             NativeInventory.BackgroundIcon(canvas,player,barR with {Width=height},!fading);
             float inset=height+6*s;
+            if (NativeInteractions && activeTab is Tab or TradeTab)
+            {
+                float size=height*.72f;
+                var button=new UiRect(barR.X+inset,barR.Y+(height-size)/2,size,size);
+                if (NativeInventory.WindowIcon(canvas,player,button,!fading)) requestNativeInventory=true;
+                inset+=size+6*s;
+            }
             barR=barR with {X=barR.X+inset,Width=barR.Width-2*inset};
         }
         bool animate=settings.CenterTabs;

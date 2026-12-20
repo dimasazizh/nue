@@ -13,12 +13,24 @@ internal static partial class OverviewInventory
     internal static bool TradingPage=>shared && lastTab==TradeTab;
     internal static string? TradeSlot,TradeBag;
     private static CharacterId? partnerId;
+    internal static bool TradeSurface(object player)=>TradingPage || BarterOpen(player);
+    private static FieldInfo LimbOwner=>Pins.LimbOwner;
+
+    // Native sync only recognises the primary inventory and the loot target.
+    private static bool SyncTradeLimbs(object __instance)
+    {
+        if (!HasTradePair || TradeSlot==null || currentPlayer==null ||
+            LimbOwner.GetValue(__instance) is not CharacterId id || id!=partnerId) return true;
+        var open=(List<string>)Stack.GetValue(Screens.GetValue(currentPlayer))!;
+        return !open.Contains(TradeSlot) || !open.Contains("overview") || !open.Contains("limbs");
+    }
     internal static bool HasTradePair=>TradingPage && partnerId!=null;
     private static class Pins
     {
         internal static readonly MethodInfo Free=AccessTools.Method(Inventory.PropertyType,"FreePinnedSlot"),
             Bag=AccessTools.Method(Inventory.PropertyType,"PinnedBagOf"),
             Set=AccessTools.Method(Host,"SetPinned",[typeof(string),typeof(bool)]);
+        internal static readonly FieldInfo LimbOwner=AccessTools.Field(Inventory.PropertyType,"LimbsOwner");
         internal static readonly FieldInfo Map=AccessTools.Field(Inventory.PropertyType,"PinnedInventories");
     }
 
@@ -27,6 +39,8 @@ internal static partial class OverviewInventory
         if (TradeSlot!=null)
         {
             var host=Screens.GetValue(player)!;
+            if (LimbOwner.GetValue(Inventory.GetValue(player)) is CharacterId idOwner && idOwner==partnerId)
+                Close.Invoke(host,["limbs"]);
             var pins=(Dictionary<string,CharacterId>)Pins.Map.GetValue(Inventory.GetValue(player))!;
             if (pins.TryGetValue(TradeSlot,out var id) && id==partnerId)
             {
@@ -217,6 +231,12 @@ internal sealed partial class NativeInventory
         foreach(var (id,controls) in source)
         {
             var root=controls.FirstOrDefault(c=>c.Type=="Window");
+            if (id=="limbs" && root!=null)
+            {
+                frames[id]=controls;
+                panels.Add((id,controls));
+                continue;
+            }
             if (root==null || root.Properties.GetValueOrDefault("NueBarter")!=site) continue;
             if (id==stockId && right==null)
             {
@@ -232,7 +252,7 @@ internal sealed partial class NativeInventory
         }
         PrepareItems(player,$"{stockId??"barter"}/{left.Id}/{right?.Id}/{site}",panels);
         foreach(var (id,controls) in panels)
-            if (id!=stockId || right!=null) TradeCells(canvas,player,id,controls,s);
+            if (id!="limbs" && (id!=stockId || right!=null)) TradeCells(canvas,player,id,controls,s);
     }
     private static class TradeQuality
     {
@@ -302,17 +322,28 @@ internal sealed partial class NativeInventory
             var r=layout.Grid(bag);
             GridTitle(canvas,bag?"BACKPACK":"PERSONAL",new(r.X,r.Y-33*s,r.Width-84*s,27*s),s);
         }
-        InteractiveAvatar(canvas,member,layout.Preview);
+        var player=itemPlayer!;
+        var windowsHost=Inventory.GetValue(player);
+        bool overlay=frames.TryGetValue("limbs",out var cells) &&
+            Owner.Invoke(windowsHost,["limbs"]) is CharacterSnapshot current && current.Id==member.Id;
+        InteractiveAvatar(canvas,member,layout.AvatarView,overlay);
+        if (overlay) DrawLimbs(canvas,player,member,cells!,s);
+        if (InventoryButton(canvas,Id+19,layout.LimbButton,"Limbs",overlay))
+            LimbInput.Toggle.Invoke(windowsHost,[member]);
     }
 
-    private void InteractiveAvatar(object canvas,CharacterSnapshot member,UiRect view)
+    private void InteractiveAvatar(object canvas,CharacterSnapshot member,UiRect view,bool overlay=false)
     {
         if (view.Width<=0 || view.Height<=0) return;
         SelectAvatar(member);
         subject=member;
 
-        RegisterAvatar(member,view);
-        Orbit(canvas,view);
+        SetLimbs(overlay);
+        if (!overlay)
+        {
+            RegisterAvatar(member,view);
+            Orbit(canvas,view);
+        }
         pixelWidth=(int)view.Width;
         pixelHeight=(int)view.Height;
         PaintAvatar(canvas,view);
