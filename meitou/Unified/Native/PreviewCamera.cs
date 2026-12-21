@@ -44,6 +44,7 @@ internal sealed partial class NativeInventory
     private static void FrameAvatar(object __instance, in EditorStageRequest r, ref (Vector3 Eye, Vector3 Pivot) __result)
     {
         primary.Frame(__instance,r,ref __result);
+        craftPanel.Frame(__instance,r,ref __result);
         partner.Frame(__instance,r,ref __result);
         foreach(var panel in extraViews) panel.Frame(__instance,r,ref __result);
     }
@@ -83,16 +84,54 @@ internal sealed partial class NativeInventory
             }
             else
             {
-                foreach (var name in FrameBones)
+                // Crop the crafting stage to the worn region. Keep both feet in
+                // view for footwear and focus on one hand for matching gloves.
+                string[] joints=this!=craftPanel ? FrameBones : wornSlot switch
+                {
+                    AttachSlot.Hat or AttachSlot.Eyes => ["Head","Neck"],
+                    AttachSlot.Neck => ["Neck","L UpperArm","R UpperArm"],
+                    AttachSlot.Belt => ["Pelvis"],
+                    AttachSlot.Gloves => ["R Hand"],
+                    AttachSlot.Boots => ["L Foot","R Foot","L Toe0","R Toe0"],
+                    AttachSlot.Legs => ["Pelvis","L Calf","R Calf","L Foot","R Foot"],
+                    _ => ["Neck","L UpperArm","R UpperArm","Pelvis"]
+                };
+                foreach (var joint in joints)
+                {
+                    string name=this==craftPanel ? "Bip01 "+joint : joint;
                     if (rig.Handle(name) is int h && (uint)h < (uint)bones.Length)
                         points.Add(Vector3.TransformNormal(Vector3.Transform(rig.BindPosition[h],bones[h]),world));
-                if (points.Count < 3 || Vector3.DistanceSquared(points[0],points[^1]) < 1) return;
+                }
+                if (this==craftPanel ? points.Count==0 :
+                    points.Count < 3 || Vector3.DistanceSquared(points[0],points[^1]) < 1) return;
                 float stature = Math.Max(1, (rig.HeadBone >= 0 ? rig.BindPosition[rig.HeadBone].Length() : 20)
                     * Vector3.TransformNormal(Vector3.UnitY,world).Length());
                 framePadding = stature * .055f;
                 // The head joint is inside the skull. Extend the posed neck-to-head axis to frame the crown.
                 eyeHeight = points.Max(p => p.Y);
-                if (rig.Handle("Bip01 Head") is int head && head < bones.Length &&
+                if (this==craftPanel)
+                {
+                    float offset=wornSlot switch
+                    {
+                        AttachSlot.Hat => .045f,
+                        AttachSlot.Eyes => .055f,
+                        AttachSlot.Boots => .055f,
+                        AttachSlot.Belt => .025f,
+                        _ => 0
+                    };
+                    for(int i=0;i<points.Count;i++) points[i]+=Vector3.UnitY*(stature*offset);
+                    framePadding=stature*(wornSlot switch
+                    {
+                        AttachSlot.Hat => .17f,
+                        AttachSlot.Boots => .18f,
+                        AttachSlot.Belt => .23f,
+                        AttachSlot.Gloves => .19f,
+                        AttachSlot.Legs => .09f,
+                        _ => .12f
+                    });
+                    eyeHeight=points.Average(p=>p.Y)+stature*.035f;
+                }
+                else if (rig.Handle("Bip01 Head") is int head && head < bones.Length &&
                     rig.Handle("Bip01 Neck") is int neck && neck < bones.Length)
                 {
                     var headPoint = Vector3.TransformNormal(Vector3.Transform(rig.BindPosition[head], bones[head]), world);
@@ -119,7 +158,7 @@ internal sealed partial class NativeInventory
         float levelDistance = Math.Max(1, FitDistance(forward, .87f));
         float tilt = Math.Clamp(MathF.Atan2(eyeHeight - centre.Y, levelDistance), -.5f, .5f);
         var direction = forward * MathF.Cos(tilt) + Vector3.UnitY * MathF.Sin(tilt);
-        bool idle = !poseState.Guard;
+        bool idle = this!=craftPanel && !poseState.Guard;
         if (idle)
         {
             // Raise the camera's aim along the screen's vertical axis so the avatar sits lower.

@@ -58,7 +58,7 @@ internal static partial class OverviewInventory
             [typeof(CharacterSnapshot),typeof(ShownPlace)]);
     }
 
-    private static CharacterSnapshot? Lead(object player) =>
+    internal static CharacterSnapshot? Lead(object player) =>
         ((IReadOnlyList<CharacterSnapshot>)Skills.Selected.Invoke(player,null)!).FirstOrDefault();
 
     // Use the same selected character, skill selection and training readouts as the

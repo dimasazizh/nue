@@ -78,6 +78,7 @@ internal sealed partial class NativeInventory
     {
         inspectorSettings=options;
         data=context.Data;
+        InstallCraftPreview(context);
         HarmonyMethod Patch(string name) => new(typeof(NativeInventory), name);
         // Skills uses the stage even when inventory replacement is disabled.
         if (options.Inventory)
@@ -462,6 +463,7 @@ internal sealed partial class NativeInventory
         primary.Queue(__instance,list);
         partner.Queue(__instance,list);
         foreach(var panel in extraViews) panel.Queue(__instance,list);
+        QueueCraft(__instance,list);
     }
 
     private void Queue(object __instance, CharacterDrawList list)
@@ -502,6 +504,7 @@ internal sealed partial class NativeInventory
         primary.RenderImage(__instance);
         partner.RenderSecondary(__instance,PartnerTargets);
         foreach(var panel in extraViews) panel.RenderSecondary(__instance,panel.extraTargets);
+        craftPanel.RenderImage(__instance);
     }
 
     private void RenderSecondary(object __instance,object?[] targets)
