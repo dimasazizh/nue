@@ -173,7 +173,14 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         // The native drop calculation derives cell size from the section bounds.
         // Scale the section and all of its item controls in the same coordinates.
         float fit=1;
-        if (TradeLayout.Count>=3 && key=="backpack_content" && area.Width>gutter+1)
+        bool squadBag=id=="bag" || OverviewInventory.IsTradeBag(id);
+        if (TradeLayout.Count>=3 && !squadBag && !EquipmentLayout.ExtraSlots && trader==null && site==null && area.Width>1 && area.Height>1)
+        {
+            gutter=0;
+            fit=Math.Min(1,Math.Min((area.Width-1)/source.Width,(area.Height-1)/source.Height));
+            cell*=fit;
+        }
+        else if (TradeLayout.Count>=3 && !squadBag && key=="backpack_content" && area.Width>gutter+1)
         {
             fit=Math.Min(1,(area.Width-gutter-1)/source.Width);
             cell*=fit;

@@ -373,13 +373,18 @@ internal static partial class OverviewInventory
             && !((List<string>)Stack.GetValue(host)!).Contains("overview");
     }
 
-    private static bool requestNativeInventory,openingNativeInventory;
+    private static bool requestNativeInventory,openingNativeInventory,requestClose;
     private static void EndOverview(object player,object canvas,bool __result)
     {
         Motion.Finish(player,canvas);
         pendingOverviewCanvas=null;
         splitOverlay=false;
         fading=false;
+        if (requestClose)
+        {
+            requestClose=false;
+            Close.Invoke(Screens.GetValue(player),["overview"]);
+        }
         if (requestNativeInventory)
         {
             requestNativeInventory=false;
@@ -434,6 +439,10 @@ internal static partial class OverviewInventory
         // Grow upward into the former header, keeping native content bounds intact.
         float height=barR.Y+barR.Height-8*s;
         barR=barR with {Y=8*s,Height=height};
+        // Leave the upper-right Feedback button clear and close after the tab draw.
+        var closeBox=new UiRect(barR.X+barR.Width-40*s,barR.Y+height-32*s,40*s,30*s);
+        if (!fading && NativeHud.Tab(canvas,0x4e55b609UL,closeBox,"X",false)) requestClose=true;
+        if (!includeInventory) barR=barR with {Width=barR.Width-46*s};
         if (includeInventory)
         {
             NativeInventory.BackgroundIcon(canvas,player,barR with {Width=height},!fading);

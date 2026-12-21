@@ -24,19 +24,23 @@ internal static class NativeHud
     private static float width, height, scale;
     private static bool hover, compass;
     private static readonly PropertyInfo Input = AccessTools.Property(Ui("Kit.KitCanvas"), "Input");
-    private static readonly MethodInfo Hit = AccessTools.Method(Input.PropertyType, "RegisterHitArea");
     private static readonly PropertyInfo Pointer = AccessTools.Property(Input.PropertyType, "Pointer");
     private static bool stats, jobs, tabs, integrated;
     private static UiRect inspector, command, squad;
     private static float commandScale;
-    private static readonly Dictionary<string, (UiRect Bounds, HudDockPlacement Placement)> detached = new();
-    private static bool Separate => Settings.Command == "Detached";
+    private static readonly Dictionary<string, (UiRect Bounds, HudDockPlacement Placement)> editableDocks = new();
     internal static bool ShowingStats => !tabs || Settings.Inspector != "Tabbed" || stats;
 
     internal static void Install(ModContext context, UnifiedMod.Options options)
     {
         Preferences.Log = message => context.Log(message);
         Preferences.Load();
+        if (Settings.Command == "Detached" || Settings.Inspector == "Detached")
+        {
+            if (Settings.Command == "Detached") Settings.Command = "Integrated";
+            if (Settings.Inspector == "Detached") Settings.Inspector = "Native";
+            Preferences.Save();
+        }
         tabs = options.Tabs;
         stats = Settings.LastStats;
         hover = options.Hover;
@@ -46,7 +50,7 @@ internal static class NativeHud
         if (tabs)
         {
             api.AddHudDockOption("left-inspector", MeitouDockOption.Cycle("nue-inspector", "Inspector layout",
-                () => Settings.Inspector, () => Settings.Inspector = Next(Settings.Inspector, "Native", "Tabbed", "Detached")));
+                () => Settings.Inspector, () => Settings.Inspector = Next(Settings.Inspector, "Native", "Tabbed")));
             api.AddHudDockOption("left-inspector", MeitouDockOption.Toggle("nue-hover-tabs", "Hover tabs", "Switch tabs by hovering",
                 () => Settings.HoverTabs, value => Settings.HoverTabs = value, isVisible: () => Settings.Inspector == "Tabbed"));
             api.AddHudDockOption("left-inspector", MeitouDockOption.Toggle("nue-injury", "Damage alert", "Temporarily show health after damage",
@@ -92,13 +96,11 @@ internal static class NativeHud
         Hook("Hud.CommandDock", "Draw", nameof(CommandCache), rewrite: nameof(CommandSize));
         Hook("Hud.CommandDock", "DrawCommandBody", nameof(Command));
         Hook("Hud.CommandDock", "DrawJobsAndActionsColumn", nameof(Jobs), rewrite: nameof(JobList));
-        Hook("Hud.CommandDock", "DrawNavColumn", nameof(Navigation));
         Hook("Hud.CommandDock", "DrawRunSpeedControl", nameof(Run));
-        Hook("Hud.CommandDock", "DrawFloorPill", nameof(Floor));
-        Hook("Hud.CommandDock", "DrawSpeedPlate", nameof(Time));
-        Hook("Hud.CommandDock", "DrawCatsClockCard", nameof(Money));
         Hook("Hud.SquadDock", "Draw", nameof(Squad));
-        Hook("Kit.KitCanvas", "StanceToggle", nameof(Stance), nameof(OrderArt));
+        string stance = Ui("Kit.KitCanvas").GetMethod("DrawStanceToggle", AccessTools.all) != null
+            ? "DrawStanceToggle" : "StanceToggle";
+        Hook("Kit.KitCanvas", stance, nameof(Stance), nameof(OrderArt));
         Hook("Kit.KitCanvas", "ForgedButton", nameof(ActionButton), nameof(OrderArt));
         NativeColour.Install(context);
     }
@@ -117,7 +119,7 @@ internal static class NativeHud
 
     private static void CycleLayout()
     {
-        Settings.Command = Next(Settings.Command, "Native", "Integrated", "Horizontal", "Compact", "Detached");
+        Settings.Command = Next(Settings.Command, "Native", "Integrated", "Horizontal", "Compact");
         if (snapshot == null) Preferences.Save();
     }
 
@@ -134,7 +136,7 @@ internal static class NativeHud
         layout = (HudLayoutConfig)Layout.GetValue(__instance)!;
         width = __2;
         height = __3;
-        detached.Clear();
+        editableDocks.Clear();
         integrated = false;
         command = default;
     }
@@ -202,7 +204,7 @@ internal static class NativeHud
         {
             var dock = layout.GetOrCreate("nue-Compass", new HudDockPlacement { Anchor = HudAnchor.TopCenter, OffsetY = 6 });
             var rect = dock.ResolveRect(width, height, 490, 36, scale);
-            detached["Compass"] = (rect, dock);
+            editableDocks["Compass"] = (rect, dock);
             if (dock.Visible)
             {
                 Panel(canvas, rect);
@@ -277,7 +279,6 @@ internal static class NativeHud
 
     private static bool Stats(object canvas, ref UiRect r, ref float s)
     {
-        if (Settings.Inspector == "Detached") return Move("Stats", canvas, ref r, ref s, 192, 204, 265, -18);
         if (Settings.Inspector != "Tabbed") return true;
         r = inspector;
         return stats;
@@ -287,7 +288,7 @@ internal static class NativeHud
     {
         if (Settings.Inspector == "Native") return true;
         r = inspector;
-        return !ShowingStats || Settings.Inspector == "Detached";
+        return !ShowingStats;
     }
 
 
@@ -305,23 +306,10 @@ internal static class NativeHud
         command = r;
         commandScale = s;
         integrated = Settings.Command == "Integrated" || Horizontal;
-        if (Separate)
-        {
-            var orderBounds = new UiRect(0, 0, 116 * s, 172 * s);
-            orderScale = s;
-            showOrders = Move("Orders", canvas, ref orderBounds, ref orderScale, 116, 172, -348, -50);
-            orders = orderBounds;
-            // All three columns have their own plates and hit areas in detached mode.
-            r = r with { X = -10000 };
-        }
     }
 
     private static bool Jobs(object canvas, ref UiRect r, ref float s)
     {
-        if (Separate)
-        {
-            if (!Move("Jobs", canvas, ref r, ref s, 324, 204, -18, -18)) return false;
-        }
         if (Horizontal) r = r with { X = r.X - 58*s, Width = r.Width + 58*s };
 
         if (!integrated) return true;
@@ -380,9 +368,6 @@ internal static class NativeHud
     }
 
     private static bool Grid => OrderMode is "Grid" or "Column";
-    private static UiRect orders;
-    private static float orderScale;
-    private static bool showOrders;
     private static readonly string[] Short = ["BLK","HLD","PSV","JOB","RNG","TNT","SNK","RSC","MED","PRP"];
     private static readonly MethodInfo KitId = AccessTools.Method(Ui("Kit.KitMotion"), "Id",
         [typeof(uint), typeof(int), typeof(int)]);
@@ -409,16 +394,16 @@ internal static class NativeHud
         if (command.Width <= 0 || !OrderIds.TryGetValue(id, out int i)) return true;
         if (Settings.Icons && NativeArtwork.HasIcon(i)) label = "";
         else if (OrderMode is "Grid" or "Short") label = Short[i];
-        float s = Separate ? orderScale : commandScale;
-        float x = Separate ? orders.X : command.X + (Horizontal ? 0 : 58*s);
-        float y = Separate ? orders.Y : command.Y;
+        float s = commandScale;
+        float x = command.X + (Horizontal ? 0 : 58*s);
+        float y = command.Y;
         if (OrderMode == "Column")
             r = new(x+6*s, y+(2+i*16.5f)*s, 104*s, 16*s);
         else if (Grid)
             r = new(x + (4 + i%2*55)*s, y + (6 + i/2*32)*s, 53*s, 29*s);
-        else if ((Separate || Horizontal) && i < 7)
+        else if (Horizontal && i < 7)
             r = new(x + 8*s, y + (8 + i*23)*s, 100*s, 20*s);
-        return !Separate || showOrders || (!Grid && i >= 7);
+        return true;
     }
 
     private static void OrderArt(object __instance, ulong id, UiRect r, bool __3, bool __runOriginal)
@@ -428,38 +413,11 @@ internal static class NativeHud
         NativeArtwork.Order(__instance, i, r, __3, r.Contains(pointer.X, pointer.Y));
     }
 
-    private static bool Navigation(object canvas, ref UiRect r, ref float s) =>
-        !Separate || Move("Navigation", canvas, ref r, ref s, 58, 204, -470, -18);
     private static bool Run(object canvas, ref UiRect runR, ref float s)
     {
         if (Horizontal) runR = runR with { X = runR.X - 58*s };
-        return !Separate || Move("Run", canvas, ref runR, ref s, 116, 28, -348, -18);
+        return true;
     }
-    private static bool Floor(object canvas, ref UiRect r, ref float s) =>
-        !Separate || Move("Floor", canvas, ref r, ref s, r.Width/s, r.Height/s, -414, -300);
-    private static bool Time(object canvas, ref UiRect r, ref float s) =>
-        !Separate || Move("Time", canvas, ref r, ref s, r.Width/s, r.Height/s, -268, -300);
-    private static bool Money(object canvas, ref UiRect r, ref float s) =>
-        !Separate || Move("Clock", canvas, ref r, ref s, r.Width/s, r.Height/s, -18, -300);
-
-    private static bool Move(string label, object canvas, ref UiRect r, ref float s, float w, float h, float x, float y)
-    {
-        var dock = layout.GetOrCreate("nue-" + label, new HudDockPlacement
-        {
-            Anchor = x < 0 ? HudAnchor.BottomRight : HudAnchor.BottomLeft,
-            OffsetX = x, OffsetY = y
-        });
-        r = dock.ResolveRect(width, height, w, h, scale);
-        s = dock.Scale * scale;
-        detached[label] = (r, dock);
-        if (dock.Visible)
-        {
-            Hit.Invoke(Input.GetValue(canvas), [r]);
-            Panel(canvas, r);
-        }
-        return dock.Visible;
-    }
-
     private static readonly Type Editable = AccessTools.Inner(Ui("Hud.HudEditOverlay"), "EditableDock");
     private static readonly PropertyInfo DockId = AccessTools.Property(Editable, "Id");
     private static void EditDocks(object docks)
@@ -473,7 +431,7 @@ internal static class NativeHud
             if (integrated && id == "squad") list.RemoveAt(i);
         }
         if (!normal) return;
-        foreach (var (name, dock) in detached)
+        foreach (var (name, dock) in editableDocks)
             list.Add(Activator.CreateInstance(Editable, "nue-" + name, name, dock.Bounds, dock.Placement,
                 null, false, 120f, 1280f, 72f, 420f, false));
     }

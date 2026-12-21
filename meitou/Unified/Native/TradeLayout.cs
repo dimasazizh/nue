@@ -24,7 +24,7 @@ internal readonly record struct TradeLayout(bool Right,int Extra=-1)
     internal float Pitch=>Math.Min(Side.Height*.50f/7,Side.Width/9);
     private float SlotPitch=>EquipmentLayout.ExtraSlots?Pitch:Pitch*7/5;
     internal float SlotWidth=>Math.Min((Side.Width-4*Pitch-48*S)/(EquipmentLayout.ExtraSlots?3:2),SlotPitch*1.45f);
-    internal UiRect Preview=>Count>2?new(Side.X+Side.Width/2-Pitch*2,Side.Y+40*S,Pitch*4,Pitch*7):new(Side.X+(Side.Width-Pitch*4-(EquipmentLayout.ExtraSlots?SlotWidth+6*S:0))/2,
+    internal UiRect Preview=>Count>2?new(Side.X+Side.Width/2-Pitch*2,Side.Y+40*S,Pitch*4,Pitch*(EquipmentLayout.ExtraSlots?7:6)):new(Side.X+(Side.Width-Pitch*4-(EquipmentLayout.ExtraSlots?SlotWidth+6*S:0))/2,
         Side.Y+40*S,Pitch*4,Pitch*7);
     internal UiRect LimbButton
     {
@@ -53,14 +53,14 @@ internal readonly record struct TradeLayout(bool Right,int Extra=-1)
     }
     private static readonly string[] CompactLeft=["eyes_hats","head","eyes_eyes","neck","armour","shirt"];
     private static readonly string[] CompactRight=["gloves","belt","eyes_belts","legs","boots","backpack_attach"];
-    private static readonly string[] SimpleLeft=["head","armour","shirt"];
-    private static readonly string[] SimpleRight=["belt","legs","boots"];
+    private static readonly string[] SimpleLeft=["back","back_2","head","armour","shirt"];
+    private static readonly string[] SimpleRight=["hip","backpack_attach","belt","legs","boots"];
     private UiRect CompactSlot(string key)
     {
         float width=Math.Min(Pitch*1.35f,(Side.Width-Preview.Width)/2-10*S);
-        int weapon=key switch {"back"=>0,"back_2"=>1,"hip"=>2,"backpack_attach" when !EquipmentLayout.ExtraSlots=>3,_=>-1};
-        if(weapon>=0)
-            return new(Side.X+(Side.Width-width)/2+(weapon-(EquipmentLayout.ExtraSlots?1f:1.5f))*(width+6*S),Preview.Y+6*Pitch,width,Pitch-4*S);
+        int weapon=key switch {"back"=>0,"back_2"=>1,"hip"=>2,_=>-1};
+        if(EquipmentLayout.ExtraSlots && weapon>=0)
+            return new(Side.X+(Side.Width-width)/2+(weapon-1)*(width+6*S),Preview.Y+6*Pitch,width,Pitch-4*S);
         var left=EquipmentLayout.ExtraSlots?CompactLeft:SimpleLeft;
         var right=EquipmentLayout.ExtraSlots?CompactRight:SimpleRight;
         int row=Array.IndexOf(left,key);
