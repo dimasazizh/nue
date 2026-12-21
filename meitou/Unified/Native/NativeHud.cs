@@ -70,7 +70,13 @@ internal static class NativeHud
             HarmonyMethod? Patch(string? name) => name == null ? null : new HarmonyMethod(typeof(NativeHud), name);
             context.Harmony.Patch(AccessTools.Method(Ui(type), method), Patch(before), Patch(after), Patch(rewrite));
         }
-        Hook("Hud.HudComposer", "DrawHudLayer", nameof(Frame), rewrite: nameof(CommandFirst));
+        // 0.41 moved the dock calls out of DrawHudLayer. Frame still needs the
+        // outer layer's viewport and must run even when the docks are hidden.
+        Hook("Hud.HudComposer", "DrawHudLayer", nameof(Frame));
+        var composer = Ui("Hud.HudComposer");
+        var docks = composer.GetMethod("DrawRegularDocks", AccessTools.all)
+            ?? AccessTools.Method(composer, "DrawHudLayer");
+        context.Harmony.Patch(docks, transpiler: new HarmonyMethod(typeof(NativeHud), nameof(CommandFirst)));
         Hook("Hud.HudEditOverlay", "Open", nameof(BeginEdit));
         Hook("Hud.HudEditOverlay", "Cancel", nameof(CancelEdit));
         Hook("Hud.HudEditOverlay", "Save", after: nameof(SaveEdit));
@@ -139,10 +145,11 @@ internal static class NativeHud
         var code = instructions.ToList();
         int Call(string type) => code.FindIndex(i => i.Calls(AccessTools.Method(Ui("Hud." + type), "Draw")));
         int end = Call("CommandDock"), mid = Call("SquadDock");
+        if (mid < 0 || end <= mid) return code;
         int start = code.FindLastIndex(mid, i => i.LoadsField(AccessTools.Field(Ui("Hud.HudComposer"), "_squad"))) - 1;
-        if (start < 0 || end <= mid || code[start].opcode != OpCodes.Ldarg_0 ||
+        if (start < 0 || code[start].opcode != OpCodes.Ldarg_0 ||
             code[mid + 1].opcode != OpCodes.Ldarg_0)
-            throw new InvalidOperationException("Unexpected Meitou HUD draw order");
+            return code;
         var block = code.GetRange(mid + 1, end - mid);
         code.RemoveRange(mid + 1, end - mid);
         code.InsertRange(start, block);

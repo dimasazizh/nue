@@ -29,7 +29,7 @@ internal static class NativeSubject
     private static WorldSnapshot? cachedFrame;
     private static CharacterSnapshot? cachedPreview;
 
-    internal static WorldSession? Session(object player) => Current.GetValue(player) as WorldSession;
+    internal static ClientSession? Session(object player) => Current.GetValue(player) as ClientSession;
 
     internal static CharacterSnapshot? Hover(object player)
     {
@@ -47,7 +47,9 @@ internal static class NativeSubject
             if (character.Id!=id) continue;
             if (character.HealthParts.Count>0 && character.Hud!=null) return character;
             if (character.Body==null && character.Hud==null) return null;
-            var world=session.World;
+            // Remote inspection is limited to the details published by the server.
+            if (session is not WorldSession local) return character;
+            var world=local.World;
             var facts=Facts.Invoke(world,null);
             var subject=Viewed.Invoke(world,[id.Slot,facts]);
             if (PublishedId.GetValue(subject) is not CharacterId current || current!=id) return null;

@@ -48,7 +48,7 @@ internal sealed partial class NativeInventory
         lockMarks.Clear();
         var session=NativeSubject.Session(player);
         if (session==null) return;
-        LoadLocks(session.World);
+        LoadLocks(session);
         if (campaignLocks.Count==0) return;
         var windows=Inventory.GetValue(player);
         foreach(var (id,controls) in panels)

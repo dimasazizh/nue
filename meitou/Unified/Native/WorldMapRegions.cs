@@ -85,8 +85,14 @@ internal static class WorldMapRegions
     private static readonly MethodInfo Hint = AccessTools.Method(Input.PropertyType,"SetTooltip",[typeof(UiRect),typeof(string)]);
     private static readonly MethodInfo Text = AccessTools.Method(NativeHud.Ui("Kit.KitCanvas"), "DrawCenteredText");
 
-    private static void NativeToolbar(object canvas, ref UiRect r, float s)
+    private static void NativeToolbar(object canvas, object player, ref UiRect r, float s)
     {
+        // Replica sessions do not carry the population system used by these overlays.
+        if (NativeSubject.Session(player) is not Meitou.Game.Host.WorldSession)
+        {
+            viewport=default;
+            return;
+        }
         float w = Math.Min(122*s, r.Width/5);
         var button = new UiRect(r.X, r.Y, w - 3*s, 27*s);
         void Toggle(int index, string key, string label, bool on)
@@ -135,7 +141,7 @@ internal static class WorldMapRegions
 
     private static OverlayState? State(object? owner)
     {
-        if (owner == null || NativeSubject.Session(owner) is not {} current ||
+        if (owner == null || NativeSubject.Session(owner) is not Meitou.Game.Host.WorldSession current ||
             population.Invoke(current.World, null) is not PopulationSystem system || system.Data.Biomes is not {} biomes) return null;
         var state = Worlds.GetValue(current.World, _ => new OverlayState(biomes));
         bool political = layer == "political";

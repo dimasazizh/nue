@@ -171,7 +171,7 @@ internal sealed partial class NativeInventory
     {
         float u=row.Width/1440;
         UiRect Cell(float x,float w)=>new(row.X+x*u,row.Y,w*u,row.Height);
-        string funds=Session.GetValue(player) is WorldSession session ? $"c.{session.World.Player.Money:N0}" : "-";
+        string funds=Session.GetValue(player) is ClientSession session ? $"c.{session.CurrentSnapshot.Viewer.Money:N0}" : "-";
         var renderer=Renderer.GetValue(canvas);
         float previousEnd=row.X;
         float InkWidth(string text,UiRect cell,float size)

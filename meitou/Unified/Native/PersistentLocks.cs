@@ -6,7 +6,8 @@ namespace Nue.Unified;
 internal sealed partial class NativeInventory
 {
     private const string LockFile="item-locks.json";
-    private static WeakReference<World>? lockWorld;
+    private static WeakReference<object>? lockSource;
+    private static int lockFaction;
     private static ulong lockSeed;
     private static bool canWriteLocks;
     private static Dictionary<ulong,List<LockOwner>> savedLocks=[];
@@ -30,14 +31,28 @@ internal sealed partial class NativeInventory
             i.Quality,i.Tags,i.ModTag,i.Crafter,i.Level);
     }
 
-    private static void LoadLocks(World world)
+    private static void LoadLocks(Meitou.Game.Host.ClientSession session)
     {
-        if (lockWorld!=null && lockWorld.TryGetTarget(out var loaded) && loaded==world && lockSeed==world.Seed) return;
-        lockWorld=new(world);
-        lockSeed=world.Seed;
+        var world=(session as Meitou.Game.Host.WorldSession)?.World;
+        object source=(object?)world??session;
+        int faction=session.CurrentSnapshot.Viewer.Faction;
+        ulong seed=world?.Seed??0;
+        if (lockSource!=null && lockSource.TryGetTarget(out var loaded) && ReferenceEquals(loaded,source)
+            && lockSeed==seed && lockFaction==faction) return;
+        lockSource=new(source);
+        lockSeed=seed;
+        lockFaction=faction;
         lockGrids.Clear();
         boundOwners.Clear();
         protectedItems.Clear();
+        // A replica has no stable local campaign key. Never mix its locks with a save.
+        if (world==null)
+        {
+            canWriteLocks=false;
+            savedLocks=[];
+            campaignLocks=[];
+            return;
+        }
         canWriteLocks=true;
         try
         {

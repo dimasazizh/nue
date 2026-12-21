@@ -53,7 +53,7 @@ internal static partial class OverviewInventory
 
     private static void PauseOverview(object __instance)
     {
-        if (NativeSubject.Session(__instance) is not {} session) return;
+        if (NativeSubject.Session(__instance) is not Meitou.Game.Host.WorldSession session) return;
         var clock=session.Simulation;
         if (ShouldPause(__instance))
         {
@@ -80,7 +80,7 @@ internal static partial class OverviewInventory
 
     private static void SyncPause(object player)
     {
-        if (NativeSubject.Session(player) is {} session &&
+        if (NativeSubject.Session(player) is Meitou.Game.Host.WorldSession session &&
             ShouldPause(player) != (pausedClock==session.Simulation))
             MenuPause.Invoke(player,null);
     }
