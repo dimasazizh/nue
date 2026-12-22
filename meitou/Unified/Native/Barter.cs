@@ -84,7 +84,8 @@ internal static partial class EquipmentLayout
         var loot=trade==null?LootTarget(player):null;
         var target=trade!=null?"trader":loot!=null?"loot":ContainerScreen(player);
         if (target==null || (id!=target && id is not ("inventory" or "bag") && (loot==null || id!="loot-bag")) ||
-            Owner.Invoke(Inventory.GetValue(player),["inventory"]) is not CharacterSnapshot {ItemGrid:not null} customer ||
+            Owner.Invoke(Inventory.GetValue(player),["inventory"]) is not CharacterSnapshot customer ||
+            (trade==null && customer.ItemGrid==null) ||
             !controls.Any(c=>c.Type=="Window")) return false;
 
         float width=Convert.ToSingle(Width.GetValue(player)), height=Convert.ToSingle(Height.GetValue(player));
@@ -231,6 +232,7 @@ internal sealed partial class NativeInventory
             BlurSearch.Invoke(shopInput,null);
         shopInput=null;
         shopId=null;
+        OverviewInventory.ShopOverride=null;
         shopQuery="";
         ResetTradePicker();
     }
@@ -247,6 +249,11 @@ internal sealed partial class NativeInventory
             .Distinct().Where(available.ContainsKey).Select(id=>available[id]).ToArray();
         int current=Array.FindIndex(members,c=>c.Id==customer.Id);
         int change=TradeSelector(canvas,customer,customer.Name,current,members.Length);
+        OverviewInventory.MultiHeader(player,canvas,members,customer,loot,true,snapshot.Held!=null || trade?.Held!=null,
+            storage:trade==null && loot==null);
+        var roster=members;
+        members=members.Where(m=>!OverviewInventory.More.Any(p=>p.Member.Id==m.Id)).ToArray();
+        current=Array.FindIndex(members,c=>c.Id==customer.Id);
         if (snapshot.Held!=null || trade?.Held!=null || change!=0)
         {
             ResetTradePicker();
@@ -254,7 +261,7 @@ internal sealed partial class NativeInventory
                 TradeSelect(player,members[(current+members.Length+change)%members.Length]);
             return false;
         }
-        return TradePicker(canvas,members,c=>c.Name,customer,null,(_,member)=>
+        return TradePicker(canvas,player,roster,c=>c.Name,customer,null,(_,member)=>
         {
             if (member.Id!=customer.Id) TradeSelect(player,member);
         });
@@ -338,7 +345,7 @@ internal sealed partial class NativeInventory
         bool expanded=ShopSelector(canvas,player,customer,trade,loot);
         if (!wasSearching && !quickSearch && trade!=null)
         {
-            Caption(canvas,$"MONEY   c.{trade.PlayerMoney:N0}",new(left.X+346*s,area.Y,left.Width-346*s,44*s),16*s);
+            Caption(canvas,$"MONEY   c.{trade.PlayerMoney:N0}",TradeLayout.Count>2?titleRow with {X=titleRow.X+titleRow.Width*.15f,Width=titleRow.Width*.23f}:new(left.X+386*s,area.Y,left.Width-386*s,44*s),16*s);
             Caption(canvas,$"MONEY   c.{trade.ShopMoney:N0}",new(right.X,area.Y,right.Width*.5f,44*s),16*s);
             Caption(canvas,trade.TraderName,new(right.X+right.Width*.5f,area.Y,right.Width*.5f-8*s,44*s),18*s);
         }

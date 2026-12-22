@@ -21,6 +21,7 @@ internal sealed partial class NativeInventory
 
     internal static void TradeShortcuts(object canvas,object player,string screen,CharacterSnapshot left,CharacterSnapshot? right)
     {
+        if (TradeLayout.Count==4) return;
         if (shortcutScreen!=screen)
         {
             shortcutScreen=screen;
@@ -29,7 +30,7 @@ internal sealed partial class NativeInventory
         }
         float s=TradeLayout.S;
         var middle=TradeLayout.Middle;
-        if (screen=="barter" && !OverviewInventory.Motion.Closing(player) &&
+        if (TradeLayout.Count==2 && screen=="barter" && !OverviewInventory.Motion.Closing(player) &&
             right!=null && left.Id!=right.Id && left.IsPlayer && right.IsPlayer &&
             LimbInput.Held.GetValue(Inventory.GetValue(player))==null)
         {
@@ -89,13 +90,14 @@ internal sealed partial class NativeInventory
         rows.Add(("Shift + Alt + right click",screen=="trader"?"Buy/sell quantity":"Transfer quantity"));
         rows.Add(("Ctrl + right click","Lock / unlock item"));
         rows.Add(("Right click while held","Cancel pickup"));
-        if (RotateItems.GetValue(windows) is true && NativeSubject.Session(player) is {} session)
+        if (NativeSubject.Session(player) is {} session &&
+            (SessionRotation?.GetValue(session) ?? LegacyRotation?.GetValue(windows)) is true)
         {
             string key=session.Bindings.Format(InputAction.RotateItem);
             if (key.Length>0) rows.Add((key,"Rotate item"));
         }
         rows.Add(("Drop on avatar","Equip or replace"));
-        if (screen=="barter") rows.Add(("Transfer All","Move carried items"));
+        if (TradeLayout.Count==2 && screen=="barter") rows.Add(("Transfer All","Move carried items"));
         if (!trade) rows.Add(("Drop on trash","Drop on ground"));
 
         var renderer=Renderer.GetValue(canvas);

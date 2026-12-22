@@ -130,7 +130,9 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
 
     private static void SaveScroll(object __instance, string id, out float __state)
     {
-        __state = ((id == "bag" || id == "loot-bag" || id==OverviewInventory.TradeBag || id is "storage" or "bench") ? Offsets(__instance).GetValueOrDefault(id) : 0f);
+        __state = (!OverviewInventory.NativeWindows &&
+            (id == "bag" || id == "loot-bag" || OverviewInventory.IsTradeBag(id) || id is "storage" or "bench")
+            ? Offsets(__instance).GetValueOrDefault(id) : 0f);
     }
 
     private static void RestoreScroll(object __instance, string id, float __state)
@@ -146,8 +148,11 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         CharacterId? trader=null,string? site=null)
     {
         if (id=="inventory") TrashTarget=default;
-        string key=id is "inventory" or "loot" || id==OverviewInventory.TradeSlot ? "main" : "backpack_content";
-        if (controls.Find(c=>c.Name==key) is not {} control || owner.ItemGrid is not {} grid) return;
+        string key=id is "inventory" or "loot" || OverviewInventory.IsTradeSlot(id) ? "main" : "backpack_content";
+        if (controls.Find(c=>c.Name==key) is not {} control) return;
+        // Vendor stock has its own controls even while the customer grid refreshes.
+        var grid=owner.ItemGrid;
+        if (grid==null && !trader.HasValue) return;
         var identity=trader??owner.Id;
         // Container scroll belongs to the site, independent of the selected squad member.
         if (site!=null ? site!=scrollSite : !owners.TryGetValue(id,out var previous) || previous!=identity)
@@ -168,18 +173,35 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
             TrashTarget=new(right+(Current.Storage.X+Current.Storage.Width-right-edge)/2,
                 area.Y+(area.Height-edge)/2,edge,edge);
         }
-        if (source.Width>area.Width-gutter) area=area with {Height=area.Height-20*s};
-        if (cell>0 && source.Height>area.Height && area.Height>=cell)
+        // The native drop calculation derives cell size from the section bounds.
+        // Scale the section and all of its item controls in the same coordinates.
+        float fit=1;
+        if (TradeLayout.Count>=3 && key=="main" && !EquipmentLayout.ExtraSlots && trader==null && site==null && area.Width>1 && area.Height>1)
+        {
+            gutter=0;
+            fit=Math.Min(1,Math.Min((area.Width-1)/source.Width,(area.Height-1)/source.Height));
+            cell*=fit;
+        }
+        else if (TradeLayout.Count>=3 && key=="backpack_content" && area.Width>gutter+1)
+        {
+            // Fit every column, leaving room for vertical scrolling on tall packs.
+            fit=Math.Min(1,(area.Width-gutter-1)/source.Width);
+            cell*=fit;
+        }
+        float contentHeight=source.Height*fit;
+        float contentWidth=source.Width*fit;
+        if (contentWidth>area.Width-gutter) area=area with {Height=area.Height-20*s};
+        if (cell>0 && contentHeight>area.Height && area.Height>=cell)
             area=area with {Height=MathF.Floor(area.Height/cell)*cell};
-        object[] args=[id,"inventory-scroll",controls,area,source.Height,cell,area];
+        object[] args=[id,"inventory-scroll",controls,area,contentHeight,cell,area];
         float dy=(float)Viewport.Invoke(Bars.GetValue(player),args)!;
         area=(UiRect)args[3];
         views[id]=area;
-        float maximum=limits[id]=Math.Max(0,source.Width-area.Width);
+        float maximum=limits[id]=Math.Max(0,contentWidth-area.Width);
         float dx=horizontal[id]=Math.Clamp(horizontal.GetValueOrDefault(id),0,maximum);
         float x=area.X-dx;
         string prefix=site!=null?"machine-item-":trader.HasValue?"trade-item-":$"inventory-item-{owner.Id}-";
-        var names=site!=null || trader.HasValue?null:grid.Items.Where(item=>item.Section==key).Select(item=>prefix+item.Index).ToHashSet();
+        var names=site!=null || trader.HasValue || grid==null?null:grid.Items.Where(item=>item.Section==key).Select(item=>prefix+item.Index).ToHashSet();
         for(int i=0;i<controls.Count;i++)
         {
             var c=controls[i];
@@ -190,7 +212,16 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
                 if (names!=null && !names.Contains(suffix<0 ? c.Name : c.Name[..suffix])) continue;
             }
             var b=c.Bounds;
-            controls[i]=c with {Bounds=b with {X=x+b.X-source.X,Y=area.Y+b.Y-source.Y-dy},Clip=area};
+            var props=c.Properties;
+            if (fit<1 && props.TryGetValue("TileSize",out var tile))
+            {
+                var parts=tile.Split(' ',StringSplitOptions.RemoveEmptyEntries);
+                var culture=System.Globalization.CultureInfo.InvariantCulture;
+                if (parts.Length==2 && float.TryParse(parts[0],culture,out float w) && float.TryParse(parts[1],culture,out float h))
+                    props=new Dictionary<string,string>(props){["TileSize"]=FormattableString.Invariant($"{w*fit} {h*fit}")};
+            }
+            controls[i]=c with {Bounds=new UiRect(x+(b.X-source.X)*fit,area.Y+(b.Y-source.Y)*fit-dy,
+                b.Width*fit,b.Height*fit),Clip=area,Properties=props};
         }
     }
 
@@ -229,6 +260,7 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
             {
                 Vector2 vector = (Vector2)Mouse.GetValue(value)!;
                 docking = (Barter?TradeLayout.Area:Current.Area).Contains(vector.X, vector.Y);
+                if ((Barter || OverviewInventory.TradingPage) && TradeLayout.Count==4) docking=false;
                 HoveringTradeLeft=OverviewInventory.TradingPage && vector.X<TradeLayout.Middle.X;
             }
         }

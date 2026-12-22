@@ -68,7 +68,7 @@ internal static class CharacterNameReveal
     private static bool NamesVisible(object player)
     {
         if (ShowNames.Invoke(player, null) is true) return true;
-        return options?.AltCharacterNames == true && Session.GetValue(player) is WorldSession session &&
+        return options?.AltCharacterNames == true && Session.GetValue(player) is ClientSession session &&
             (session.Input.IsHeld(Binding.Of(Key.LeftAlt)) || session.Input.IsHeld(Binding.Of(Key.RightAlt)));
     }
 }

@@ -9,9 +9,21 @@ public sealed class UnifiedMod : IMod
         [Setting("Inspector layouts")] public bool Tabs { get; set; } = true;
         [Setting("Hover inspection")] public bool Hover { get; set; } = true;
         [Setting("Inventory preview and equipment (restart)")] public bool Inventory { get; set; } = true;
+        [Setting("3D crafting preview")] public bool CraftPreview { get; set; } = true;
+        [Setting("Use native windows for world trade, barter and looting",VisibleWhen=nameof(Inventory))]
+        public bool NativeInteractions { get; set; }
+        [Setting("Extra inventory slots (restart)",VisibleWhen=nameof(Inventory))]
+        public bool ExtraSlots { get; set; } = true;
+        [Setting("Use NUE item icons (restart)")] public bool ItemIcons { get; set; } = true;
         [Setting("Default inventory inspector", VisibleWhen=nameof(Inventory),
             Options=new[] {"Empty","Spider chart","Armor stack graph","Health bars"})]
         public string InventoryInspector { get; set; } = "Empty";
+        [Setting("Default squad members in Barter", VisibleWhen=nameof(Inventory),
+            Options=new[] {"2","3","4"})]
+        public string BarterMembers { get; set; } = "2";
+        [Setting("Default squad members in vendor trade and looting", VisibleWhen=nameof(Inventory),
+            Options=new[] {"1","2","3"})]
+        public string TradeMembers { get; set; } = "1";
         [Setting("Pause game while Overview is open")] public bool PauseOverview { get; set; } = true;
         [Setting("Animate and center overview tabs")] public bool CenterTabs { get; set; } = true;
         [Setting("Fullscreen animation speed", Options=new[] {"Off","Fast","Normal","Slow"})]
@@ -30,6 +42,10 @@ public sealed class UnifiedMod : IMod
     {
         var options = new Options();
         context.AddSettings(options);
+        if (!options.ItemIcons) ItemIconOverrides.Disable(context);
+        NativeAtlasIcons.Install(context);
+        WorldOrbitCursor.Install(context);
+        NativePanelText.Install(context);
         NativeHud.Install(context, options);
         FullscreenOverview.Install(context);
         OverviewInventory.Install(context,options);

@@ -649,7 +649,7 @@
       <State name="normal" offset="0 0 41 28"/>
     </BasisSkin>
     <BasisSkin type="SimpleText" offset="0 0 41 28" align="Stretch">
-      <State name="normal" colour="0 0 0" shift="0"/>
+      <State name="normal" colour="0.956863 0.913725 0.835294" shift="0"/>
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="Kenshi_EditBoxEmptySkin" size="41 28" texture="nue_text_box_empty.png">
@@ -657,7 +657,7 @@
       <State name="normal" offset="0 0 41 28"/>
     </BasisSkin>
     <BasisSkin type="EditText" offset="0 0 41 28" align="Stretch">
-      <State name="normal" colour="0 0 0" shift="0"/>
+      <State name="normal" colour="0.956863 0.913725 0.835294" shift="0"/>
     </BasisSkin>
   </Resource>
   <Resource type="ResourceSkin" name="Kenshi_Input1OutputLineSkin" size="59 15" texture="nue_input1_output_line.png">

@@ -19,19 +19,21 @@ if ($Version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
 if ($manifest.gameVersion -notmatch '^>=(\d+\.\d+\.\d+)$') { throw 'Expected a minimum MeitouClient version in meitou.json.' }
 $baseline = $Matches[1]
 if ([string]::IsNullOrWhiteSpace($MeitouDir)) {
-    $versionsRoot = 'C:\Portable\MeitouKenshi\versions'
+    $roots = 'C:\Portable\MeitouKenshi\versions', 'C:\Portable\Kenshi\versions'
     $clientVersion = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'meitou/Unified/client-version.txt') -Raw).Trim()
     if ($clientVersion -notmatch '^\d+\.\d+\.\d+$' -or [version]$clientVersion -lt [version]$baseline) {
         throw 'Invalid MeitouClient reference version.'
     }
-    $MeitouDir = Join-Path $versionsRoot $clientVersion
-    if (!(Test-Path -LiteralPath $MeitouDir -PathType Container) -and (Test-Path -LiteralPath $versionsRoot -PathType Container)) {
-        $candidate = Get-ChildItem -LiteralPath $versionsRoot -Directory |
-            Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' -and [version]$_.Name -ge [version]$baseline } |
-            Sort-Object { [version]$_.Name } -Descending |
-            Select-Object -First 1
-        if ($candidate) { $MeitouDir = $candidate.FullName }
+    $installed = foreach ($root in $roots) {
+        if (Test-Path -LiteralPath $root -PathType Container) {
+            Get-ChildItem -LiteralPath $root -Directory |
+                Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' -and [version]$_.Name -ge [version]$clientVersion }
+        }
     }
+    # Prefer the same reference release as CI, falling back to newer installations.
+    $candidate = $installed | Sort-Object { $_.Name -eq $clientVersion }, { [version]$_.Name } -Descending | Select-Object -First 1
+    if (!$candidate) { throw "Install MeitouClient $clientVersion or newer, or pass -MeitouDir for a compatible version ($baseline or newer)." }
+    $MeitouDir = $candidate.FullName
 }
 foreach ($file in 'MeitouClient.dll','Meitou.Core.dll','Meitou.Simulation.dll','Meitou.Data.dll','0Harmony.dll') {
     if (!(Test-Path -LiteralPath (Join-Path $MeitouDir $file) -PathType Leaf)) {
@@ -73,10 +75,39 @@ Copy-Item -LiteralPath $dll -Destination $stage
 foreach ($asset in "$mod.mod", "_$mod.img", "_$mod.info") {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "$mod/$asset") -Destination $stage -Recurse
 }
-# Never deploy the legacy skin directory, layout files or shared texture atlases.
+$items = Join-Path $PSScriptRoot "$mod/items"
+Copy-Item -LiteralPath $items -Destination $stage -Recurse -Force
+# Package GUI graphics, image definitions, pointers and fonts while excluding legacy skin and layout overrides.
+$gui = Join-Path $stage 'gui'
+New-Item -ItemType Directory -Path $gui | Out-Null
+$guiGfx = Join-Path $PSScriptRoot "$mod/gui/gfx"
+Copy-Item -LiteralPath $guiGfx -Destination $gui -Recurse
+$guiFiles = @(
+    Get-ChildItem -LiteralPath $guiGfx -File -Recurse | ForEach-Object {
+        'gui/gfx/' + $_.FullName.Substring($guiGfx.Length + 1).Replace('\','/')
+    }
+)
+$guiImages = Join-Path $gui 'images'
+New-Item -ItemType Directory -Path $guiImages | Out-Null
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot "$mod/gui/images/kenshi_images.xml") -Destination $guiImages
+$guiFiles += 'gui/images/kenshi_images.xml'
+$guiPointers = Join-Path $gui 'pointer'
+New-Item -ItemType Directory -Path $guiPointers | Out-Null
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot "$mod/gui/pointer/kenshi_pointers.xml") -Destination $guiPointers
+$guiFiles += 'gui/pointer/kenshi_pointers.xml'
+$guiFonts = Join-Path $gui 'fonts'
+New-Item -ItemType Directory -Path $guiFonts | Out-Null
+foreach ($fontFile in 'kenshi_fonts.xml', 'Retro Floral.ttf') {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "$mod/gui/fonts/$fontFile") -Destination $guiFonts
+    $guiFiles += "gui/fonts/$fontFile"
+}
+# Native banner and loading renderers also look up the original font name directly.
+Copy-Item -LiteralPath (Join-Path $guiFonts 'Retro Floral.ttf') -Destination (Join-Path $guiFonts 'MailartRubberstamp-Regular.ttf')
+$guiFiles += 'gui/fonts/MailartRubberstamp-Regular.ttf'
 $art = Join-Path $stage 'artwork'
 New-Item -ItemType Directory -Path $art | Out-Null
-$images = @('Sands.jpeg', 'nue_bg_on.png', 'nue_bg_off.png', 'nue_trash.png', 'nue_build_menu_icons.png', 'nue_build_menu_icons_selected.png', 'nue_gear_slots.png', 'nue_portrait_bite.png', 'nue_portrait_selection_combat.png')
+$images = @('Sands.jpeg', 'window.png', 'nue_bg_on.png', 'nue_bg_off.png', 'nue_trash.png', 'nue_build_menu_icons.png', 'nue_build_menu_icons_selected.png', 'nue_gear_slots.png', 'nue_portrait_bite.png', 'nue_portrait_selection_combat.png')
+$images += 'nue_gear_slots_light.png'
 foreach ($command in 'block','hold','passive','jobs','ranged','taunt','sneak','rescue','medic','prospect') {
     $images += "nue_icon_$command.png"
 }
@@ -101,6 +132,12 @@ if ($Zip) {
       foreach ($entry in $archiveZip.Entries) { $entries[$entry.FullName.Replace('\','/')] = $true }
       $required = @("$mod.mod", 'meitou.json', 'Nue.Unified.dll', "_$mod.info", "_$mod.img")
       foreach ($image in $images) { $required += "artwork/$image" }
+      $required += $guiFiles
+      $required += @(Get-ChildItem -LiteralPath $items -Recurse -Force | ForEach-Object {
+          $relative = 'items/' + $_.FullName.Substring($items.Length + 1).Replace('\','/')
+          if (!$_.PSIsContainer) { $relative }
+          elseif (!(Get-ChildItem -LiteralPath $_.FullName -Force | Select-Object -First 1)) { "$relative/" }
+      })
       foreach ($file in $required) {
           if (!$entries.ContainsKey("$mod/$file")) { throw "The package is missing $file." }
       }

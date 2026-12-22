@@ -9,6 +9,10 @@ The fullscreen overview starts with **Inventory**, **Skills**, and **Map**. The 
 
 NUE targets **MeitouClient 0.34.0 and newer**, including 0.35.0. Builds use 0.34.0 as the reference version. Later clients can load the mod as long as their APIs and UI hooks remain compatible. The [latest published package](https://github.com/dimasazizh/nue/releases/latest) may target an earlier client.
 
+Under **Settings → Mods → NUE**, turn on **Use native windows for world trade, barter and looting** to use Meitou's windows when interacting with NPCs, animals and containers. This defaults to off. **I** and the HUD inventory button still open Overview, including its squad Barter tab.
+
+**Extra inventory slots** defaults to on. To disable Extra Hat, Eyes, Neck, Hands and Extra Belt, unequip those items first, change the setting and restart Meitou. The remaining equipment uses five rows on each side of the avatar, with the backpack at the top right.
+
 In the Meitou HUD editor, use **Inspector** to choose Native, Tabbed or Detached. Tabbed starts on Health and remembers your last choice. Optional damage alerts temporarily show Health for five seconds. The **Item colour** button opens Meitou�s picker. Choose Native to clear the override.
 
 In the HUD editor, select **Command** and click **Layout** to cycle through Native, Integrated, Horizontal, Compact and Detached. Integrated, Horizontal and Compact put Squad and Jobs in the same space. Horizontal and Compact move navigation into a row above the orders. Switch to Native or Detached to edit the standalone squad dock. The Orders control changes button arrangements. NUE icons and active, inactive and hover colours are independent options. Use Save to keep changes or Cancel to revert the editor session.

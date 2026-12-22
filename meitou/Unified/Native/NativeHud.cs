@@ -14,6 +14,8 @@ internal static class NativeHud
 {
     internal static Type Ui(string name) => typeof(IMod).Assembly.GetType("Meitou.Game.Ui." + name, true)!;
     private static readonly MethodInfo Button = AccessTools.Method(Ui("Kit.KitCanvas"), "ForgedButton");
+    // Meitou 0.39.1 appended the optional silent argument.
+    private static readonly bool ButtonHasSilent = Button.GetParameters().Length == 10;
     private static readonly MethodInfo Plate = AccessTools.Method(Ui("Kit.KitCanvas"), "Plate");
     private static readonly PropertyInfo Layout = AccessTools.Property(Ui("Hud.HudComposer"), "Layout");
     private static Preferences Settings => Preferences.Current;
@@ -22,19 +24,25 @@ internal static class NativeHud
     private static float width, height, scale;
     private static bool hover, compass;
     private static readonly PropertyInfo Input = AccessTools.Property(Ui("Kit.KitCanvas"), "Input");
-    private static readonly MethodInfo Hit = AccessTools.Method(Input.PropertyType, "RegisterHitArea");
     private static readonly PropertyInfo Pointer = AccessTools.Property(Input.PropertyType, "Pointer");
     private static bool stats, jobs, tabs, integrated;
     private static UiRect inspector, command, squad;
     private static float commandScale;
-    private static readonly Dictionary<string, (UiRect Bounds, HudDockPlacement Placement)> detached = new();
-    private static bool Separate => Settings.Command == "Detached";
+    private static readonly Dictionary<string, (UiRect Bounds, HudDockPlacement Placement)> editableDocks = new();
     internal static bool ShowingStats => !tabs || Settings.Inspector != "Tabbed" || stats;
 
     internal static void Install(ModContext context, UnifiedMod.Options options)
     {
         Preferences.Log = message => context.Log(message);
         Preferences.Load();
+        if (Settings.Command == "Detached" || Settings.Inspector == "Detached" ||
+            Settings.Orders is not ("Native" or "Grid" or "Short"))
+        {
+            if (Settings.Orders is not ("Native" or "Grid" or "Short")) Settings.Orders = "Grid";
+            if (Settings.Command == "Detached") Settings.Command = "Integrated";
+            if (Settings.Inspector == "Detached") Settings.Inspector = "Native";
+            Preferences.Save();
+        }
         tabs = options.Tabs;
         stats = Settings.LastStats;
         hover = options.Hover;
@@ -44,7 +52,7 @@ internal static class NativeHud
         if (tabs)
         {
             api.AddHudDockOption("left-inspector", MeitouDockOption.Cycle("nue-inspector", "Inspector layout",
-                () => Settings.Inspector, () => Settings.Inspector = Next(Settings.Inspector, "Native", "Tabbed", "Detached")));
+                () => Settings.Inspector, () => Settings.Inspector = Next(Settings.Inspector, "Native", "Tabbed")));
             api.AddHudDockOption("left-inspector", MeitouDockOption.Toggle("nue-hover-tabs", "Hover tabs", "Switch tabs by hovering",
                 () => Settings.HoverTabs, value => Settings.HoverTabs = value, isVisible: () => Settings.Inspector == "Tabbed"));
             api.AddHudDockOption("left-inspector", MeitouDockOption.Toggle("nue-injury", "Damage alert", "Temporarily show health after damage",
@@ -68,7 +76,13 @@ internal static class NativeHud
             HarmonyMethod? Patch(string? name) => name == null ? null : new HarmonyMethod(typeof(NativeHud), name);
             context.Harmony.Patch(AccessTools.Method(Ui(type), method), Patch(before), Patch(after), Patch(rewrite));
         }
-        Hook("Hud.HudComposer", "DrawHudLayer", nameof(Frame), rewrite: nameof(CommandFirst));
+        // 0.41 moved the dock calls out of DrawHudLayer. Frame still needs the
+        // outer layer's viewport and must run even when the docks are hidden.
+        Hook("Hud.HudComposer", "DrawHudLayer", nameof(Frame));
+        var composer = Ui("Hud.HudComposer");
+        var docks = composer.GetMethod("DrawRegularDocks", AccessTools.all)
+            ?? AccessTools.Method(composer, "DrawHudLayer");
+        context.Harmony.Patch(docks, transpiler: new HarmonyMethod(typeof(NativeHud), nameof(CommandFirst)));
         Hook("Hud.HudEditOverlay", "Open", nameof(BeginEdit));
         Hook("Hud.HudEditOverlay", "Cancel", nameof(CancelEdit));
         Hook("Hud.HudEditOverlay", "Save", after: nameof(SaveEdit));
@@ -82,15 +96,13 @@ internal static class NativeHud
             Hook("Hud.InspectorDock", "DrawCharacterMedicalColumn", nameof(Health));
         }
         Hook("Hud.CommandDock", "Draw", nameof(CommandCache), rewrite: nameof(CommandSize));
-        Hook("Hud.CommandDock", "DrawCommandBody", nameof(Command));
+        Hook("Hud.CommandDock", "DrawCommandBody", nameof(Command), rewrite: nameof(CommandDividers));
         Hook("Hud.CommandDock", "DrawJobsAndActionsColumn", nameof(Jobs), rewrite: nameof(JobList));
-        Hook("Hud.CommandDock", "DrawNavColumn", nameof(Navigation));
         Hook("Hud.CommandDock", "DrawRunSpeedControl", nameof(Run));
-        Hook("Hud.CommandDock", "DrawFloorPill", nameof(Floor));
-        Hook("Hud.CommandDock", "DrawSpeedPlate", nameof(Time));
-        Hook("Hud.CommandDock", "DrawCatsClockCard", nameof(Money));
         Hook("Hud.SquadDock", "Draw", nameof(Squad));
-        Hook("Kit.KitCanvas", "StanceToggle", nameof(Stance), nameof(OrderArt));
+        string stance = Ui("Kit.KitCanvas").GetMethod("DrawStanceToggle", AccessTools.all) != null
+            ? "DrawStanceToggle" : "StanceToggle";
+        Hook("Kit.KitCanvas", stance, nameof(Stance), nameof(OrderArt));
         Hook("Kit.KitCanvas", "ForgedButton", nameof(ActionButton), nameof(OrderArt));
         NativeColour.Install(context);
     }
@@ -103,13 +115,13 @@ internal static class NativeHud
 
     private static void CycleOrders()
     {
-        Settings.Orders = Next(OrderMode, "Native", "Grid", "Column", "Short");
+        Settings.Orders = Next(OrderMode, "Native", "Grid", "Short");
         if (snapshot == null) Preferences.Save();
     }
 
     private static void CycleLayout()
     {
-        Settings.Command = Next(Settings.Command, "Native", "Integrated", "Horizontal", "Compact", "Detached");
+        Settings.Command = Next(Settings.Command, "Native", "Integrated", "Horizontal", "Compact");
         if (snapshot == null) Preferences.Save();
     }
 
@@ -126,7 +138,7 @@ internal static class NativeHud
         layout = (HudLayoutConfig)Layout.GetValue(__instance)!;
         width = __2;
         height = __3;
-        detached.Clear();
+        editableDocks.Clear();
         integrated = false;
         command = default;
     }
@@ -137,10 +149,11 @@ internal static class NativeHud
         var code = instructions.ToList();
         int Call(string type) => code.FindIndex(i => i.Calls(AccessTools.Method(Ui("Hud." + type), "Draw")));
         int end = Call("CommandDock"), mid = Call("SquadDock");
+        if (mid < 0 || end <= mid) return code;
         int start = code.FindLastIndex(mid, i => i.LoadsField(AccessTools.Field(Ui("Hud.HudComposer"), "_squad"))) - 1;
-        if (start < 0 || end <= mid || code[start].opcode != OpCodes.Ldarg_0 ||
+        if (start < 0 || code[start].opcode != OpCodes.Ldarg_0 ||
             code[mid + 1].opcode != OpCodes.Ldarg_0)
-            throw new InvalidOperationException("Unexpected Meitou HUD draw order");
+            return code;
         var block = code.GetRange(mid + 1, end - mid);
         code.RemoveRange(mid + 1, end - mid);
         code.InsertRange(start, block);
@@ -193,7 +206,7 @@ internal static class NativeHud
         {
             var dock = layout.GetOrCreate("nue-Compass", new HudDockPlacement { Anchor = HudAnchor.TopCenter, OffsetY = 6 });
             var rect = dock.ResolveRect(width, height, 490, 36, scale);
-            detached["Compass"] = (rect, dock);
+            editableDocks["Compass"] = (rect, dock);
             if (dock.Visible)
             {
                 Panel(canvas, rect);
@@ -206,7 +219,9 @@ internal static class NativeHud
     }
 
     internal static bool Tab(object canvas, ulong id, UiRect rect, string label, bool selected) =>
-        Button.Invoke(canvas, [id, rect, label, selected, false, false, 11f, true, null]) is true;
+        Button.Invoke(canvas, ButtonHasSilent
+            ? [id, rect, label, selected, false, false, 11f, true, null, false]
+            : [id, rect, label, selected, false, false, 11f, true, null]) is true;
 
     internal static void Panel(object canvas, UiRect r) =>
         Plate.Invoke(canvas, [r, -1f, default(System.Numerics.Vector2), null, true]);
@@ -266,7 +281,6 @@ internal static class NativeHud
 
     private static bool Stats(object canvas, ref UiRect r, ref float s)
     {
-        if (Settings.Inspector == "Detached") return Move("Stats", canvas, ref r, ref s, 192, 204, 265, -18);
         if (Settings.Inspector != "Tabbed") return true;
         r = inspector;
         return stats;
@@ -276,7 +290,7 @@ internal static class NativeHud
     {
         if (Settings.Inspector == "Native") return true;
         r = inspector;
-        return !ShowingStats || Settings.Inspector == "Detached";
+        return !ShowingStats;
     }
 
 
@@ -294,23 +308,22 @@ internal static class NativeHud
         command = r;
         commandScale = s;
         integrated = Settings.Command == "Integrated" || Horizontal;
-        if (Separate)
+    }
+
+    private static IEnumerable<CodeInstruction> CommandDividers(IEnumerable<CodeInstruction> instructions)
+    {
+        foreach (var op in instructions)
         {
-            var orderBounds = new UiRect(0, 0, 116 * s, 172 * s);
-            orderScale = s;
-            showOrders = Move("Orders", canvas, ref orderBounds, ref orderScale, 116, 172, -348, -50);
-            orders = orderBounds;
-            // All three columns have their own plates and hit areas in detached mode.
-            r = r with { X = -10000 };
+            yield return op;
+            if (op.operand is MethodInfo {Name:"get_PlateRim"} or FieldInfo {Name:"PlateRim"})
+                yield return new(OpCodes.Call,AccessTools.Method(typeof(NativeHud),nameof(CommandRim)));
         }
     }
 
+    private static Vector4 CommandRim(Vector4 color) => Settings.Command=="Compact" ? Vector4.Zero : color;
+
     private static bool Jobs(object canvas, ref UiRect r, ref float s)
     {
-        if (Separate)
-        {
-            if (!Move("Jobs", canvas, ref r, ref s, 324, 204, -18, -18)) return false;
-        }
         if (Horizontal) r = r with { X = r.X - 58*s, Width = r.Width + 58*s };
 
         if (!integrated) return true;
@@ -330,6 +343,15 @@ internal static class NativeHud
     private static IEnumerable<CodeInstruction> JobList(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
         var code = instructions.ToList();
+        // Route at the call site so JIT inlining of ForgedButton cannot leave
+        // the field actions in their original row. Older clients omit silent.
+        for (int i=code.Count-1;i>=0;i--)
+        {
+            if (!code[i].Calls(Button)) continue;
+            code[i].opcode=OpCodes.Call;
+            code[i].operand=AccessTools.Method(typeof(NativeHud),nameof(FieldButton));
+            if (!ButtonHasSilent) code.Insert(i,new CodeInstruction(OpCodes.Ldc_I4_0));
+        }
         // Both Selected() and Lead() converge at the character store. Branch
         // immediately afterwards, before the job count is left on the stack
         // across Scroll(). The field actions still need the stored character.
@@ -368,10 +390,7 @@ internal static class NativeHud
         if (jobs) AccessTools.Property(__instance.GetType(), "LastBounds").SetValue(__instance, default(UiRect));
     }
 
-    private static bool Grid => OrderMode is "Grid" or "Column";
-    private static UiRect orders;
-    private static float orderScale;
-    private static bool showOrders;
+    private static bool Grid => OrderMode == "Grid";
     private static readonly string[] Short = ["BLK","HLD","PSV","JOB","RNG","TNT","SNK","RSC","MED","PRP"];
     private static readonly MethodInfo KitId = AccessTools.Method(Ui("Kit.KitMotion"), "Id",
         [typeof(uint), typeof(int), typeof(int)]);
@@ -381,6 +400,17 @@ internal static class NativeHud
         .ToDictionary(i => i < 7 ? Id(832,i) : Id(928,i-7));
 
     private static bool Stance(ulong id, ref UiRect r, ref string label) => Arrange(id, ref r, ref label);
+    private static readonly MethodInfo Toggle=AccessTools.Method(Ui("Kit.KitCanvas"),"StanceToggle");
+    private static bool FieldButton(object canvas,ulong id,UiRect r,string label,bool selected,
+        bool danger,bool disabled,float fontSize,bool uppercase,string? tooltip,bool silent)
+    {
+        if (Grid && OrderIds.TryGetValue(id,out int index) && index>=7)
+            return Toggle.Invoke(canvas,[id,r,label,selected,disabled,tooltip]) is true;
+        return Button.Invoke(canvas,ButtonHasSilent
+            ? [id,r,label,selected,danger,disabled,fontSize,uppercase,tooltip,silent]
+            : [id,r,label,selected,danger,disabled,fontSize,uppercase,tooltip]) is true;
+    }
+
     private static bool ActionButton(ulong id, ref UiRect r, ref string label)
     {
         if (Horizontal && command.Width > 0 && NavIds.TryGetValue(id, out int nav))
@@ -398,16 +428,14 @@ internal static class NativeHud
         if (command.Width <= 0 || !OrderIds.TryGetValue(id, out int i)) return true;
         if (Settings.Icons && NativeArtwork.HasIcon(i)) label = "";
         else if (OrderMode is "Grid" or "Short") label = Short[i];
-        float s = Separate ? orderScale : commandScale;
-        float x = Separate ? orders.X : command.X + (Horizontal ? 0 : 58*s);
-        float y = Separate ? orders.Y : command.Y;
-        if (OrderMode == "Column")
-            r = new(x+6*s, y+(2+i*16.5f)*s, 104*s, 16*s);
-        else if (Grid)
+        float s = commandScale;
+        float x = command.X + (Horizontal ? 0 : 58*s);
+        float y = command.Y;
+        if (Grid)
             r = new(x + (4 + i%2*55)*s, y + (6 + i/2*32)*s, 53*s, 29*s);
-        else if ((Separate || Horizontal) && i < 7)
+        else if (Horizontal && i < 7)
             r = new(x + 8*s, y + (8 + i*23)*s, 100*s, 20*s);
-        return !Separate || showOrders || (!Grid && i >= 7);
+        return true;
     }
 
     private static void OrderArt(object __instance, ulong id, UiRect r, bool __3, bool __runOriginal)
@@ -417,38 +445,11 @@ internal static class NativeHud
         NativeArtwork.Order(__instance, i, r, __3, r.Contains(pointer.X, pointer.Y));
     }
 
-    private static bool Navigation(object canvas, ref UiRect r, ref float s) =>
-        !Separate || Move("Navigation", canvas, ref r, ref s, 58, 204, -470, -18);
     private static bool Run(object canvas, ref UiRect runR, ref float s)
     {
         if (Horizontal) runR = runR with { X = runR.X - 58*s };
-        return !Separate || Move("Run", canvas, ref runR, ref s, 116, 28, -348, -18);
+        return true;
     }
-    private static bool Floor(object canvas, ref UiRect r, ref float s) =>
-        !Separate || Move("Floor", canvas, ref r, ref s, r.Width/s, r.Height/s, -414, -300);
-    private static bool Time(object canvas, ref UiRect r, ref float s) =>
-        !Separate || Move("Time", canvas, ref r, ref s, r.Width/s, r.Height/s, -268, -300);
-    private static bool Money(object canvas, ref UiRect r, ref float s) =>
-        !Separate || Move("Clock", canvas, ref r, ref s, r.Width/s, r.Height/s, -18, -300);
-
-    private static bool Move(string label, object canvas, ref UiRect r, ref float s, float w, float h, float x, float y)
-    {
-        var dock = layout.GetOrCreate("nue-" + label, new HudDockPlacement
-        {
-            Anchor = x < 0 ? HudAnchor.BottomRight : HudAnchor.BottomLeft,
-            OffsetX = x, OffsetY = y
-        });
-        r = dock.ResolveRect(width, height, w, h, scale);
-        s = dock.Scale * scale;
-        detached[label] = (r, dock);
-        if (dock.Visible)
-        {
-            Hit.Invoke(Input.GetValue(canvas), [r]);
-            Panel(canvas, r);
-        }
-        return dock.Visible;
-    }
-
     private static readonly Type Editable = AccessTools.Inner(Ui("Hud.HudEditOverlay"), "EditableDock");
     private static readonly PropertyInfo DockId = AccessTools.Property(Editable, "Id");
     private static void EditDocks(object docks)
@@ -462,7 +463,7 @@ internal static class NativeHud
             if (integrated && id == "squad") list.RemoveAt(i);
         }
         if (!normal) return;
-        foreach (var (name, dock) in detached)
+        foreach (var (name, dock) in editableDocks)
             list.Add(Activator.CreateInstance(Editable, "nue-" + name, name, dock.Bounds, dock.Placement,
                 null, false, 120f, 1280f, 72f, 420f, false));
     }

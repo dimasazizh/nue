@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MyGUI type="Resource" version="1.1">
+    <Resource type="ResourceImageSetPointer" name="arrow">
+        <Property key="Point" value="1 1"/>
+        <Property key="Size" value="32 32"/>
+        <Property key="Resource" value="pic_PointerArrow"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="med">
+        <Property key="Point" value="16 16"/>
+        <Property key="Size" value="32 32"/>
+        <Property key="Resource" value="pic_PointerMed"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="lift">
+        <Property key="Point" value="13 17"/>
+        <Property key="Size" value="35 35"/>
+        <Property key="Resource" value="pic_PointerLift"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="pick_item">
+        <Property key="Point" value="13 17"/>
+        <Property key="Size" value="35 35"/>
+        <Property key="Resource" value="pic_PointerPickupItem"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="talk">
+        <Property key="Point" value="15 11"/>
+        <Property key="Size" value="48 32"/>
+        <Property key="Resource" value="pic_PointerTalk"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="s_talk">
+        <Property key="Point" value="15 10"/>
+        <Property key="Size" value="35 27"/>
+        <Property key="Resource" value="pic_PointerSTalk"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="attk">
+        <Property key="Point" value="1 1"/>
+        <Property key="Size" value="32 32"/>
+        <Property key="Resource" value="pic_PointerRed"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="green">
+        <Property key="Point" value="1 1"/>
+        <Property key="Size" value="32 32"/>
+        <Property key="Resource" value="pic_PointerGreen"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="hand">
+        <Property key="Point" value="16 16"/>
+        <Property key="Size" value="32 32"/>
+        <Property key="Resource" value="pic_PointerHand"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="build">
+        <Property key="Point" value="18 17"/>
+        <Property key="Size" value="36 34"/>
+        <Property key="Resource" value="pic_PointerBuild"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="door">
+        <Property key="Point" value="18 18"/>
+        <Property key="Size" value="36 36"/>
+        <Property key="Resource" value="pic_PointerDoor"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="door_escape">
+        <Property key="Point" value="18 18"/>
+        <Property key="Size" value="36 36"/>
+        <Property key="Resource" value="pic_PointerDoorEscape"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="lock">
+        <Property key="Point" value="17 18"/>
+        <Property key="Size" value="34 38"/>
+        <Property key="Resource" value="pic_PointerLock"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="lockpick">
+        <Property key="Point" value="17 18"/>
+        <Property key="Size" value="34 39"/>
+        <Property key="Resource" value="pic_PointerLockpick"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="use">
+        <Property key="Point" value="16 16"/>
+        <Property key="Size" value="36 36"/>
+        <Property key="Resource" value="pic_PointerUse"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="mine">
+        <Property key="Point" value="16 17"/>
+        <Property key="Size" value="32 32"/>
+        <Property key="Resource" value="pic_PointerMine"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="search">
+        <Property key="Point" value="17 17"/>
+        <Property key="Size" value="34 34"/>
+        <Property key="Resource" value="pic_PointerSearch"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="house">
+        <Property key="Point" value="17 17"/>
+        <Property key="Size" value="34 34"/>
+        <Property key="Resource" value="pic_PointerHouse"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="spanner">
+        <Property key="Point" value="16 16"/>
+        <Property key="Size" value="32 32"/>
+        <Property key="Resource" value="pic_PointerSpanner"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="invisible">
+        <Property key="Point" value="1 1"/>
+        <Property key="Size" value="4 4"/>
+        <Property key="Resource" value="pic_PointerInvisible"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="light">
+        <Property key="Point" value="15 21"/>
+        <Property key="Size" value="30 40"/>
+        <Property key="Resource" value="pic_PointerLight"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="steal">
+        <Property key="Point" value="16 16"/>
+        <Property key="Size" value="32 32"/>
+        <Property key="Resource" value="pic_PointerSteal"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="invalidmove">
+        <Property key="Point" value="17 17"/>
+        <Property key="Size" value="34 34"/>
+        <Property key="Resource" value="pic_PointerInvalid"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="">
+        <Property key="Point" value=""/>
+        <Property key="Size" value=""/>
+        <Property key="Resource" value=""/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="knockout">
+        <Property key="Point" value="16 16"/>
+        <Property key="Size" value="32 32"/>
+        <Property key="Resource" value="pic_PointerKnockout"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="scavenge">
+        <Property key="Point" value="17 17"/>
+        <Property key="Size" value="34 34"/>
+        <Property key="Resource" value="pic_PointerScavenge"/>
+    </Resource>
+    <Resource type="ResourceImageSetPointer" name="help">
+        <Property key="Point" value="12 16"/>
+        <Property key="Size" value="24 33"/>
+        <Property key="Resource" value="pic_PointerHelp"/>
+    </Resource>
+</MyGUI>

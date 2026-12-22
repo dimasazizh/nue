@@ -146,7 +146,8 @@ internal sealed partial class NativeInventory
         var ptr=(Vector2)Pointer.GetValue(input)!;
         var track=new UiRect(view.X,view.Y+view.Height+2*scale,view.Width,16*scale);
         float thumb=track.Width*track.Width/(track.Width+maximum);
-        ulong key=id switch {"inventory"=>0x4e558010UL,"bag"=>0x4e558011UL,"loot"=>0x4e558013UL,_ when id==OverviewInventory.TradeSlot=>0x4e558013UL,_=>0x4e558012UL};
+        int extra=OverviewInventory.ExtraIndex(id);
+        ulong key=extra>=0?0x4e558020UL+(ulong)(2*extra+(OverviewInventory.IsTradeBag(id)?1:0)):id switch {"inventory"=>0x4e558010UL,"bag"=>0x4e558011UL,"loot"=>0x4e558013UL,_ when OverviewInventory.IsTradeSlot(id)=>0x4e558013UL,_=>0x4e558012UL};
         RegisterOverlay.Invoke(input,[track]);
         Interact.Invoke(input,[key,track,"Scroll horizontally",false,true]);
         if (ActiveId.GetValue(input) is ulong active && active==key)
@@ -170,7 +171,7 @@ internal sealed partial class NativeInventory
     {
         float u=row.Width/1440;
         UiRect Cell(float x,float w)=>new(row.X+x*u,row.Y,w*u,row.Height);
-        string funds=Session.GetValue(player) is WorldSession session ? $"c.{session.World.Player.Money:N0}" : "-";
+        string funds=Session.GetValue(player) is ClientSession session ? $"c.{session.CurrentSnapshot.Viewer.Money:N0}" : "-";
         var renderer=Renderer.GetValue(canvas);
         float previousEnd=row.X;
         float InkWidth(string text,UiRect cell,float size)

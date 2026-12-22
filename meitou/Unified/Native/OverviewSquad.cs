@@ -186,8 +186,14 @@ internal sealed partial class NativeInventory
         {
             string term=SearchBox(selector);
             var matches=members.Where(c=>name(c).Contains(term,StringComparison.OrdinalIgnoreCase)).Take(5).ToArray();
-            float start=trade?350:300;
-            float end=area.Width/s-(trade?350:0);
+            float start=300,end=area.Width/s;
+            if(trade)
+            {
+                float before=(selector.X-area.X)/s-50;
+                float after=(selector.X+selector.Width-area.X)/s+120;
+                start=before-50>end-after?50:after;
+                if(start==50) end=before;
+            }
             float pitchX=Math.Min(200,(end-start-52)/5);
             if (matches.Length==0) Caption(canvas,"No matches",Box(start,6,194,32),14*s);
             for(int i=0;i<matches.Length;i++)

@@ -23,6 +23,7 @@ internal static partial class OverviewInventory
     private static readonly MethodInfo GetTab = AccessTools.Method(Host,"GetTab");
     private static readonly FieldInfo Stack = AccessTools.Field(Host,"_open");
     private static readonly PropertyInfo Inventory = AccessTools.Property(Player,"InventoryWindows");
+    private static readonly MethodInfo SendInventory=AccessTools.Method(Player,"Say",[typeof(SimCommand)]);
     private static readonly MethodInfo CloseInventory = AccessTools.Method(Inventory.PropertyType,"CloseCharacterWindow");
     private static readonly MethodInfo Owner = AccessTools.Method(Inventory.PropertyType,"InventoryOwner");
     private static readonly PropertyInfo LastFrame=AccessTools.Property(Host,"LastFrame");
@@ -53,7 +54,7 @@ internal static partial class OverviewInventory
 
     private static void PauseOverview(object __instance)
     {
-        if (NativeSubject.Session(__instance) is not {} session) return;
+        if (NativeSubject.Session(__instance) is not Meitou.Game.Host.WorldSession session) return;
         var clock=session.Simulation;
         if (ShouldPause(__instance))
         {
@@ -80,7 +81,7 @@ internal static partial class OverviewInventory
 
     private static void SyncPause(object player)
     {
-        if (NativeSubject.Session(player) is {} session &&
+        if (NativeSubject.Session(player) is Meitou.Game.Host.WorldSession session &&
             ShouldPause(player) != (pausedClock==session.Simulation))
             MenuPause.Invoke(player,null);
     }
@@ -90,7 +91,9 @@ internal static partial class OverviewInventory
         return open.Contains("loot") && open.Contains("inventory");
     }
 
-    private static bool BarterOpen(object? player) => includeInventory && player!=null &&
+    internal static bool NativeInteractions=>includeInventory && settings.NativeInteractions;
+    internal static bool NativeWindows=>NativeInteractions && !shared;
+    private static bool BarterOpen(object? player) => includeInventory && !NativeInteractions && player!=null &&
         (((List<string>)Stack.GetValue(Screens.GetValue(player))!).Contains("trader") || LootOpen(player) || EquipmentLayout.ContainerScreen(player)!=null);
     internal static bool CoversHud => Motion.Holds(currentPlayer) || BarterOpen(currentPlayer) || lastPlayer!=null && OpenOverview(lastPlayer);
     private static bool CaptureCamera=>CoversHud || currentPlayer!=null && OpenOverview(currentPlayer);
@@ -160,6 +163,8 @@ internal static partial class OverviewInventory
             postfix:new HarmonyMethod(typeof(OverviewInventory),nameof(OverviewMembers)));
         var overview=NativeHud.Ui("Hud.MeitouOverviewWindow");
         HarmonyMethod Hook(string method)=>new(typeof(OverviewInventory),method);
+        if (includeInventory) context.Harmony.Patch(Owner,postfix:Hook(nameof(KeepVendorLead)));
+        if (includeInventory) context.Harmony.Patch(SendInventory,prefix:Hook(nameof(IncludeVendorLead)));
         var tutorial=AccessTools.Property(Player,"TutorialWindow").PropertyType;
         foreach(string method in new[]{"AddTutorialPanel","AddTutorialHighlight"})
             context.Harmony.Patch(AccessTools.Method(tutorial,method),prefix:Hook(nameof(ShowTutorial)));
@@ -175,7 +180,7 @@ internal static partial class OverviewInventory
         context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("Kit.KitInput"),"BeginFrame"),prefix:Hook(nameof(BlockHud)));
         context.Harmony.Patch(AccessTools.Method(overview,"DrawActiveTab"),prefix:Hook(nameof(Content)));
         context.Harmony.Patch(AccessTools.Method(overview,"Draw"),prefix:Hook(nameof(StartOverview)),postfix:Hook(nameof(EndOverview)));
-        context.Harmony.Patch(AccessTools.Method(Player,"ToggleWindow",[typeof(string)]),prefix:Hook(nameof(ToggleSkills)));
+        context.Harmony.Patch(AccessTools.Method(Player,"ToggleWindow",[typeof(string)]),prefix:Hook(nameof(ToggleOverviewWindow)));
         context.Harmony.Patch(AccessTools.Method(typeof(Meitou.Game.Host.Input.InputBindings),"Resolve"),
             postfix:Hook(nameof(BlockShopActions)));
         // HostInput polls Ctrl directly for mouse capture before Resolve runs.
@@ -194,6 +199,7 @@ internal static partial class OverviewInventory
         context.Harmony.Patch(AccessTools.Method(tooltip,"AddNativeTooltip"),prefix:Hook(nameof(AllowNativeTip)));
         context.Harmony.Patch(AccessTools.Method(tooltip,"AddControlTooltip"),prefix:Hook(nameof(AllowControlTip)));
         context.Harmony.Patch(AccessTools.Method(Host,"Arrange"),prefix:Hook(nameof(OrderChildren)));
+        context.Harmony.Patch(AccessTools.Method(Inventory.PropertyType,"SyncLimbsScreen"),prefix:Hook(nameof(SyncTradeLimbs)));
         context.Harmony.Patch(AccessTools.Method(Inventory.PropertyType,"PlaceHeldAt"),prefix:Hook(nameof(PlaceItem)));
         context.Harmony.Patch(Register,prefix:Hook(nameof(AllowInventoryInput)));
     }
@@ -214,12 +220,19 @@ internal static partial class OverviewInventory
     // the owner's children immediately above it even after a click raises it.
     private static void OrderChildren(List<string> ____open)
     {
+        if (NativeWindows) return;
         void Above(string parent,string child)
         {
             int p=____open.IndexOf(parent), c=____open.IndexOf(child);
             if (p<0 || c<0 || c>p) return;
             ____open.RemoveAt(c);
             ____open.Insert(p,child);
+        }
+        foreach(var p in More)
+        {
+            Above("overview",p.Slot);
+            Above(p.Slot,p.Bag);
+            Above(p.Slot,"limbs");
         }
         Above("inventory","bag");
         Above("loot","loot-bag");
@@ -232,6 +245,7 @@ internal static partial class OverviewInventory
             {
                 Above("overview",TradeSlot);
                 Above(TradeSlot,TradeBag!);
+                Above(TradeSlot,"limbs");
             }
             Above("inventory","bag");
             Above("inventory","limbs");
@@ -240,6 +254,9 @@ internal static partial class OverviewInventory
 
     private static bool Selected(object host) => (int)GetTab.Invoke(host,["overview","TabsMain"])! is Tab or TradeTab;
     private static void Choose(object host,int tab) => SetTab.Invoke(host,["overview","TabsMain",tab]);
+
+    private static bool LinkedWindow(string id)=>id is "loot" or "trader" or "storage" or "building" or "bench" ||
+        id.StartsWith("machine",StringComparison.Ordinal);
 
     internal static bool Begin(object player)
     {
@@ -253,7 +270,8 @@ internal static partial class OverviewInventory
         var host=Screens.GetValue(player)!;
         var open=(List<string>)Stack.GetValue(host)!;
         bool inventory=open.Contains("inventory"), overview=open.Contains("overview");
-        bool linked=open.Any(id=>id is "loot" or "trader" or "storage" or "building" or "bench" || id.StartsWith("machine",StringComparison.Ordinal));
+        bool linked=open.Any(LinkedWindow);
+        if (More.Count>0 && !TradingPage && !BarterOpen(player)) ClearMore(player);
         if (!shared) inventoryBounds=default;
         if (shared && waitingForOwner && overview && Selected(host) && !linked)
         {
@@ -271,7 +289,9 @@ internal static partial class OverviewInventory
             if (inventory && !linked) CloseInventory.Invoke(Inventory.GetValue(player),null);
             return linked;
         }
-        if (!shared && inventory && !linked && (!overview || open.IndexOf("inventory")>open.IndexOf("overview")))
+        // With native interactions enabled, only an explicit Overview tab or
+        // inventory action should embed a character window.
+        if (!NativeInteractions && !shared && inventory && !linked && (!overview || open.IndexOf("inventory")>open.IndexOf("overview")))
         {
             if (!overview) Open.Invoke(host,["overview"]);
             Choose(host,Tab);
@@ -311,8 +331,7 @@ internal static partial class OverviewInventory
     // Keep the fullscreen plate and Sands outside the moving foreground.
     private static bool Backdrop(object canvas,object player,ref bool __result)
     {
-        Motion.Sands(canvas,player,Viewport,includeInventory && Preferences.Current.Background &&
-            Selected(Screens.GetValue(player)!));
+        Motion.Sands(canvas,player,Viewport,Preferences.Current.Background);
         Motion.Foreground();
         __result=false;
         return false;
@@ -331,7 +350,7 @@ internal static partial class OverviewInventory
         foreach(var frame in (System.Collections.IEnumerable)LastFrame.GetValue(Screens.GetValue(player))!)
         {
             if (FrameId.GetValue(frame) is string id &&
-                (id is "inventory" or "bag" or "limbs" or "loot" or "loot-bag" or "trader" or "storage" or "bench" or "building" || id==TradeSlot || id==TradeBag) &&
+                (id is "inventory" or "bag" or "limbs" or "loot" or "loot-bag" or "trader" or "storage" or "bench" or "building" || IsTradeSlot(id) || IsTradeBag(id)) &&
                 Controls.GetValue(frame) is IReadOnlyList<UiControl> controls && controls.Contains(hit))
                 return true;
         }
@@ -356,12 +375,35 @@ internal static partial class OverviewInventory
             && !((List<string>)Stack.GetValue(host)!).Contains("overview");
     }
 
+    private static bool requestNativeInventory,openingNativeInventory,requestClose;
     private static void EndOverview(object player,object canvas,bool __result)
     {
         Motion.Finish(player,canvas);
         pendingOverviewCanvas=null;
         splitOverlay=false;
         fading=false;
+        if (requestClose)
+        {
+            requestClose=false;
+            Close.Invoke(Screens.GetValue(player),["overview"]);
+        }
+        if (requestNativeInventory)
+        {
+            requestNativeInventory=false;
+            var hostScreens=Screens.GetValue(player)!;
+            EndTrade(player);
+            shared=waitingForOwner=false;
+            lastPage.Clear();
+            lastTab=-1;
+            lastPlayer=null;
+            Close.Invoke(hostScreens,["overview"]);
+            CloseInventory.Invoke(Inventory.GetValue(player),null);
+            openingNativeInventory=true;
+            try { AccessTools.Method(Player,"ToggleWindow",[typeof(string)]).Invoke(player,["inventory"]); }
+            finally { openingNativeInventory=false; }
+            SyncPause(player);
+            return;
+        }
         if (!__result)
         {
             lastPage.Clear();
@@ -391,15 +433,27 @@ internal static partial class OverviewInventory
         if (fading) activeTab=lastTab;
         else if (SkillsSelected(player)) activeTab=SkillsTab;
         else if (shared) activeTab=TradingPage?TradeTab:Tab;
+        // Meitou clamps its own tab index to 0..8 before drawing the strip.
+        // An explicit Inventory request reaches this frame before SwitchTab
+        // has created the embedded inventory window.
+        else if (NativeWindows && (int)GetTab.Invoke(Screens.GetValue(player),["overview","TabsMain"])! == Tab)
+            activeTab=Tab;
         // Grow upward into the former header, keeping native content bounds intact.
         float height=barR.Y+barR.Height-8*s;
         barR=barR with {Y=8*s,Height=height};
-        if (includeInventory)
+        // Leave the upper-right Feedback button clear and close after the tab draw.
+        var closeBox=new UiRect(barR.X+barR.Width-40*s,barR.Y+height-32*s,40*s,30*s);
+        if (!fading && NativeHud.Tab(canvas,0x4e55b609UL,closeBox,"X",false)) requestClose=true;
+        NativeInventory.BackgroundIcon(canvas,player,barR with {Width=height},!fading);
+        float inset=height+6*s;
+        if (includeInventory && NativeInteractions && activeTab is Tab or TradeTab)
         {
-            NativeInventory.BackgroundIcon(canvas,player,barR with {Width=height},!fading);
-            float inset=height+6*s;
-            barR=barR with {X=barR.X+inset,Width=barR.Width-2*inset};
+            float size=height*.72f;
+            var button=new UiRect(barR.X+inset,barR.Y+(height-size)/2,size,size);
+            if (NativeInventory.WindowIcon(canvas,player,button,!fading)) requestNativeInventory=true;
+            inset+=size+6*s;
         }
+        barR=barR with {X=barR.X+inset,Width=barR.Width-2*inset};
         bool animate=settings.CenterTabs;
         var tabs=(List<(int Index,string Label)>)VisibleTabs.Invoke(null,[player])!;
         int selected=activeTab;

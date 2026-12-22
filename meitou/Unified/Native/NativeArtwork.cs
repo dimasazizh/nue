@@ -44,12 +44,12 @@ internal static partial class NativeArtwork
             new Vector4(1,1,1,opacity),0f,false,null,0f,0f,0f,0f]);
     }
 
-    private static string gearSheet="";
+    private static string gearSheet="", lightGearSheet="";
     private static readonly int[] GearColumns=[375,893,1411,1929];
     private static readonly int[] GearRows=[336,860,1383];
 
     // Sample only the artwork above each caption on the 2304 x 1728 reference sheet.
-    private static void EmptyGear(object canvas,UiControl c)
+    private static void EmptyGear(object canvas,UiControl c,bool __3)
     {
         if (store==null || !c.Properties.ContainsKey("NueEmptyGear")) return;
         int index=c.Name switch
@@ -60,7 +60,8 @@ internal static partial class NativeArtwork
             "neck"=>8, "armour"=>9, "legs"=>10, "boots"=>11,
             _=>-1
         };
-        if (index<0 || Sample.Invoke(store,[gearSheet]) is not System.Runtime.CompilerServices.ITuple sample) return;
+        bool darkSlots=__3;
+        if (index<0 || Sample.Invoke(store,[darkSlots?gearSheet:lightGearSheet]) is not System.Runtime.CompilerServices.ITuple sample) return;
         int x=GearColumns[index%4], y=GearRows[index/4];
         var uv=new Vector4((x-168)/2304f,(y-168)/1728f,(x+168)/2304f,(y+168)/1728f);
         var r=c.Bounds;
@@ -100,6 +101,7 @@ internal static partial class NativeArtwork
         folder = Path.Combine(context.Folder, "artwork");
         sands="file:"+Path.Combine(folder,"Sands.jpeg");
         gearSheet="file:"+Path.Combine(folder,"nue_gear_slots.png");
+        lightGearSheet="file:"+Path.Combine(folder,"nue_gear_slots_light.png");
         context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("Hud.MeitouInventoryWindows"),"DrawInventorySlot"),
             postfix:new HarmonyMethod(typeof(NativeArtwork),nameof(EmptyGear)));
         for (int i = 0; i < Commands.Length; i++)

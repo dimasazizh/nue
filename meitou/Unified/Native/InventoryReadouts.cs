@@ -30,8 +30,8 @@ internal sealed partial class NativeInventory
     private void Vitals(object canvas,object player,CharacterSnapshot owner,UiRect box,float s)
     {
         UiRect Header(float x,float w)=>new(box.X+x*s,box.Y+6*s,w*s,25*s);
-        if (Session.GetValue(player) is WorldSession session)
-            Caption(canvas,$"c.{session.World.Player.Money:N0}",Header(180,110),13*s,true);
+        if (Session.GetValue(player) is ClientSession session)
+            Caption(canvas,$"c.{session.CurrentSnapshot.Viewer.Money:N0}",Header(180,110),13*s,true);
         if (owner.ItemGrid is {} grid)
         {
             var burden=((string,string?))Burden.Invoke(null,[owner.Hud?.Encumbrance ?? grid.Burden])!;
@@ -115,8 +115,10 @@ internal sealed partial class NativeInventory
     private static UnifiedMod.Options? inspectorSettings;
     private static readonly string[] Views=["Empty","Spider chart","Armor stack graph","Health bars"];
     private int inspectorView;
-    private static readonly System.Reflection.FieldInfo SplitStacks=AccessTools.Field(NativeHud.Ui("InventoryWindows"),"SplitStacks"),
-        RotateItems=AccessTools.Field(NativeHud.Ui("InventoryWindows"),"RotateItems");
+    private static readonly System.Reflection.FieldInfo SplitStacks=AccessTools.Field(NativeHud.Ui("InventoryWindows"),"SplitStacks");
+    private static readonly System.Reflection.PropertyInfo? SessionRotation=AccessTools.Property(typeof(ClientSession),"RotateItems");
+    private static readonly System.Reflection.FieldInfo? LegacyRotation=SessionRotation==null
+        ? AccessTools.Field(NativeHud.Ui("InventoryWindows"),"RotateItems") : null;
     internal static void ResetInspector() =>
         primary.inspectorView=Math.Max(0,Array.IndexOf(Views,inspectorSettings?.InventoryInspector));
 
