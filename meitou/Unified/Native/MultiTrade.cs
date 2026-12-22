@@ -9,11 +9,38 @@ internal static partial class OverviewInventory
     internal static readonly List<ExtraPin> More=[];
     private static int? barterOverride;
     internal static int? ShopOverride;
+    private static CharacterId vendorLead, vendorId;
+
+    // Meitou automatically publishes the current customer's grid, but a sale
+    // can move that privilege to a pinned seller. Keep the first grid requested
+    // alongside the pins without modifying Meitou's cached pin array.
+    private static void IncludeVendorLead(object __instance,ref SimCommand __0)
+    {
+        if (__0 is not ShowInventoryCommand show || More.Count==0 || NativeInteractions ||
+            !ReferenceEquals(__instance,currentPlayer) || vendorId==CharacterId.None ||
+            NativeSubject.Session(__instance)?.CurrentSnapshot.Trade?.Trader!=vendorId ||
+            !More.Any(p=>show.Targets.Contains(p.Member.Id)) || show.Targets.Contains(vendorLead)) return;
+        __0=show with {Targets=show.Targets.Append(vendorLead).ToArray()};
+    }
+
+    // A sale changes Meitou's customer. YieldToPinned would then close the
+    // linked inventory (and trader) if that seller already has an extra panel.
+    private static void KeepVendorLead(object __instance,ref CharacterSnapshot? __result)
+    {
+        if (More.Count==0 || NativeInteractions || __result is not {} owner ||
+            currentPlayer is not {} player || !ReferenceEquals(Inventory.GetValue(player),__instance) ||
+            NativeSubject.Session(player)?.CurrentSnapshot is not {} snapshot ||
+            snapshot.Trade is not {} trade || trade.Trader!=vendorId || trade.Customer!=owner.Id ||
+            !More.Any(pin=>pin.Member.Id==owner.Id) || More.Any(pin=>pin.Member.Id==vendorLead)) return;
+        if (snapshot.Characters.FirstOrDefault(c=>c.Id==vendorLead && c.IsPlayer && c.Body is not {Dead:true}) is {} lead)
+            __result=lead;
+    }
     internal static int ExtraIndex(string id)=>More.FindIndex(p=>p.Slot==id || p.Bag==id);
     internal static bool IsTradeBag(string id)=>id==TradeBag || More.Any(p=>p.Bag==id);
     internal static bool IsTradeSlot(string id)=>id==TradeSlot || More.Any(p=>p.Slot==id);
     internal static void ClearMore(object player)
     {
+        vendorLead=vendorId=CharacterId.None;
         while(More.Count>0) RemoveExtra(player,More.Count-1);
     }
     private static void RemoveExtra(object player,int index)
@@ -49,6 +76,14 @@ internal static partial class OverviewInventory
         var host=Screens.GetValue(player)!;
         var pins=(Dictionary<string,CharacterId>)Pins.Map.GetValue(windows)!;
         int min=shop?1:2;
+        var session=shop?NativeSubject.Session(player):null;
+        var trader=session?.CurrentSnapshot.Trade?.Trader ?? CharacterId.None;
+        bool changed=vendorLead!=left.Id || vendorId!=trader;
+        vendorId=trader;
+        vendorLead=left.Id;
+        // Changing only the first member does not trigger native pin synchronisation.
+        if (changed && session!=null && trader!=CharacterId.None && More.Count>0)
+            SendInventory.Invoke(player,[new ShowInventoryCommand(pins.Values.ToArray()){Tick=session.CommandTick}]);
         var pool=members.Where(c=>c.Id!=left.Id && c.Id!=right?.Id).ToArray();
         for(int i=More.Count-1;i>=0;i--)
         {

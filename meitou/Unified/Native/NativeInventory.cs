@@ -129,14 +129,14 @@ internal sealed partial class NativeInventory
         float duration=OverviewInventory.AnimationDuration;
         float fade=hovered?1:0;
         if (duration>0) fade=(float)FadeTab.Invoke(TabMotion.GetValue(canvas),[id,fade,.055f*duration])!;
-        TabTitle(canvas,box,title,scale,active,fade);
+        TabTitle(canvas,box,title,scale,active,fade,active?1.3f:1f);
         return clicked;
     }
 
-    private static void TabTitle(object canvas,UiRect box,string title,float scale,bool active=true,float fade=0)
+    private static void TabTitle(object canvas,UiRect box,string title,float scale,bool active=true,float fade=0,float fontScale=1f)
     {
         var renderer=Renderer.GetValue(canvas);
-        float size=22*scale;
+        float size=22*scale*fontScale;
         float width=(float)PaintMethods.Measure.Invoke(renderer,[title,size,0f,true])!;
         if (width>box.Width-4*scale) size*=(box.Width-4*scale)/width;
         // Account for both bold strokes so their combined opacity fades from 50% to 100%.
@@ -167,7 +167,7 @@ internal sealed partial class NativeInventory
         }
         // Compensate for the cropped transparent margins without shrinking the hit area.
         NativeArtwork.Icon(canvas,player,Grow(box,1472f/2816f),prefs.Background?"nue_bg_on.png":"nue_bg_off.png",1f);
-        if (enabled) IconHint(canvas,box,prefs.Background?"Hide inventory and trade background":"Show inventory and trade background");
+        if (enabled) IconHint(canvas,box,prefs.Background?"Hide Overview and trade background":"Show Overview and trade background");
     }
 
     private static bool InventoryButton(object canvas, ulong id, UiRect rect, string label, bool selected)

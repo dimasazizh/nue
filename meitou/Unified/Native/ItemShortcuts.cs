@@ -113,9 +113,15 @@ internal sealed partial class NativeInventory
             NativeSubject.Session(player) is not {} session || OverviewInventory.Motion.Closing(player)) return true;
         bool toggle=ShortcutInput.Ctrl.GetValue(windows) is true;
         bool custom=shift && ShortcutInput.Alt.GetValue(windows) is true;
-        if (!toggle && !custom && protectedItems.Count==0) return true;
+        bool external=InventoryPage.Barter && OverviewInventory.More.Count>0 &&
+            (session.CurrentSnapshot.Trade!=null || OverviewInventory.LootOpen(player) ||
+             EquipmentLayout.ContainerScreen(player)!=null);
+        if (!external && !toggle && !custom && protectedItems.Count==0) return true;
         if (OverviewInventory.ItemAt(player,p) is not (var panel,var hit) || !hit.Enabled) return true;
         var props=hit.Properties;
+        // Pinned squad windows normally quick-move to the first character.
+        // Sales, loot and machine deposits must use the clicked panel's owner.
+        bool outgoing=external && OverviewInventory.ExtraIndex(panel)>=0 && props.ContainsKey("InventoryItem");
         object? Resolve()
         {
             if (props.TryGetValue("InventoryItem",out var index))
@@ -126,7 +132,12 @@ internal sealed partial class NativeInventory
                 return ShortcutInput.Machine.Invoke(windows,[panel,code]);
             return null;
         }
-        if (Resolve() is not {} lift) return true;
+        if (Resolve() is not {} lift)
+        {
+            if (!outgoing) return true;
+            __result=true;
+            return false;
+        }
         __result=true;
         var token=(InventoryItemToken)ShortcutInput.Token.GetValue(lift)!;
         var view=(HeldItemView)ShortcutInput.View.GetValue(lift)!;
@@ -143,9 +154,13 @@ internal sealed partial class NativeInventory
             if (protectedItems.Contains(key)) return false;
         }
         if (toggle) return false;
-        if (!custom || view.Quantity<2) return true;
-        var customer=Owner.Invoke(windows,["inventory"]) as CharacterSnapshot;
+        if (!outgoing && (!custom || view.Quantity<2)) return true;
+        string customerPanel=outgoing?panel:"inventory";
+        var customer=Owner.Invoke(windows,[customerPanel]) as CharacterSnapshot;
         if (customer==null) return false;
+        if (outgoing && (!customer.IsPlayer || view.From!=ItemOwner.Of(customer.Id) ||
+            customer.ItemGrid?.Items.FirstOrDefault(i=>i.Index==token.Index) is not {} sourceItem ||
+            !InventoryCommands.IsMovableSection(sourceItem.Section))) return false;
         var partner=OverviewInventory.TradeSlot;
         var other=partner==null?null:Owner.Invoke(windows,[partner]) as CharacterSnapshot;
         var trader=session.CurrentSnapshot.Trade?.Trader;
@@ -156,12 +171,14 @@ internal sealed partial class NativeInventory
             if (count<1 || count>view.Quantity || NativeSubject.Session(player)!=session ||
                 LimbInput.Held.GetValue(windows)!=null || session.CurrentSnapshot.Trade?.Trader!=trader ||
                 EquipmentLayout.Container(player)?.Site!=site || EquipmentLayout.LootTarget(player)?.Id!=loot ||
-                Owner.Invoke(windows,["inventory"]) is not CharacterSnapshot current || current.Id!=customer.Id ||
+                Owner.Invoke(windows,[customerPanel]) is not CharacterSnapshot current || current.Id!=customer.Id ||
                 partner!=OverviewInventory.TradeSlot || partner!=null &&
                     (Owner.Invoke(windows,[partner]) as CharacterSnapshot)?.Id!=other?.Id ||
                 Resolve() is not {} latest || !token.Equals(ShortcutInput.Token.GetValue(latest)) ||
                 ShortcutInput.View.GetValue(latest) is not HeldItemView updated || updated.From!=view.From) return;
             var snapshot=session.CurrentSnapshot;
+            if (outgoing && snapshot.Trade==null && loot==null &&
+                (site==null || EquipmentLayout.ContainerScreen(player)==null)) return;
             var tick=session.CommandTick;
             void Send(SimCommand command)=>SendQuickMove.Invoke(player,[command]);
             bool bag=current.ItemGrid is {BagWidth:>0};
@@ -205,7 +222,9 @@ internal sealed partial class NativeInventory
                 Send(new QuickMoveItem(source,token with {Quantity=token.Quantity-i},all,target==null && bag)
                     {Tick=tick,Into=target?.Id??CharacterId.None,IntoBag=target?.ItemGrid is {BagWidth:>0}});
         }
-        ShortcutInput.Ask.Invoke(ShortcutInput.Dialog.GetValue(player),[view,(Action<int>)Confirm]);
+        if (custom && view.Quantity>1)
+            ShortcutInput.Ask.Invoke(ShortcutInput.Dialog.GetValue(player),[view,(Action<int>)Confirm]);
+        else Confirm(shift?view.Quantity:1);
         return false;
     }
 }

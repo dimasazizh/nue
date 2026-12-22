@@ -23,6 +23,7 @@ internal static partial class OverviewInventory
     private static readonly MethodInfo GetTab = AccessTools.Method(Host,"GetTab");
     private static readonly FieldInfo Stack = AccessTools.Field(Host,"_open");
     private static readonly PropertyInfo Inventory = AccessTools.Property(Player,"InventoryWindows");
+    private static readonly MethodInfo SendInventory=AccessTools.Method(Player,"Say",[typeof(SimCommand)]);
     private static readonly MethodInfo CloseInventory = AccessTools.Method(Inventory.PropertyType,"CloseCharacterWindow");
     private static readonly MethodInfo Owner = AccessTools.Method(Inventory.PropertyType,"InventoryOwner");
     private static readonly PropertyInfo LastFrame=AccessTools.Property(Host,"LastFrame");
@@ -162,6 +163,8 @@ internal static partial class OverviewInventory
             postfix:new HarmonyMethod(typeof(OverviewInventory),nameof(OverviewMembers)));
         var overview=NativeHud.Ui("Hud.MeitouOverviewWindow");
         HarmonyMethod Hook(string method)=>new(typeof(OverviewInventory),method);
+        if (includeInventory) context.Harmony.Patch(Owner,postfix:Hook(nameof(KeepVendorLead)));
+        if (includeInventory) context.Harmony.Patch(SendInventory,prefix:Hook(nameof(IncludeVendorLead)));
         var tutorial=AccessTools.Property(Player,"TutorialWindow").PropertyType;
         foreach(string method in new[]{"AddTutorialPanel","AddTutorialHighlight"})
             context.Harmony.Patch(AccessTools.Method(tutorial,method),prefix:Hook(nameof(ShowTutorial)));
@@ -328,8 +331,7 @@ internal static partial class OverviewInventory
     // Keep the fullscreen plate and Sands outside the moving foreground.
     private static bool Backdrop(object canvas,object player,ref bool __result)
     {
-        Motion.Sands(canvas,player,Viewport,includeInventory && Preferences.Current.Background &&
-            Selected(Screens.GetValue(player)!));
+        Motion.Sands(canvas,player,Viewport,Preferences.Current.Background);
         Motion.Foreground();
         __result=false;
         return false;
@@ -442,20 +444,16 @@ internal static partial class OverviewInventory
         // Leave the upper-right Feedback button clear and close after the tab draw.
         var closeBox=new UiRect(barR.X+barR.Width-40*s,barR.Y+height-32*s,40*s,30*s);
         if (!fading && NativeHud.Tab(canvas,0x4e55b609UL,closeBox,"X",false)) requestClose=true;
-        if (!includeInventory) barR=barR with {Width=barR.Width-46*s};
-        if (includeInventory)
+        NativeInventory.BackgroundIcon(canvas,player,barR with {Width=height},!fading);
+        float inset=height+6*s;
+        if (includeInventory && NativeInteractions && activeTab is Tab or TradeTab)
         {
-            NativeInventory.BackgroundIcon(canvas,player,barR with {Width=height},!fading);
-            float inset=height+6*s;
-            if (NativeInteractions && activeTab is Tab or TradeTab)
-            {
-                float size=height*.72f;
-                var button=new UiRect(barR.X+inset,barR.Y+(height-size)/2,size,size);
-                if (NativeInventory.WindowIcon(canvas,player,button,!fading)) requestNativeInventory=true;
-                inset+=size+6*s;
-            }
-            barR=barR with {X=barR.X+inset,Width=barR.Width-2*inset};
+            float size=height*.72f;
+            var button=new UiRect(barR.X+inset,barR.Y+(height-size)/2,size,size);
+            if (NativeInventory.WindowIcon(canvas,player,button,!fading)) requestNativeInventory=true;
+            inset+=size+6*s;
         }
+        barR=barR with {X=barR.X+inset,Width=barR.Width-2*inset};
         bool animate=settings.CenterTabs;
         var tabs=(List<(int Index,string Label)>)VisibleTabs.Invoke(null,[player])!;
         int selected=activeTab;

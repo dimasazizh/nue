@@ -84,7 +84,8 @@ internal static partial class EquipmentLayout
         var loot=trade==null?LootTarget(player):null;
         var target=trade!=null?"trader":loot!=null?"loot":ContainerScreen(player);
         if (target==null || (id!=target && id is not ("inventory" or "bag") && (loot==null || id!="loot-bag")) ||
-            Owner.Invoke(Inventory.GetValue(player),["inventory"]) is not CharacterSnapshot {ItemGrid:not null} customer ||
+            Owner.Invoke(Inventory.GetValue(player),["inventory"]) is not CharacterSnapshot customer ||
+            (trade==null && customer.ItemGrid==null) ||
             !controls.Any(c=>c.Type=="Window")) return false;
 
         float width=Convert.ToSingle(Width.GetValue(player)), height=Convert.ToSingle(Height.GetValue(player));

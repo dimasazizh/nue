@@ -30,7 +30,8 @@ if ([string]::IsNullOrWhiteSpace($MeitouDir)) {
                 Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' -and [version]$_.Name -ge [version]$clientVersion }
         }
     }
-    $candidate = $installed | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+    # Prefer the same reference release as CI, falling back to newer installations.
+    $candidate = $installed | Sort-Object { $_.Name -eq $clientVersion }, { [version]$_.Name } -Descending | Select-Object -First 1
     if (!$candidate) { throw "Install MeitouClient $clientVersion or newer, or pass -MeitouDir for a compatible version ($baseline or newer)." }
     $MeitouDir = $candidate.FullName
 }

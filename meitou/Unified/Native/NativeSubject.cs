@@ -22,6 +22,7 @@ internal static class NativeSubject
     private static readonly MethodInfo Copy = AccessTools.Method(typeof(CharacterSnapshot), "Copy");
     private static readonly MethodInfo Facts = AccessTools.Method(typeof(World), "SharedFacts");
     private static readonly MethodInfo Viewed = AccessTools.Method(typeof(World), "Viewed");
+    private static readonly ParameterInfo[] ViewParameters = Viewed.GetParameters();
     private static readonly MethodInfo Fill = AccessTools.Method(typeof(World), "FillDetails");
     private static readonly PropertyInfo PublishedId = AccessTools.Property(Viewed.ReturnType, "Id");
     private static readonly object Inspection = Activator.CreateInstance(
@@ -51,7 +52,14 @@ internal static class NativeSubject
             if (session is not WorldSession local) return character;
             var world=local.World;
             var facts=Facts.Invoke(world,null);
-            var subject=Viewed.Invoke(world,[id.Slot,facts]);
+            // Reflection requires the optional computeFought argument added in 0.43.2.
+            // Keep the published snapshot if a future client changes the contract again.
+            object?[] args;
+            if (ViewParameters.Length==2) args=[id.Slot,facts];
+            else if (ViewParameters.Length==3 && ViewParameters[2].ParameterType==typeof(bool))
+                args=[id.Slot,facts,true];
+            else return character;
+            var subject=Viewed.Invoke(world,args);
             if (PublishedId.GetValue(subject) is not CharacterId current || current!=id) return null;
             var detail=(CharacterSnapshot)Copy.Invoke(character,null)!;
             Fill.Invoke(world,[detail,id.Slot,subject,Inspection,facts,frame.Viewer.Faction]);
