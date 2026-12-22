@@ -19,6 +19,8 @@ internal static class NativePanelText
         GoodOnPaper = AccessTools.PropertyGetter(typeof(UiTokens), nameof(UiTokens.GoodOnPaper));
     private static readonly PropertyInfo CanvasRenderer = AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"), "Renderer");
     private static readonly Type Renderer = CanvasRenderer.PropertyType;
+    private static readonly MethodInfo OutlineRect = AccessTools.Method(Renderer, "Rect");
+    private static readonly PropertyInfo CanvasScale = AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"), "Scale");
     private static readonly PropertyInfo Atlas = AccessTools.Property(Renderer, "Atlas"),
         Clip = AccessTools.Property(Renderer, "CurrentClip");
     private static readonly FieldInfo Offset = AccessTools.Field(Renderer, "_offset");
@@ -138,6 +140,35 @@ internal static class NativePanelText
     }
 
     private static float Luminance(Vector4 ink) => .299f*ink.X + .587f*ink.Y + .114f*ink.Z;
+
+    private static readonly MethodInfo PaperPlate = AccessTools.Method(NativeHud.Ui("Kit.KitCanvas"), "PaperCard");
+
+    // Only replace PaperCard calls inside primary button renderers. HUD plates,
+    // ordinary forged buttons and non-interactive paper cards keep their own skin.
+    private static void OutlinePrimary(CodeInstruction op)
+    {
+        if (!op.Calls(PaperPlate)) return;
+        op.opcode=OpCodes.Call;
+        op.operand=AccessTools.Method(typeof(NativePanelText),nameof(PrimaryButtonPlate));
+    }
+
+    private static void PrimaryButtonPlate(object canvas, UiRect box, float radius, float brightness, bool shadow)
+    {
+        PaperPlate.Invoke(canvas,[box,radius,brightness,shadow]);
+        if (CanvasRenderer.GetValue(canvas) is {} renderer)
+            InnerRim(renderer,box,radius,Convert.ToSingle(CanvasScale.GetValue(canvas)),brightness);
+    }
+
+    private static void InnerRim(object renderer, UiRect box, float radius, float scale, float brightness)
+    {
+        // Match KitCanvas.PaperCard's inset and inner corner radius.
+        float inset = Math.Max(2f, MathF.Round(3f*scale));
+        if (Math.Min(box.Width, box.Height) <= 2*inset + 4) return;
+        var inner = new UiRect(box.X+inset,box.Y+inset,box.Width-2*inset,box.Height-2*inset);
+        float curve = Math.Max(1f,radius*scale-inset*.6f);
+        var ink = Ivory with { W = brightness < .8f ? .18f : .42f + .16f*Math.Clamp((brightness-1)*10,0f,1f) };
+        OutlineRect.Invoke(renderer,[inner,Vector4.Zero,curve,ink,Math.Max(1f,scale),0f]);
+    }
 
     private static void GeneratedPaperInk(ref Vector4 __result)
     {
@@ -287,11 +318,18 @@ internal static class NativePanelText
     {
         bool drawn = paintedTexture;
         (paintingSkin, paintedTexture) = __state;
-        if (!drawn || __exception != null || CanvasRenderer.GetValue(__0) is not object renderer) return;
+        if (__exception != null || CanvasRenderer.GetValue(__0) is not object renderer) return;
         __3.Properties.TryGetValue("ImageTexture", out var texture);
         bool marked = texture is "meitou:menu:card:v6" or "meitou:menu:card-hover:v6" or
             "meitou:settings:v6:paper" or "meitou:settings:v6:paper-hover";
-        Record(renderer, __4, marked);
+        if (drawn) Record(renderer, __4, marked);
+        // Settings draws Resume/Save as a textured surface, including a separate hover layer.
+        if (__3.Name=="settings-surface" && texture is "meitou:settings:v6:paper" or "meitou:settings:v6:paper-hover")
+        {
+            if (!float.TryParse(__3.Properties.GetValueOrDefault("ImageBorderScale"),
+                System.Globalization.CultureInfo.InvariantCulture,out float scale) || scale<=0) scale=1;
+            InnerRim(renderer,__4,4f,scale,texture.EndsWith("-hover",StringComparison.Ordinal)?1.1f:1f);
+        }
     }
 
     private static bool Contains(UiRect outer, UiRect inner) => inner.X >= outer.X && inner.Y >= outer.Y &&
@@ -378,10 +416,12 @@ internal static class NativePanelText
 
     private static void EndSpan() => spanDepth--;
 
-    private static IEnumerable<CodeInstruction> PaperCardText(IEnumerable<CodeInstruction> instructions)
+    private static IEnumerable<CodeInstruction> PaperCardText(IEnumerable<CodeInstruction> instructions, MethodBase original)
     {
+        bool primary = original.Name is "PaperButton" or "DrawButtonsRow" or "DrawForgedButton";
         foreach (var op in instructions)
         {
+            if (primary) OutlinePrimary(op);
             RewritePaperGetter(op);
             yield return op;
         }
@@ -429,6 +469,7 @@ internal static class NativePanelText
     private static IEnumerable<CodeInstruction> ResumeCardText(IEnumerable<CodeInstruction> instructions)
     {
         var code = instructions.ToList();
+        foreach (var op in code) OutlinePrimary(op);
         for (int i = 0; i+1 < code.Count; i++)
         {
             // The two stored colours belong to the ESC badge background and border.

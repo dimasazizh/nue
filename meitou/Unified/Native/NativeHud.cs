@@ -35,8 +35,10 @@ internal static class NativeHud
     {
         Preferences.Log = message => context.Log(message);
         Preferences.Load();
-        if (Settings.Command == "Detached" || Settings.Inspector == "Detached")
+        if (Settings.Command == "Detached" || Settings.Inspector == "Detached" ||
+            Settings.Orders is not ("Native" or "Grid" or "Short"))
         {
+            if (Settings.Orders is not ("Native" or "Grid" or "Short")) Settings.Orders = "Grid";
             if (Settings.Command == "Detached") Settings.Command = "Integrated";
             if (Settings.Inspector == "Detached") Settings.Inspector = "Native";
             Preferences.Save();
@@ -94,7 +96,7 @@ internal static class NativeHud
             Hook("Hud.InspectorDock", "DrawCharacterMedicalColumn", nameof(Health));
         }
         Hook("Hud.CommandDock", "Draw", nameof(CommandCache), rewrite: nameof(CommandSize));
-        Hook("Hud.CommandDock", "DrawCommandBody", nameof(Command));
+        Hook("Hud.CommandDock", "DrawCommandBody", nameof(Command), rewrite: nameof(CommandDividers));
         Hook("Hud.CommandDock", "DrawJobsAndActionsColumn", nameof(Jobs), rewrite: nameof(JobList));
         Hook("Hud.CommandDock", "DrawRunSpeedControl", nameof(Run));
         Hook("Hud.SquadDock", "Draw", nameof(Squad));
@@ -113,7 +115,7 @@ internal static class NativeHud
 
     private static void CycleOrders()
     {
-        Settings.Orders = Next(OrderMode, "Native", "Grid", "Column", "Short");
+        Settings.Orders = Next(OrderMode, "Native", "Grid", "Short");
         if (snapshot == null) Preferences.Save();
     }
 
@@ -308,6 +310,18 @@ internal static class NativeHud
         integrated = Settings.Command == "Integrated" || Horizontal;
     }
 
+    private static IEnumerable<CodeInstruction> CommandDividers(IEnumerable<CodeInstruction> instructions)
+    {
+        foreach (var op in instructions)
+        {
+            yield return op;
+            if (op.operand is MethodInfo {Name:"get_PlateRim"} or FieldInfo {Name:"PlateRim"})
+                yield return new(OpCodes.Call,AccessTools.Method(typeof(NativeHud),nameof(CommandRim)));
+        }
+    }
+
+    private static Vector4 CommandRim(Vector4 color) => Settings.Command=="Compact" ? Vector4.Zero : color;
+
     private static bool Jobs(object canvas, ref UiRect r, ref float s)
     {
         if (Horizontal) r = r with { X = r.X - 58*s, Width = r.Width + 58*s };
@@ -329,6 +343,15 @@ internal static class NativeHud
     private static IEnumerable<CodeInstruction> JobList(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
         var code = instructions.ToList();
+        // Route at the call site so JIT inlining of ForgedButton cannot leave
+        // the field actions in their original row. Older clients omit silent.
+        for (int i=code.Count-1;i>=0;i--)
+        {
+            if (!code[i].Calls(Button)) continue;
+            code[i].opcode=OpCodes.Call;
+            code[i].operand=AccessTools.Method(typeof(NativeHud),nameof(FieldButton));
+            if (!ButtonHasSilent) code.Insert(i,new CodeInstruction(OpCodes.Ldc_I4_0));
+        }
         // Both Selected() and Lead() converge at the character store. Branch
         // immediately afterwards, before the job count is left on the stack
         // across Scroll(). The field actions still need the stored character.
@@ -367,7 +390,7 @@ internal static class NativeHud
         if (jobs) AccessTools.Property(__instance.GetType(), "LastBounds").SetValue(__instance, default(UiRect));
     }
 
-    private static bool Grid => OrderMode is "Grid" or "Column";
+    private static bool Grid => OrderMode == "Grid";
     private static readonly string[] Short = ["BLK","HLD","PSV","JOB","RNG","TNT","SNK","RSC","MED","PRP"];
     private static readonly MethodInfo KitId = AccessTools.Method(Ui("Kit.KitMotion"), "Id",
         [typeof(uint), typeof(int), typeof(int)]);
@@ -377,6 +400,17 @@ internal static class NativeHud
         .ToDictionary(i => i < 7 ? Id(832,i) : Id(928,i-7));
 
     private static bool Stance(ulong id, ref UiRect r, ref string label) => Arrange(id, ref r, ref label);
+    private static readonly MethodInfo Toggle=AccessTools.Method(Ui("Kit.KitCanvas"),"StanceToggle");
+    private static bool FieldButton(object canvas,ulong id,UiRect r,string label,bool selected,
+        bool danger,bool disabled,float fontSize,bool uppercase,string? tooltip,bool silent)
+    {
+        if (Grid && OrderIds.TryGetValue(id,out int index) && index>=7)
+            return Toggle.Invoke(canvas,[id,r,label,selected,disabled,tooltip]) is true;
+        return Button.Invoke(canvas,ButtonHasSilent
+            ? [id,r,label,selected,danger,disabled,fontSize,uppercase,tooltip,silent]
+            : [id,r,label,selected,danger,disabled,fontSize,uppercase,tooltip]) is true;
+    }
+
     private static bool ActionButton(ulong id, ref UiRect r, ref string label)
     {
         if (Horizontal && command.Width > 0 && NavIds.TryGetValue(id, out int nav))
@@ -397,9 +431,7 @@ internal static class NativeHud
         float s = commandScale;
         float x = command.X + (Horizontal ? 0 : 58*s);
         float y = command.Y;
-        if (OrderMode == "Column")
-            r = new(x+6*s, y+(2+i*16.5f)*s, 104*s, 16*s);
-        else if (Grid)
+        if (Grid)
             r = new(x + (4 + i%2*55)*s, y + (6 + i/2*32)*s, 53*s, 29*s);
         else if (Horizontal && i < 7)
             r = new(x + 8*s, y + (8 + i*23)*s, 100*s, 20*s);
