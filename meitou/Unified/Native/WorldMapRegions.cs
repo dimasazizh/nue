@@ -45,6 +45,15 @@ internal static class WorldMapRegions
         names = Preferences.Current.Labels;
         showFill = Preferences.Current.Fill;
         var tab = NativeHud.Ui("Hud.OverviewMapTab");
+        // Older clients have no filter card. Keep their toolbar intact.
+        if (AccessTools.Method(tab,"ResolveFiltersRect") is {} resolve &&
+            AccessTools.Method(tab,"DrawFiltersCard") is {} card &&
+            AccessTools.Method(tab,"DrawFilterRow") is {} row)
+        {
+            filterRow=row;
+            context.Harmony.Patch(resolve,postfix:new HarmonyMethod(typeof(WorldMapRegions),nameof(ExtendFilters)));
+            context.Harmony.Patch(card,postfix:new HarmonyMethod(typeof(WorldMapRegions),nameof(DrawRegionFilters)));
+        }
         context.Harmony.Patch(AccessTools.Method(tab, "Draw"),
             prefix: new HarmonyMethod(typeof(WorldMapRegions), nameof(NativeToolbar)));
         context.Harmony.Patch(AccessTools.Method(tab, "DrawMapSurface"),
@@ -78,6 +87,31 @@ internal static class WorldMapRegions
     }
 
     private static UiRect viewport;
+    private static MethodInfo? filterRow;
+    private static UiRect filterBounds;
+    private const float RegionRowsHeight=3*25;
+
+    private static void ExtendFilters(float s,ref UiRect __result)
+    {
+        if (viewport.Width<=0) return;
+        // Map input and marker hover use this same rectangle.
+        filterBounds=__result=__result with {Height=__result.Height+RegionRowsHeight*s};
+    }
+
+    private static void DrawRegionFilters(object canvas,UiRect r,float s)
+    {
+        if (viewport.Width<=0) return;
+        float y=r.Y+r.Height-(RegionRowsHeight+10)*s;
+        void Row(int id,string key,string label,bool active,Vector4 colour)
+        {
+            object[] args=[canvas,y,r.X+10*s,r.Width-20*s,id,colour,label,active,s];
+            if ((bool)filterRow!.Invoke(null,args)! != active) Choose(key);
+            y=(float)args[1];
+        }
+        Row(100,"biomes","Biomes",layer is "biomes" or "combined",new(.53f,.71f,.41f,1));
+        Row(101,"political","Political",layer is "political" or "combined",new(.88f,.63f,.32f,1));
+        Row(102,"names","Labels",names,new(.87f,.82f,.72f,1));
+    }
     private static readonly PropertyInfo Renderer = AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"), "Renderer");
     private static readonly PropertyInfo Input = AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"), "Input");
     private static readonly PropertyInfo Pointer = AccessTools.Property(Input.PropertyType, "Pointer");
@@ -87,13 +121,14 @@ internal static class WorldMapRegions
 
     private static void NativeToolbar(object canvas, object player, ref UiRect r, float s)
     {
+        filterBounds=default;
         // Replica sessions do not carry the population system used by these overlays.
         if (NativeSubject.Session(player) is not Meitou.Game.Host.WorldSession)
         {
             viewport=default;
             return;
         }
-        float w = Math.Min(122*s, r.Width/5);
+        float w = Math.Min(122*s, r.Width/(filterRow==null?5:2));
         var button = new UiRect(r.X, r.Y, w - 3*s, 27*s);
         void Toggle(int index, string key, string label, bool on)
         {
@@ -101,10 +136,13 @@ internal static class WorldMapRegions
                 Choose(key);
         }
         Toggle(0, "elevation", "Default", layer == "elevation");
-        Toggle(1, "biomes", "Biomes", layer is "biomes" or "combined");
-        Toggle(2, "political", "Political", layer is "political" or "combined");
-        Toggle(3, "names", "Labels", names);
-        Toggle(4, "fill", "Fill", showFill);
+        if (filterRow==null)
+        {
+            Toggle(1, "biomes", "Biomes", layer is "biomes" or "combined");
+            Toggle(2, "political", "Political", layer is "political" or "combined");
+            Toggle(3, "names", "Labels", names);
+        }
+        Toggle(filterRow==null?4:1, "fill", "Fill", showFill);
         r = r with { Y = r.Y + 32*s, Height = r.Height - 32*s };
         viewport = new(r.X + 3*s, r.Y + 3*s, r.Width - 6*s, r.Height - 48*s);
     }
@@ -118,7 +156,8 @@ internal static class WorldMapRegions
         var renderer = Renderer.GetValue(canvas)!;
         var input=Input.GetValue(canvas);
         var pointer=(Vector2)Pointer.GetValue(input)!;
-        int Hover(WorldMapRegionMesh mesh)=>Blocked.GetValue(input) is true?-1:mesh.HoveredRegion(imageBounds,clip,pointer);
+        int Hover(WorldMapRegionMesh mesh)=>Blocked.GetValue(input) is true || filterBounds.Contains(pointer.X,pointer.Y)
+            ? -1 : mesh.HoveredRegion(imageBounds,clip,pointer);
         int hovered=Hover(state.Mesh!);
         state.Mesh!.DrawNative(renderer, imageBounds, clip, state.Colours, showFill, hovered);
         if (state.Borders is {} borders)

@@ -17,7 +17,8 @@ internal sealed partial class NativeInventory
     {
         internal static readonly Type Runtime=NativeHud.Ui("TooltipRuntime");
         internal static readonly Type Tip=AccessTools.Inner(Runtime,"ItemTip");
-        internal static readonly MethodInfo Lines=AccessTools.Method(Runtime,"ItemLines");
+        internal static readonly MethodInfo? WithMods=AccessTools.Method(Runtime,"ItemLines",[Tip,typeof(bool)]);
+        internal static readonly MethodInfo Lines=WithMods ?? AccessTools.Method(Runtime,"ItemLines",[Tip]);
         internal static readonly MethodInfo Of=AccessTools.Method(Tip,"Of",
             [typeof(InventoryItemView),typeof(TradeItemView),typeof(string)]);
         internal static readonly PropertyInfo Record=AccessTools.Property(Tip,"Record");
@@ -29,7 +30,24 @@ internal sealed partial class NativeInventory
     }
 
     internal static void InstallComparison(ModContext context) =>
-        context.Harmony.Patch(Comparison.Lines,postfix:new HarmonyMethod(typeof(NativeInventory),nameof(CompareGear)));
+        context.Harmony.Patch(Comparison.Lines,postfix:new HarmonyMethod(typeof(NativeInventory),
+            Comparison.WithMods==null ? nameof(CompareGear) :
+            Comparison.Lines.ReturnType==typeof(List<TooltipLine>) ? nameof(CompareGearList) : nameof(CompareGearWithMods)));
+
+    // Meitou also requests a second tooltip for the equipped item with mods disabled.
+    private static void CompareGearWithMods(object __instance,object __0,bool __1,ref IReadOnlyList<TooltipLine> __result)
+    {
+        if (__1) CompareGear(__instance,__0,ref __result);
+    }
+
+    // 0.47 returns a concrete list. Harmony needs the exact by-ref return type.
+    private static void CompareGearList(object __instance,object __0,bool __1,ref List<TooltipLine> __result)
+    {
+        if (!__1) return;
+        IReadOnlyList<TooltipLine> lines=__result;
+        CompareGear(__instance,__0,ref lines);
+        __result=(List<TooltipLine>)lines;
+    }
 
     private static void CompareGear(object __instance,object __0,ref IReadOnlyList<TooltipLine> __result)
     {
@@ -59,7 +77,8 @@ internal sealed partial class NativeInventory
         {
             Comparison.Reading=true;
             var other=Comparison.Of.Invoke(null,[equipped,null,null]);
-            worn=(IReadOnlyList<TooltipLine>)Comparison.Lines.Invoke(__instance,[other])!;
+            worn=(IReadOnlyList<TooltipLine>)Comparison.Lines.Invoke(__instance,
+                Comparison.WithMods==null ? [other] : [other,false])!;
         }
         finally
         {

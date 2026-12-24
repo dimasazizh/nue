@@ -61,13 +61,20 @@ internal static partial class EquipmentLayout
             });
         }
         ExtraSlots=extraSlots;
+        // Living Wasteland registers attachment 11 first. Keep its section ID
+        // throughout layout, hit testing, and item transfers.
+        LivingNeck=ModSlots.SectionOf(11)=="lw_neck";
+        string neck=LivingNeck?"lw_neck":"neck";
+        int index=Array.FindIndex(Tiles,t=>t.Title=="Neck");
+        Tiles[index]=(neck,neck+"Label","Neck",431,278);
+        Extras[2]=FullRight[3]=neck;
         if (ExtraSlots)
         {
             Slot("eyes_eyes","Eyes",4,3,1);
             Slot("eyes_hats","Extra Hat",3,3,1,true);
             Slot("eyes_belts","Extra Belt",14,3,1,true);
             Slot("gloves","Hands",10,2,2,limit:4);
-            Slot("neck","Neck",11,2,2);
+            if (!LivingNeck) Slot("neck","Neck",11,2,2);
             context.Harmony.Patch(AccessTools.Method(typeof(CharacterAppearance),"WornArmour"),
                 postfix:new HarmonyMethod(typeof(EquipmentLayout),nameof(RestoreWornLayers)));
             context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("InventoryLayout"),"AddModSlots"),
@@ -212,7 +219,7 @@ internal static partial class EquipmentLayout
         // are applied after the native item controls have been generated.
         foreach (var tile in Tiles)
         {
-            if (!ExtraSlots && Extras.Contains(tile.Key)) continue;
+            if (!ExtraSlots && Extras.Contains(tile.Key) && tile.Key!="lw_neck") continue;
             Place(tile.Key,tile.X,tile.Y,80,60);
             Place(tile.Label,tile.X,tile.Y-19,80,18);
         }
@@ -239,7 +246,7 @@ internal static partial class EquipmentLayout
         ("legs","lbPants","Pants",431,536),("boots","lbBoots","Boots",431,622)
     ];
 
-    private static readonly HashSet<string> EquipmentLabels=[..Tiles.Select(tile=>tile.Label),"lbWeapon1_2"];
+    private static readonly HashSet<string> EquipmentLabels=[..Tiles.Select(tile=>tile.Label),"lbWeapon1_2","lw_neckLabel"];
     internal static bool EquipmentCaption(string name)=>EquipmentLabels.Contains(name);
 
     private static readonly FieldInfo Player = AccessTools.Field(NativeHud.Ui("ScreenRouter"),"<player>P");
@@ -403,11 +410,11 @@ internal static partial class EquipmentLayout
             controls[root]=controls[root] with {Bounds=page.Area,Clip=page.Area,Pickable=false};
             InventoryPage.Grid(player,id,controls,owner,page.Main,unit);
         }
-        float pitch=embedded && !ExtraSlots ? Math.Max(80,(page.View.Height/unit-110)/4) : 94;
+        float pitch=embedded && !ExtraSlots ? Math.Max(80,(page.View.Height/unit-110)/(RightSlots.Length-1)) : 94;
         bool inspect=!embedded && NativeInventory.Inspecting(right,owner.Id);
         foreach (var tile in Tiles)
         {
-            if (!ExtraSlots && Extras.Contains(tile.Key)) continue;
+            if (!ExtraSlots && Extras.Contains(tile.Key) && tile.Key!="lw_neck") continue;
             var area=new UiRect(body+tile.X*unit,y+tile.Y*unit,80*unit,60*unit);
             if (embedded)
             {
@@ -522,7 +529,9 @@ internal static partial class EquipmentLayout
     private static readonly string[] FullLeft=["back","back_2","hip","shirt","gloves","belt","eyes_belts"];
     private static readonly string[] BasicRight=["backpack_attach","head","armour","legs","boots"];
     private static readonly string[] BasicLeft=["back","back_2","hip","shirt","belt"];
-    internal static string[] RightSlots=>ExtraSlots?FullRight:BasicRight;
+    internal static bool LivingNeck {get;private set;}
+    private static readonly string[] BasicWithNeck=["backpack_attach","head","lw_neck","armour","legs","boots"];
+    internal static string[] RightSlots=>ExtraSlots?FullRight:LivingNeck?BasicWithNeck:BasicRight;
     internal static string[] LeftSlots=>ExtraSlots?FullLeft:BasicLeft;
     internal static readonly string[] Limbs=["left_arm_replace","right_arm_replace","left_leg_replace","right_leg_replace"];
 

@@ -22,7 +22,7 @@ internal readonly record struct TradeLayout(bool Right,int Extra=-1)
     internal static UiRect Middle=>Count==3?Column(-1):new(Area.X+Area.Width*.41f,Area.Y+58*S,Area.Width*.18f,Area.Height-58*S);
     internal UiRect Side=>Count>2?Column(Index):new(Area.X+(Right?.596f:0)*Area.Width,Middle.Y,Area.Width*.404f,Middle.Height);
     internal float Pitch=>Math.Min(Side.Height*.50f/7,Side.Width/9);
-    private float SlotPitch=>EquipmentLayout.ExtraSlots?Pitch:Pitch*7/5;
+    private float SlotPitch=>EquipmentLayout.ExtraSlots?Pitch:Pitch*7/EquipmentLayout.RightSlots.Length;
     internal float SlotWidth=>Math.Min((Side.Width-4*Pitch-48*S)/(EquipmentLayout.ExtraSlots?3:2),SlotPitch*1.45f);
     internal UiRect Preview=>Count>2?new(Side.X+Side.Width/2-Pitch*2,Side.Y+40*S,Pitch*4,Pitch*(EquipmentLayout.ExtraSlots?7:6)):new(Side.X+(Side.Width-Pitch*4-(EquipmentLayout.ExtraSlots?SlotWidth+6*S:0))/2,
         Side.Y+40*S,Pitch*4,Pitch*7);
@@ -52,6 +52,7 @@ internal readonly record struct TradeLayout(bool Right,int Extra=-1)
         return new(x,Preview.Y+row*SlotPitch,SlotWidth,SlotPitch-4*S);
     }
     private static readonly string[] CompactLeft=["eyes_hats","head","eyes_eyes","neck","armour","shirt"];
+    private static readonly string[] SimpleWithNeck=["back","back_2","head","lw_neck","armour","shirt"];
     private static readonly string[] CompactRight=["gloves","belt","eyes_belts","legs","boots","backpack_attach"];
     private static readonly string[] SimpleLeft=["back","back_2","head","armour","shirt"];
     private static readonly string[] SimpleRight=["hip","backpack_attach","belt","legs","boots"];
@@ -61,7 +62,8 @@ internal readonly record struct TradeLayout(bool Right,int Extra=-1)
         int weapon=key switch {"back"=>0,"back_2"=>1,"hip"=>2,_=>-1};
         if(EquipmentLayout.ExtraSlots && weapon>=0)
             return new(Side.X+(Side.Width-width)/2+(weapon-1)*(width+6*S),Preview.Y+6*Pitch,width,Pitch-4*S);
-        var left=EquipmentLayout.ExtraSlots?CompactLeft:SimpleLeft;
+        if (key=="lw_neck" && EquipmentLayout.ExtraSlots) key="neck";
+        var left=EquipmentLayout.ExtraSlots?CompactLeft:EquipmentLayout.LivingNeck?SimpleWithNeck:SimpleLeft;
         var right=EquipmentLayout.ExtraSlots?CompactRight:SimpleRight;
         int row=Array.IndexOf(left,key);
         float x=Side.X+5*S;

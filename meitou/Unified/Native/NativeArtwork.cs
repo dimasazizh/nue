@@ -57,7 +57,7 @@ internal static partial class NativeArtwork
             "back" or "back_2" or "hip"=>0,
             "shirt"=>1, "gloves"=>2, "belt" or "eyes_belts"=>3,
             "backpack_attach"=>4, "eyes_hats"=>5, "head"=>6, "eyes_eyes"=>7,
-            "neck"=>8, "armour"=>9, "legs"=>10, "boots"=>11,
+            "neck" or "lw_neck"=>8, "armour"=>9, "legs"=>10, "boots"=>11,
             _=>-1
         };
         bool darkSlots=__3;
