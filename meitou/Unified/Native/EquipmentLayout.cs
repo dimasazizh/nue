@@ -441,6 +441,7 @@ internal static partial class EquipmentLayout
             }
             PositionToggle("slot-vis-");
             PositionToggle("slot-vis-dye-");
+            if (tile.Key=="head") PositionToggle("slot-vis-hair-");
             int veil=controls.FindIndex(c=>c.Name=="slot-hidden-veil-"+tile.Key);
             if (veil>=0) controls[veil]=controls[veil] with {Bounds=area,Clip=area};
             int label=controls.FindIndex(c=>c.Name==tile.Label);
