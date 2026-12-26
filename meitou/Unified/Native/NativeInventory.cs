@@ -27,7 +27,7 @@ internal sealed partial class NativeInventory
     private static readonly MethodInfo Owner = AccessTools.Method(Inventory.PropertyType, "WindowCharacter");
     private static readonly PropertyInfo Renderer = AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"), "Renderer");
     private static readonly MethodInfo Meter = AccessTools.Method(Renderer.PropertyType, "Rect");
-    private static readonly MethodInfo Texture = AccessTools.Method(Renderer.PropertyType, "Texture");
+    private static readonly TextureDraw Texture = new(Renderer.PropertyType, "Texture");
     private static readonly MethodInfo Text = AccessTools.Method(NativeHud.Ui("Kit.KitCanvas"), "DrawCenteredText");
     private static readonly PropertyInfo Input = AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"), "Input");
     private static readonly MethodInfo Edit = AccessTools.Method(NativeHud.Ui("Kit.KitCanvas"), "EditableLabel");

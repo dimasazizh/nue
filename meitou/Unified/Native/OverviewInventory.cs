@@ -159,8 +159,13 @@ internal static partial class OverviewInventory
         settings=options;
         includeInventory=options.Inventory;
         if (includeInventory) InventoryPage.Install(context);
-        context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("PortraitBar"),"PortraitWanted"),
-            postfix:new HarmonyMethod(typeof(OverviewInventory),nameof(OverviewMembers)));
+        var bar = NativeHud.Ui("PortraitBar");
+        if (AccessTools.DeclaredMethod(bar, "PortraitWanted", Type.EmptyTypes) is {} wanted)
+            context.Harmony.Patch(wanted, postfix: new HarmonyMethod(typeof(OverviewInventory), nameof(OverviewMembers)));
+        else if (AccessTools.DeclaredMethod(bar, "EnsureMemberCache") is {} cache)
+            context.Harmony.Patch(cache, transpiler: new HarmonyMethod(typeof(OverviewInventory), nameof(IncludeSquadPortraits)));
+        else
+            context.Log("NUE could not locate the portrait cache. Using native portrait selection.");
         var overview=NativeHud.Ui("Hud.MeitouOverviewWindow");
         HarmonyMethod Hook(string method)=>new(typeof(OverviewInventory),method);
         if (includeInventory) context.Harmony.Patch(Owner,postfix:Hook(nameof(KeepVendorLead)));
@@ -533,6 +538,22 @@ internal static partial class OverviewInventory
     }
 
     // Keep the native squad first so HUD cell assignments remain stable.
+    // Since 0.49 the cache uses the squad window flag both to invalidate cells
+    // and to allocate portraits. Extend that decision only inside this method.
+    private static IEnumerable<CodeInstruction> IncludeSquadPortraits(IEnumerable<CodeInstruction> instructions)
+    {
+        foreach (var instruction in instructions)
+        {
+            yield return instruction;
+            if (instruction.operand is MethodInfo { Name: "get_SquadsShown" } getter &&
+                getter.ReturnType == typeof(bool) && instruction.Calls(getter))
+                yield return CodeInstruction.Call(typeof(OverviewInventory), nameof(WantSquadPortraits));
+        }
+    }
+
+    private static bool WantSquadPortraits(bool shown) => shown || BarterOpen(currentPlayer) ||
+        (lastTab is Tab or TradeTab or SkillsTab && lastPlayer != null && OpenOverview(lastPlayer));
+
     private static void OverviewMembers(List<CharacterSnapshot> __result)
     {
         var player=BarterOpen(currentPlayer)?currentPlayer:lastTab is Tab or TradeTab or SkillsTab?lastPlayer:null;

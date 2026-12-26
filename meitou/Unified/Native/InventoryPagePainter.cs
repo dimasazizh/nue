@@ -107,7 +107,7 @@ internal sealed partial class NativeInventory
                 else if (c.Name.EndsWith("-icon",StringComparison.Ordinal))
                 {
                     if (!flights.ContainsKey(c.Name[..^5]))
-                        LimbInput.Icon.Invoke(null,[canvas,LimbInput.Textures.GetValue(player),c]);
+                        LimbInput.DrawIcon(canvas,player,LimbInput.Textures.GetValue(player),c,scale);
                 }
                 else if (c.Properties.ContainsKey("tooltip_item"))
                 {
@@ -163,7 +163,7 @@ internal sealed partial class NativeInventory
     internal static void FinishPage(object canvas,object player)
     {
         primary.Show(canvas,player,"inventory");
-        PaintFlights(canvas,player);
+        PaintFlights(canvas,player,InventoryPage.Current.Scale);
         partner.subject=null;
     }
 

@@ -29,8 +29,7 @@ internal static partial class OverviewInventory
     private static class Pins
     {
         internal static readonly MethodInfo Free=AccessTools.Method(Inventory.PropertyType,"FreePinnedSlot"),
-            Bag=AccessTools.Method(Inventory.PropertyType,"BagOf",[typeof(string)])
-                ?? AccessTools.Method(Inventory.PropertyType,"PinnedBagOf",[typeof(string)]),
+            Bag=AccessTools.Method(Inventory.PropertyType,"BagOf",[typeof(string)]),
             Set=AccessTools.Method(Host,"SetPinned",[typeof(string),typeof(bool)]);
         internal static readonly FieldInfo LimbOwner=AccessTools.Field(Inventory.PropertyType,"LimbsOwner");
         internal static readonly FieldInfo Map=AccessTools.Field(Inventory.PropertyType,"PinnedInventories");
@@ -323,7 +322,7 @@ internal sealed partial class NativeInventory
         var renderer=Renderer.GetValue(canvas);
         foreach(var (bounds,color) in tradeBorders)
             Meter.Invoke(renderer,[bounds,Vector4.Zero,0f,color,Math.Max(1f,TradeLayout.S),0f]);
-        if (itemPlayer!=null) PaintFlights(canvas,itemPlayer);
+        if (itemPlayer!=null) PaintFlights(canvas,itemPlayer,TradeLayout.S);
     }
 
     private void TradeSide(object canvas,CharacterSnapshot member,bool right,int extra=-1)

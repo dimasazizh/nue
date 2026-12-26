@@ -19,7 +19,7 @@ if ($Version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
 if ($manifest.gameVersion -notmatch '^>=(\d+\.\d+\.\d+)$') { throw 'Expected a minimum MeitouClient version in meitou.json.' }
 $baseline = $Matches[1]
 if ([string]::IsNullOrWhiteSpace($MeitouDir)) {
-    $roots = 'C:\Portable\MeitouKenshi\versions', 'C:\Portable\Kenshi\versions'
+    $roots = 'C:\Portables\MeitouKenshi\versions', 'C:\Portables\Kenshi\versions', 'C:\Portable\MeitouKenshi\versions', 'C:\Portable\Kenshi\versions'
     $clientVersion = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'meitou/Unified/client-version.txt') -Raw).Trim()
     if ($clientVersion -notmatch '^\d+\.\d+\.\d+$' -or [version]$clientVersion -lt [version]$baseline) {
         throw 'Invalid MeitouClient reference version.'

@@ -22,7 +22,7 @@ internal static class CharacterNameReveal
         // visibility override and stealth checks, changing only ShowNames reads.
         var visibility = new HarmonyMethod(typeof(CharacterNameReveal), nameof(OverrideVisibility));
         foreach (var method in AccessTools.GetDeclaredMethods(view))
-            if (method.Name is "AddNameTags" or "AddTag" or "TagClearance" or "Subtitles" or "ResolveTag")
+            if (method.Name is "AddNameTags" or "GatherTags" or "AddTag" or "TagClearance" or "Subtitles" or "ResolveTag")
                 context.Harmony.Patch(method, transpiler: visibility);
     }
 

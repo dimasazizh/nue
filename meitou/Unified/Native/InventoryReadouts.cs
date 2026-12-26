@@ -116,9 +116,7 @@ internal sealed partial class NativeInventory
     private static readonly string[] Views=["Empty","Spider chart","Armor stack graph","Health bars"];
     private int inspectorView;
     private static readonly System.Reflection.FieldInfo SplitStacks=AccessTools.Field(NativeHud.Ui("InventoryWindows"),"SplitStacks");
-    private static readonly System.Reflection.PropertyInfo? SessionRotation=AccessTools.Property(typeof(ClientSession),"RotateItems");
-    private static readonly System.Reflection.FieldInfo? LegacyRotation=SessionRotation==null
-        ? AccessTools.Field(NativeHud.Ui("InventoryWindows"),"RotateItems") : null;
+    private static readonly System.Reflection.PropertyInfo SessionRotation=AccessTools.Property(typeof(ClientSession),"RotateItems");
     internal static void ResetInspector() =>
         primary.inspectorView=Math.Max(0,Array.IndexOf(Views,inspectorSettings?.InventoryInspector));
 

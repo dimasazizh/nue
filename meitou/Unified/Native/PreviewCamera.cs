@@ -31,8 +31,7 @@ internal sealed partial class NativeInventory
     private float framePadding, eyeHeight;
     private static class StageFields
     {
-        internal static readonly System.Reflection.MethodInfo Index = AccessTools.Method(Render, "StageLiveIndex",[typeof(long)])
-            ?? AccessTools.Method(Render, "LiveIndex",[typeof(long)]);
+        internal static readonly System.Reflection.MethodInfo Index = AccessTools.Method(Render, "LiveIndex",[typeof(long)]);
         internal static readonly System.Reflection.FieldInfo Instances = AccessTools.Field(Render, "_live");
         private static readonly Type Live = Instances.FieldType.GetElementType()!;
         internal static readonly System.Reflection.FieldInfo World = AccessTools.Field(Live, "World"),

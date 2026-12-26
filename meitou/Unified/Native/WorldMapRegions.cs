@@ -48,9 +48,10 @@ internal static class WorldMapRegions
         // Older clients have no filter card. Keep their toolbar intact.
         if (AccessTools.Method(tab,"ResolveFiltersRect") is {} resolve &&
             AccessTools.Method(tab,"DrawFiltersCard") is {} card &&
-            AccessTools.Method(tab,"DrawFilterRow") is {} row)
+            ResolveFilterRow(tab) is {} row)
         {
             filterRow=row;
+            filterRowNeedsPlayer=row.GetParameters().Length==11;
             context.Harmony.Patch(resolve,postfix:new HarmonyMethod(typeof(WorldMapRegions),nameof(ExtendFilters)));
             context.Harmony.Patch(card,postfix:new HarmonyMethod(typeof(WorldMapRegions),nameof(DrawRegionFilters)));
         }
@@ -88,6 +89,18 @@ internal static class WorldMapRegions
 
     private static UiRect viewport;
     private static MethodInfo? filterRow;
+    private static bool filterRowNeedsPlayer;
+    private static MethodInfo? ResolveFilterRow(Type tab)
+    {
+        const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.ExactBinding;
+        var canvas = NativeHud.Ui("Kit.KitCanvas");
+        var player = typeof(IMod).Assembly.GetType("Meitou.Game.PlayerInterface", true)!;
+        Type[] row = [typeof(float).MakeByRefType(), typeof(float), typeof(float), typeof(int),
+            typeof(Vector4), typeof(string), typeof(bool), typeof(float)];
+        var method = tab.GetMethod("DrawFilterRow", flags, null, [canvas, player, .. row, typeof(string)], null)
+            ?? tab.GetMethod("DrawFilterRow", flags, null, [canvas, .. row], null);
+        return method?.ReturnType == typeof(bool) ? method : null;
+    }
     private static UiRect filterBounds;
     private const float RegionRowsHeight=3*25;
 
@@ -98,15 +111,19 @@ internal static class WorldMapRegions
         filterBounds=__result=__result with {Height=__result.Height+RegionRowsHeight*s};
     }
 
-    private static void DrawRegionFilters(object canvas,UiRect r,float s)
+    private static void DrawRegionFilters(object canvas,object player,UiRect r,float s)
     {
         if (viewport.Width<=0) return;
         float y=r.Y+r.Height-(RegionRowsHeight+10)*s;
         void Row(int id,string key,string label,bool active,Vector4 colour)
         {
-            object[] args=[canvas,y,r.X+10*s,r.Width-20*s,id,colour,label,active,s];
+            // 0.50 inserted player before ref y and appended an optional icon group.
+            float x=r.X+10*s, width=r.Width-20*s;
+            object[] args=filterRowNeedsPlayer
+                ? [canvas,player,y,x,width,id,colour,label,active,s,Type.Missing]
+                : [canvas,y,x,width,id,colour,label,active,s];
             if ((bool)filterRow!.Invoke(null,args)! != active) Choose(key);
-            y=(float)args[1];
+            y=(float)args[filterRowNeedsPlayer ? 2 : 1];
         }
         Row(100,"biomes","Biomes",layer is "biomes" or "combined",new(.53f,.71f,.41f,1));
         Row(101,"political","Political",layer is "political" or "combined",new(.88f,.63f,.32f,1));

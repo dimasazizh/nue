@@ -40,9 +40,7 @@ internal sealed partial class NativeInventory
     }
     private static readonly FieldInfo InstallField=AccessTools.Field(Game("GameHost"),"Install");
     private static readonly PropertyInfo Production=AccessTools.Property(Game("PlayerInterface"),"Production");
-    private static readonly PropertyInfo? Focus=AccessTools.Property(Production.PropertyType,"CraftFocus");
-    private static readonly FieldInfo? FocusField=AccessTools.Field(Production.PropertyType,"CraftFocus");
-    private static readonly FieldInfo? HoveredRecipe=AccessTools.Field(NativeHud.Ui("Hud.OverviewCraftTab"),"_hoveredItemKey");
+    private static readonly PropertyInfo Focus=AccessTools.Property(Production.PropertyType,"CraftFocus");
     private static float stationWidth;
     private static CharacterAppearance? mannequin,sourceLook;
     private static string? wornRecord;
@@ -110,7 +108,7 @@ internal sealed partial class NativeInventory
         __result.Projection=Matrix4x4.CreateOrthographic(width,height,.1f,2*clearance);
     }
 
-    private static void PreviewRecipe(object __instance,object canvas,object player,CraftView? craft,
+    private static void PreviewRecipe(object canvas,object player,CraftView? craft,
         IReadOnlyList<CraftOptionView> options,ref UiRect r,float s,int ____hoveredQueueIndex)
     {
         if(inspectorSettings?.CraftPreview!=true || stationWidth<=0 || r.Width<=stationWidth+10*s) return;
@@ -122,7 +120,7 @@ internal sealed partial class NativeInventory
         var prod=Production.GetValue(player);
         string? key=craft!=null && (uint)____hoveredQueueIndex<(uint)craft.Queue.Count
             ? craft.Queue[____hoveredQueueIndex].Key
-            : (HoveredRecipe?.GetValue(__instance) ?? Focus?.GetValue(prod) ?? FocusField?.GetValue(prod)) as string;
+            : Focus.GetValue(prod) as string;
         if(key!=rotatingRecipe)
         {
             rotatingRecipe=key;
