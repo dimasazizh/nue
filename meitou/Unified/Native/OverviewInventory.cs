@@ -375,7 +375,7 @@ internal static partial class OverviewInventory
             && !((List<string>)Stack.GetValue(host)!).Contains("overview");
     }
 
-    private static bool requestNativeInventory,openingNativeInventory,requestClose;
+    private static bool requestNativeInventory,requestClose;
     private static void EndOverview(object player,object canvas,bool __result)
     {
         Motion.Finish(player,canvas);
@@ -398,9 +398,7 @@ internal static partial class OverviewInventory
             lastPlayer=null;
             Close.Invoke(hostScreens,["overview"]);
             CloseInventory.Invoke(Inventory.GetValue(player),null);
-            openingNativeInventory=true;
-            try { AccessTools.Method(Player,"ToggleWindow",[typeof(string)]).Invoke(player,["inventory"]); }
-            finally { openingNativeInventory=false; }
+            AccessTools.Method(Player,"ToggleWindow",[typeof(string)]).Invoke(player,["inventory"]);
             SyncPause(player);
             return;
         }
