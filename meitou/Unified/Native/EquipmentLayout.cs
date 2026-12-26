@@ -61,9 +61,9 @@ internal static partial class EquipmentLayout
             });
         }
         ExtraSlots=extraSlots;
-        // Living Wasteland registers attachment 11 first. Keep its section ID
-        // throughout layout, hit testing, and item transfers.
-        LivingNeck=ModSlots.SectionOf(11)=="lw_neck";
+        // When NUE initializes first, leave attachment 11 free for Living Wasteland.
+        LivingNeck=ModSlots.SectionOf(11)=="lw_neck" || context.Data.Files.Any(file =>
+            Path.GetFileName(file.Replace('\\','/')).Equals("LivingWasteland.mod",StringComparison.OrdinalIgnoreCase));
         string neck=LivingNeck?"lw_neck":"neck";
         int index=Array.FindIndex(Tiles,t=>t.Title=="Neck");
         Tiles[index]=(neck,neck+"Label","Neck",431,278);
@@ -427,15 +427,20 @@ internal static partial class EquipmentLayout
                 area=new UiRect(body+column*unit,y+(39+pitch*row)*unit,80*unit,60*unit);
             }
             Position(controls,tile.Key,area,area.Width,area.Height);
-            int eye=controls.FindIndex(c=>c.Name=="slot-vis-"+tile.Key);
-            if (eye>=0)
+            float toggleTop=area.Y+2*unit;
+            void PositionToggle(string prefix)
             {
+                int eye=controls.FindIndex(c=>c.Name==prefix+tile.Key);
+                if (eye<0) return;
                 var eb=controls[eye].Bounds;
                 float ew=eb.Width>0 ? eb.Width : 16*unit;
                 float eh=eb.Height>0 ? eb.Height : 16*unit;
-                var eyeRect=new UiRect(area.X+area.Width-ew-2*unit,area.Y+2*unit,ew,eh);
+                var eyeRect=new UiRect(area.X+area.Width-2*unit-ew,toggleTop,ew,eh);
                 controls[eye]=controls[eye] with {Bounds=eyeRect,Clip=eyeRect};
+                toggleTop=eyeRect.Y+eh+2*unit;
             }
+            PositionToggle("slot-vis-");
+            PositionToggle("slot-vis-dye-");
             int veil=controls.FindIndex(c=>c.Name=="slot-hidden-veil-"+tile.Key);
             if (veil>=0) controls[veil]=controls[veil] with {Bounds=area,Clip=area};
             int label=controls.FindIndex(c=>c.Name==tile.Label);
