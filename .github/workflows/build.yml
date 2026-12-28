@@ -8,7 +8,7 @@ on:
         required: false
         type: string
       meitou_version:
-        description: Meitou reference version (default and minimum 0.48.0 from client-version.txt)
+        description: Meitou reference version (default 0.55.1, minimum 0.48.0)
         required: false
         type: string
 

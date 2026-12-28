@@ -8,7 +8,6 @@ namespace Nue.Unified;
 
 internal static partial class OverviewInventory
 {
-    private const int SkillsTab=10;
     private static bool SkillsSelected(object player) =>
         (int)GetTab.Invoke(Screens.GetValue(player),["overview","TabsMain"])! == SkillsTab;
 

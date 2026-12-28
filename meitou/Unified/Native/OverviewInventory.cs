@@ -12,8 +12,11 @@ namespace Nue.Unified;
 
 internal static partial class OverviewInventory
 {
-    // Keep the native tab numbers stable for hotkeys, mods and optional multiplayer tabs.
-    private const int Tab = 9;
+    // Reserve 0..9 for Meitou, including hidden Clan, Market and Plots tabs.
+    // These IDs are independent of the display order in Tabs().
+    private const int SkillsTab = 10;
+    private const int TradeTab = 11;
+    private const int Tab = 12;
     private static readonly Type Player = typeof(IMod).Assembly.GetType("Meitou.Game.PlayerInterface", true)!;
     private static readonly FieldInfo Screens = AccessTools.Field(Player,"FaithfulScreens");
     private static readonly Type Host = Screens.FieldType;
@@ -162,7 +165,7 @@ internal static partial class OverviewInventory
         var bar = NativeHud.Ui("PortraitBar");
         if (AccessTools.DeclaredMethod(bar, "PortraitWanted", Type.EmptyTypes) is {} wanted)
             context.Harmony.Patch(wanted, postfix: new HarmonyMethod(typeof(OverviewInventory), nameof(OverviewMembers)));
-        else if (AccessTools.DeclaredMethod(bar, "EnsureMemberCache") is {} cache)
+        else if (AccessTools.DeclaredMethod(bar, "EnsureMemberCache", [typeof(bool)]) is {} cache)
             context.Harmony.Patch(cache, transpiler: new HarmonyMethod(typeof(OverviewInventory), nameof(IncludeSquadPortraits)));
         else
             context.Log("NUE could not locate the portrait cache. Using native portrait selection.");
@@ -436,7 +439,7 @@ internal static partial class OverviewInventory
         if (fading) activeTab=lastTab;
         else if (SkillsSelected(player)) activeTab=SkillsTab;
         else if (shared) activeTab=TradingPage?TradeTab:Tab;
-        // Meitou clamps its own tab index to 0..8 before drawing the strip.
+        // Meitou clamps the index to its native tabs before drawing the strip.
         // An explicit Inventory request reaches this frame before SwitchTab
         // has created the embedded inventory window.
         else if (NativeWindows && (int)GetTab.Invoke(Screens.GetValue(player),["overview","TabsMain"])! == Tab)

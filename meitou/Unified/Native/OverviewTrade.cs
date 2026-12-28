@@ -9,7 +9,6 @@ namespace Nue.Unified;
 
 internal static partial class OverviewInventory
 {
-    private const int TradeTab=11;
     internal static bool TradingPage=>shared && lastTab==TradeTab;
     internal static string? TradeSlot,TradeBag;
     private static CharacterId? partnerId;

@@ -30,7 +30,8 @@ internal static class NativePanelText
         PaperDeckled = AccessTools.Property(Atlas.PropertyType, "PaperDeckled"),
         MessageBanner = AccessTools.Property(Atlas.PropertyType, "MessageBanner");
     private static readonly PropertyInfo RegionValid = AccessTools.Property(PaperInner.PropertyType, "Valid");
-    private static readonly MethodInfo Measure = AccessTools.Method(Renderer, "MeasureText"),
+    private static readonly MethodInfo Measure = AccessTools.Method(Renderer, "MeasureText",
+        [typeof(string),typeof(float),typeof(float),typeof(bool)]),
         MeasureMono = AccessTools.Method(Renderer, "MeasureMonoText"),
         MeasureBanner = AccessTools.Method(Renderer, "MeasureBannerText"),
         LineHeight = AccessTools.Method(Renderer, "LineHeight");

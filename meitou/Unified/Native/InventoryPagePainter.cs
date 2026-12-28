@@ -18,7 +18,8 @@ internal sealed partial class NativeInventory
         internal static readonly MethodInfo Slot=Method("DrawInventorySlot"), Background=Method("DrawItemBackground"),
             Button=Method("DrawForgedControlButton"), Eye=Method("DrawSlotVisibilityToggle"),
             Scroll=Method("DrawScrollPart"), Text=Method("DrawAlignedText");
-        internal static readonly MethodInfo Measure=AccessTools.Method(Renderer.PropertyType,"MeasureText");
+        internal static readonly MethodInfo Measure=AccessTools.Method(Renderer.PropertyType,"MeasureText",
+            [typeof(string),typeof(float),typeof(float),typeof(bool)]);
         internal static readonly MethodInfo Clip=AccessTools.Method(Renderer.PropertyType,"PushClip"),
             Pop=AccessTools.Method(Renderer.PropertyType,"PopClip"),
             Cover=AccessTools.Method(Input.PropertyType,"CoverWith",[typeof(IReadOnlyList<UiControl>)]);
