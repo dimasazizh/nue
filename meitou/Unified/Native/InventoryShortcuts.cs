@@ -37,6 +37,7 @@ internal sealed partial class NativeInventory
             TransferButton(canvas,player,left,right,false,s);
             TransferButton(canvas,player,right,left,true,s);
         }
+        if (InventoryPage.ExpandedTip && !shortcutsExpanded) return;
         float height=shortcutsExpanded?middle.Height:CompactHeight;
         Shortcuts(canvas,player,middle with {Y=middle.Y+middle.Height-height,Height=height},s,screen);
     }

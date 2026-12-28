@@ -133,7 +133,7 @@ internal sealed partial class NativeInventory
             string label=key.TrimStart('-').Trim();
             bool lighter=label.TrimEnd(':').Equals("Weight",StringComparison.OrdinalIgnoreCase);
             bool better=lighter?direction<0:direction>0;
-            result.Add(new TooltipLine(label,(direction>0?"↑ ":"↓ ")+a+"  ("+b+")")
+            result.Add(new TooltipLine(label,a+"  ("+b+") "+(direction>0?"▲":"▼"))
                 {ValueColour=better?"0.45 0.85 0.35":"1 0.32 0.25"});
         }
         return result;

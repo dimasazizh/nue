@@ -122,6 +122,7 @@ internal sealed partial class NativeInventory
 
     private void OverviewChart(object canvas,object player,CharacterSnapshot owner,UiRect box,float s)
     {
+        if (InventoryPage.ExpandedTip) return;
         var limbs=InventoryPage.Current.LimbButton;
         var toggle=limbs with {X=box.X+box.Width-limbs.Width};
         var input=Input.GetValue(canvas);
