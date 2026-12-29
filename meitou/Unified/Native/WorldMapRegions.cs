@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -21,15 +20,19 @@ internal static partial class WorldMapRegions
     private const int Cells = BiomeSide * SamplesPerCell;
     private const float SeaLevel = 100f;
     private static ModTerrain terrain = null!;
-    private static MethodInfo population = null!;
     private static float extent;
     private static string layer = "elevation";
     private static bool names = true;
     private static readonly ConditionalWeakTable<World, OverlayState> Worlds = new();
 
-    private sealed class OverlayState(BiomeMap biomes)
+    private sealed class OverlayState
     {
-        public readonly int[] Regions = ReadRegions(biomes);
+        public readonly int[] Regions;
+        public readonly float[] Heights = new float[Cells*Cells];
+        public OverlayState(BiomeMap biomes) => Regions = ReadRegions(biomes,Heights);
+        public float[]? Costs;
+        public readonly ClaimTracker Tracker=new();
+        public Claims? Applied;
         public int[] Owners = [];
         public int[] DisplayCells = [];
         public Dictionary<int, LegendEntry> Entries = [];
@@ -38,7 +41,6 @@ internal static partial class WorldMapRegions
         public WorldMapRegionMesh? Mesh, Borders;
         public Dictionary<int, Vector3> BorderColours = [];
         public string? Layer;
-        public long RefreshAt;
     }
 
     private readonly record struct LegendEntry(string Label, Vector3 Colour);
@@ -65,7 +67,9 @@ internal static partial class WorldMapRegions
             postfix: new HarmonyMethod(typeof(WorldMapRegions), nameof(NativeLayers)));
         var game = typeof(IMod).Assembly;
         var map = game.GetType("Meitou.Game.Ui.WorldMap", true)!;
-        population = AccessTools.Method(typeof(World), "SystemOf", Type.EmptyTypes, [typeof(PopulationSystem)]);
+        var tick=AccessTools.Method(typeof(World),"RunTick",[typeof(bool),typeof(bool)]);
+        if (tick?.ReturnType==typeof(void))
+            context.Harmony.Patch(tick,postfix:new HarmonyMethod(typeof(WorldMapRegions),nameof(AfterTick)));
         extent = Convert.ToSingle(AccessTools.Field(map, "MapExtent").GetRawConstantValue());
     }
 
@@ -197,45 +201,66 @@ internal static partial class WorldMapRegions
     private static OverlayState? State(object? owner)
     {
         if (owner == null || NativeSubject.Session(owner) is not Meitou.Game.Host.WorldSession current ||
-            population.Invoke(current.World, null) is not PopulationSystem system || system.Data.Biomes is not {} biomes) return null;
+            current.World.SystemOf<PopulationSystem>() is not {} system || system.Data.Biomes is not {} biomes) return null;
         var state = Worlds.GetValue(current.World, _ => new OverlayState(biomes));
-        bool political = layer == "political";
-        bool repaint = state.Mesh is null || state.Layer != layer;
-        bool combined = layer == "combined";
-        if ((political || combined) && (repaint || Stopwatch.GetTimestamp() >= state.RefreshAt))
+        bool political = layer == "political", combined = layer == "combined";
+        bool rebuild = state.Mesh is null || state.Layer != layer;
+        Claims? claims=null;
+        if (political || combined)
         {
-            var owners = ReadOwners(system.Data, biomes.Groups.Count, state.Regions);
-            repaint |= !owners.AsSpan().SequenceEqual(state.Owners);
-            state.Owners = owners;
-            state.RefreshAt = Stopwatch.GetTimestamp() + Stopwatch.Frequency;
+            claims=state.Tracker.Read(current.World,system.Data,current.CurrentSnapshot);
+            if (state.Applied?.Towns!=claims.Towns)
+            {
+                state.Costs??=TravelCosts(state,system.Data);
+                var owners=Influence(state,claims.Towns);
+                rebuild|=!owners.AsSpan().SequenceEqual(state.Owners);
+                state.Owners=owners;
+            }
         }
-        if (repaint)
+        if (!rebuild && (claims==null || state.Applied==claims)) return state;
+        if (claims!=null) state.Applied=claims;
+
+        // Combined labels follow each biome/owner intersection, even when
+        // an outpost holds only a small enclave within a much larger biome.
+        if (rebuild)
         {
-            state.Borders = null;
+            state.DisplayCells=political ? state.Owners : state.Regions;
             if (combined)
             {
-                var factions = state.Regions.Select(region => region < 0 ? -1 : state.Owners[region]).ToArray();
-                state.Borders = new WorldMapRegionMesh(factions, Cells);
-                state.BorderColours = factions.Where(f => f >= 0).Distinct().ToDictionary(f => f, Colour);
+                state.DisplayCells=new int[state.Regions.Length];
+                for (int i=0;i<state.DisplayCells.Length;i++)
+                    state.DisplayCells[i]=state.Regions[i]<0 ? -1 :
+                        state.Regions[i]+(state.Owners[i]+1)*biomes.Groups.Count;
             }
-            state.DisplayCells = political
-                ? state.Regions.Select(region => region < 0 ? -1 : state.Owners[region]).ToArray()
-                : state.Regions;
-            state.Entries = state.DisplayCells.Where(key => key >= 0).Distinct().ToDictionary(key => key, key =>
-                new LegendEntry(political ? system.Data.ShownFactionName(key, null) :
-                    combined && state.Owners[key] >= 0
-                        ? $"{biomes.Groups[key].Name} / {system.Data.ShownFactionName(state.Owners[key], null)}"
-                        : biomes.Groups[key].Name, Colour(key)));
-            state.Labels = null;
-            state.Colours = state.Entries.ToDictionary(pair => pair.Key, pair => pair.Value.Colour);
-            state.Mesh = new WorldMapRegionMesh(state.DisplayCells, Cells);
-            state.Layer = layer;
+            state.Mesh=new WorldMapRegionMesh(state.DisplayCells,Cells);
+            state.Borders=combined ? new WorldMapRegionMesh(state.Owners,Cells) : null;
         }
-
+        if (combined || political)
+            state.BorderColours=state.Owners.Where(f=>f>=0).Distinct().ToDictionary(f=>f,f=>claims!.Styles[f].Colour);
+        LegendEntry Entry(int key)
+        {
+            if (political) return claims!.Styles[key];
+            int group=key%biomes.Groups.Count;
+            var name=biomes.Groups[group].Name;
+            var colour=Colour(group);
+            int ownerIndex=key/biomes.Groups.Count-1;
+            if (combined && ownerIndex>=0)
+            {
+                var faction=claims!.Styles[ownerIndex];
+                name+=" / "+faction.Label;
+                colour=Vector3.Lerp(colour,faction.Colour,.45f);
+            }
+            return new(name,colour);
+        }
+        var entries=state.DisplayCells.Where(k=>k>=0).Distinct().ToDictionary(k=>k,Entry);
+        if (rebuild || entries.Any(e=>state.Entries[e.Key].Label!=e.Value.Label)) state.Labels=null;
+        state.Entries=entries;
+        state.Colours=entries.ToDictionary(e=>e.Key,e=>e.Value.Colour);
+        state.Layer=layer;
         return state;
     }
 
-    private static int[] ReadRegions(BiomeMap map)
+    private static int[] ReadRegions(BiomeMap map,float[] heights)
     {
         // GroupOf addresses the 64x64 simulation grid. Sample the painted
         // mask and the terrain at finer intervals for the actual coast.
@@ -274,7 +299,8 @@ internal static partial class WorldMapRegions
             float worldX = ((x + .5f) / Cells * 2 - 1) * extent;
             float worldZ = ((z + .5f) / Cells * 2 - 1) * extent;
             int i = z * Cells + x;
-            submerged[i] = terrain.HeightAt(worldX,worldZ) < SeaLevel;
+            heights[i]=terrain.HeightAt(worldX,worldZ);
+            submerged[i] = heights[i] < SeaLevel;
             if (x==0 || z==0 || x==Cells-1 || z==Cells-1) Visit(i);
             result[i] = group >= 0 && group < map.Groups.Count && map.IsPainted(worldX, worldZ) ? group : -1;
         }
@@ -294,26 +320,6 @@ internal static partial class WorldMapRegions
             if (water<result.Length-Cells) Visit(water+Cells);
         }
         return result;
-    }
-
-    private static int[] ReadOwners(PopulationData data, int count, int[] regions)
-    {
-        var claims = new Dictionary<(int Region, int Faction), int>();
-        foreach (var site in data.Sites)
-        {
-            if (site.Town is not {} town) continue;
-            int faction = string.IsNullOrEmpty(town.Faction) ? -1 : data.FactionIndex(town.Faction);
-            if (faction < 0 || faction >= data.Factions.Count || faction == data.WildlifeFaction || faction == data.PlayerFaction) continue;
-            int x = (int)MathF.Floor((site.Position.X + extent) / (2 * extent) * Cells);
-            int z = (int)MathF.Floor((site.Position.Z + extent) / (2 * extent) * Cells);
-            if ((uint)x >= Cells || (uint)z >= Cells || regions[z * Cells + x] < 0) continue;
-            var key = (regions[z * Cells + x], faction);
-            claims[key] = claims.GetValueOrDefault(key) + 1;
-        }
-        var owners = Enumerable.Repeat(-1, count).ToArray();
-        foreach (var region in claims.GroupBy(pair => pair.Key.Region))
-            owners[region.Key] = region.OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key.Faction).First().Key.Faction;
-        return owners;
     }
 
     private static Vector3 Colour(int key)
