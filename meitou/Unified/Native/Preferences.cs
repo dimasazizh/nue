@@ -59,7 +59,6 @@ internal sealed record Preferences
     public int? ItemRgb { get; set; }
     public string Map { get; set; } = "combined";
     public bool Labels { get; set; } = true;
-    public bool Fill { get; set; } = true;
 
     internal static void Load()
     {

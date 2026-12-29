@@ -14,13 +14,17 @@ using Meitou.Simulation.Population;
 
 namespace Nue.Unified;
 
-internal static class WorldMapRegions
+internal static partial class WorldMapRegions
 {
-    private const int Cells = 64;
+    private const int SamplesPerCell = 4;
+    private const int BiomeSide = 64;
+    private const int Cells = BiomeSide * SamplesPerCell;
+    private const float SeaLevel = 100f;
+    private static ModTerrain terrain = null!;
     private static MethodInfo population = null!;
     private static float extent;
     private static string layer = "elevation";
-    private static bool names = true, showFill = true;
+    private static bool names = true;
     private static readonly ConditionalWeakTable<World, OverlayState> Worlds = new();
 
     private sealed class OverlayState(BiomeMap biomes)
@@ -29,7 +33,7 @@ internal static class WorldMapRegions
         public int[] Owners = [];
         public int[] DisplayCells = [];
         public Dictionary<int, LegendEntry> Entries = [];
-        public KeyValuePair<int, LegendEntry>[] Legend = [];
+        public List<MapLabel>? Labels;
         public Dictionary<int, Vector3> Colours = [];
         public WorldMapRegionMesh? Mesh, Borders;
         public Dictionary<int, Vector3> BorderColours = [];
@@ -43,7 +47,7 @@ internal static class WorldMapRegions
     {
         layer = Preferences.Current.Map;
         names = Preferences.Current.Labels;
-        showFill = Preferences.Current.Fill;
+        terrain = context.Terrain;
         var tab = NativeHud.Ui("Hud.OverviewMapTab");
         // Older clients have no filter card. Keep their toolbar intact.
         if (AccessTools.Method(tab,"ResolveFiltersRect") is {} resolve &&
@@ -68,7 +72,6 @@ internal static class WorldMapRegions
     private static void Choose(string action)
     {
         if (action == "names") names = !names;
-        else if (action == "fill") showFill = !showFill;
         else
         {
             layer = action switch
@@ -83,7 +86,6 @@ internal static class WorldMapRegions
         }
         Preferences.Current.Map = layer;
         Preferences.Current.Labels = names;
-        Preferences.Current.Fill = showFill;
         Preferences.Save();
     }
 
@@ -129,12 +131,10 @@ internal static class WorldMapRegions
         Row(101,"political","Political",layer is "political" or "combined",new(.88f,.63f,.32f,1));
         Row(102,"names","Labels",names,new(.87f,.82f,.72f,1));
     }
-    private static readonly PropertyInfo Renderer = AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"), "Renderer");
     private static readonly PropertyInfo Input = AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"), "Input");
     private static readonly PropertyInfo Pointer = AccessTools.Property(Input.PropertyType, "Pointer");
     private static readonly PropertyInfo Blocked = AccessTools.Property(Input.PropertyType, "BlockedByWindow");
     private static readonly MethodInfo Hint = AccessTools.Method(Input.PropertyType,"SetTooltip",[typeof(UiRect),typeof(string)]);
-    private static readonly MethodInfo Text = AccessTools.Method(NativeHud.Ui("Kit.KitCanvas"), "DrawCenteredText");
 
     private static void NativeToolbar(object canvas, object player, ref UiRect r, float s)
     {
@@ -145,7 +145,7 @@ internal static class WorldMapRegions
             viewport=default;
             return;
         }
-        float w = Math.Min(122*s, r.Width/(filterRow==null?5:2));
+        float w = Math.Min(122*s, r.Width/(filterRow==null?4:1));
         var button = new UiRect(r.X, r.Y, w - 3*s, 27*s);
         void Toggle(int index, string key, string label, bool on)
         {
@@ -159,7 +159,6 @@ internal static class WorldMapRegions
             Toggle(2, "political", "Political", layer is "political" or "combined");
             Toggle(3, "names", "Labels", names);
         }
-        Toggle(filterRow==null?4:1, "fill", "Fill", showFill);
         r = r with { Y = r.Y + 32*s, Height = r.Height - 32*s };
         viewport = new(r.X + 3*s, r.Y + 3*s, r.Width - 6*s, r.Height - 48*s);
     }
@@ -175,23 +174,23 @@ internal static class WorldMapRegions
         var pointer=(Vector2)Pointer.GetValue(input)!;
         int Hover(WorldMapRegionMesh mesh)=>Blocked.GetValue(input) is true || filterBounds.Contains(pointer.X,pointer.Y)
             ? -1 : mesh.HoveredRegion(imageBounds,clip,pointer);
-        int hovered=Hover(state.Mesh!);
-        state.Mesh!.DrawNative(renderer, imageBounds, clip, state.Colours, showFill, hovered);
-        if (state.Borders is {} borders)
-            borders.DrawNative(renderer,imageBounds,clip,state.BorderColours,false,Hover(borders),2.5f);
-        if (!names)
+        PushClip.Invoke(renderer,[clip]);
+        try { DrawLayer(); }
+        finally { PopClip.Invoke(renderer,null); }
+
+        void DrawLayer()
         {
-            if (state.Entries.TryGetValue(hovered,out var entry))
-                Hint.Invoke(input,[new UiRect(pointer.X-2,pointer.Y-2,4,4),entry.Label]);
-            return;
-        }
-        var labels = new List<(string Caption, UiRect Bounds)>();
-        DrawNames(labels, state, imageBounds, clip);
-        foreach (var label in labels)
-        {
-            var box = label.Bounds;
-            Text.Invoke(canvas, [label.Caption, box with { X = box.X+1, Y = box.Y+1 }, 12f, Vector4.UnitW, 0f, false]);
-            Text.Invoke(canvas, [label.Caption, box, 12f, Vector4.One, 0f, false]);
+            int hovered=Hover(state.Mesh!);
+            state.Mesh!.DrawNative(renderer, imageBounds, clip, state.Colours, true, hovered);
+            if (state.Borders is {} borders)
+                borders.DrawNative(renderer,imageBounds,clip,state.BorderColours,false,Hover(borders),2.5f);
+            if (!names)
+            {
+                if (state.Entries.TryGetValue(hovered,out var entry))
+                    Hint.Invoke(input,[new UiRect(pointer.X-2,pointer.Y-2,4,4),entry.Label]);
+                return;
+            }
+            DrawNames(renderer,state,imageBounds,clip);
         }
     }
 
@@ -227,7 +226,7 @@ internal static class WorldMapRegions
                     combined && state.Owners[key] >= 0
                         ? $"{biomes.Groups[key].Name} / {system.Data.ShownFactionName(state.Owners[key], null)}"
                         : biomes.Groups[key].Name, Colour(key)));
-            state.Legend = state.Entries.OrderBy(pair => pair.Value.Label, StringComparer.CurrentCultureIgnoreCase).ToArray();
+            state.Labels = null;
             state.Colours = state.Entries.ToDictionary(pair => pair.Key, pair => pair.Value.Colour);
             state.Mesh = new WorldMapRegionMesh(state.DisplayCells, Cells);
             state.Layer = layer;
@@ -236,46 +235,63 @@ internal static class WorldMapRegions
         return state;
     }
 
-    private static void DrawNames(List<(string Caption, UiRect Bounds)> controls, OverlayState state, UiRect map, UiRect clip)
-    {
-        var points = new Dictionary<int, List<Vector2>>();
-        float cellWidth = map.Width / Cells, cellHeight = map.Height / Cells;
-        for (int i = 0; i < state.DisplayCells.Length; i++)
-        {
-            int key = state.DisplayCells[i];
-            if (key < 0) continue;
-            var area = new UiRect(map.X + i % Cells * cellWidth, map.Y + i / Cells * cellHeight,
-                cellWidth, cellHeight).Intersect(clip);
-            if (area.Width <= 0 || area.Height <= 0) continue;
-            if (!points.TryGetValue(key, out var locations)) points[key] = locations = [];
-            locations.Add(new(area.X + area.Width / 2, area.Y + area.Height / 2));
-        }
-        var drawn = new List<UiRect>();
-        foreach (var (key, entry) in state.Legend.Where(pair => points.ContainsKey(pair.Key))
-            .OrderByDescending(pair => points[pair.Key].Count))
-        {
-            var locations = points[key];
-            var centre = locations.Aggregate(Vector2.Zero, (sum, point) => sum + point) / locations.Count;
-            var anchor = locations.MinBy(point => Vector2.DistanceSquared(centre, point));
-            float width = Math.Min(clip.Width, Math.Clamp(entry.Label.Length * 7f + 8, 40, 175));
-            var rect = new UiRect(Math.Clamp(anchor.X - width / 2, clip.X, clip.X + clip.Width - width),
-                Math.Clamp(anchor.Y - 8, clip.Y, Math.Max(clip.Y, clip.Y + clip.Height - 16)), width, 16);
-            if (drawn.Any(other => other.Intersect(rect) is { Width: > 0, Height: > 0 })) continue;
-            drawn.Add(rect);
-            controls.Add((entry.Label, rect));
-        }
-    }
-
     private static int[] ReadRegions(BiomeMap map)
     {
+        // GroupOf addresses the 64x64 simulation grid. Sample the painted
+        // mask and the terrain at finer intervals for the actual coast.
+        var groups = new int[BiomeSide * BiomeSide];
+        for (int i=0;i<groups.Length;i++)
+            groups[i]=map.GroupOf(i%BiomeSide,i/BiomeSide);
+
+        // Blend votes for the surrounding biome IDs, never the IDs themselves.
+        // This rounds stair steps without inventing a third region at a seam.
+        int RegionAt(int x,int z)
+        {
+            float u=Math.Clamp((x+.5f)/SamplesPerCell-.5f,0,BiomeSide-1);
+            float v=Math.Clamp((z+.5f)/SamplesPerCell-.5f,0,BiomeSide-1);
+            int left=(int)u,top=(int)v,right=Math.Min(left+1,BiomeSide-1),bottom=Math.Min(top+1,BiomeSide-1);
+            float dx=u-left,dz=v-top;
+            ReadOnlySpan<int> keys=[groups[top*BiomeSide+left],groups[top*BiomeSide+right],
+                groups[bottom*BiomeSide+left],groups[bottom*BiomeSide+right]];
+            ReadOnlySpan<float> weights=[(1-dx)*(1-dz),dx*(1-dz),(1-dx)*dz,dx*dz];
+            float best=-1;
+            int region=-1;
+            for (int a=0;a<4;a++)
+            {
+                float vote=0;
+                for (int b=0;b<4;b++) if (keys[a]==keys[b]) vote+=weights[b];
+                if (vote>best) { region=keys[a]; best=vote; }
+            }
+            return region;
+        }
         var result = new int[Cells * Cells];
+        var submerged = new bool[result.Length];
+        var sea = new Queue<int>();
         for (int z = 0; z < Cells; z++)
         for (int x = 0; x < Cells; x++)
         {
-            int group = map.GroupOf(x, z);
+            int group = RegionAt(x,z);
             float worldX = ((x + .5f) / Cells * 2 - 1) * extent;
             float worldZ = ((z + .5f) / Cells * 2 - 1) * extent;
-            result[z * Cells + x] = group >= 0 && group < map.Groups.Count && map.IsPainted(worldX, worldZ) ? group : -1;
+            int i = z * Cells + x;
+            submerged[i] = terrain.HeightAt(worldX,worldZ) < SeaLevel;
+            if (x==0 || z==0 || x==Cells-1 || z==Cells-1) Visit(i);
+            result[i] = group >= 0 && group < map.Groups.Count && map.IsPainted(worldX, worldZ) ? group : -1;
+        }
+        // Only trim water connected to the ocean, not inland depressions.
+        void Visit(int i)
+        {
+            if (!submerged[i]) return;
+            submerged[i]=false;
+            sea.Enqueue(i);
+        }
+        while (sea.TryDequeue(out int water))
+        {
+            result[water]=-1;
+            if (water%Cells>0) Visit(water-1);
+            if (water%Cells<Cells-1) Visit(water+1);
+            if (water>=Cells) Visit(water-Cells);
+            if (water<result.Length-Cells) Visit(water+Cells);
         }
         return result;
     }
