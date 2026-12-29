@@ -299,8 +299,9 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
             return;
         }
         var rows=controls.GetRange(__state,controls.Count-__state);
-        // Keep the native text and its colours, without the floating tooltip chrome.
-        rows.RemoveAll(c=>c.Name is "tooltip-plate" or "tooltip-panel" or "tooltip-box");
+        // GearComparison already adds the differences inline. Measure only the hovered column.
+        rows.RemoveAll(c=>c.Name.StartsWith("tooltip-compare",StringComparison.Ordinal) ||
+            c.Name is "tooltip-plate" or "tooltip-panel" or "tooltip-box");
         if (rows.Count==0) return;
         controls.RemoveRange(__state,controls.Count-__state);
         controls.AddRange(rows);

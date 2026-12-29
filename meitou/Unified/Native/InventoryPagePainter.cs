@@ -33,8 +33,10 @@ internal sealed partial class NativeInventory
         if (page.Scale<=0) return;
         NativeArtwork.SetPlayer(player);
         InventoryPage.Active=!OverviewInventory.FadingInventory;
+        bool bagTitle=id=="bag" && !controls.Any(c=>c.Properties.ContainsKey("NueAnimal"));
+        if (bagTitle) NativeArtwork.Skin(canvas)?.Metal(page.BagTitle);
         PaintCells(canvas,player,id,controls,page.Scale);
-        if (id=="bag" && !controls.Any(c=>c.Properties.ContainsKey("NueAnimal")))
+        if (bagTitle)
         {
             string title=controls.First(c=>c.Type=="Window").Caption;
             GridTitle(canvas,string.IsNullOrWhiteSpace(title)?"Backpack":title,
@@ -83,6 +85,7 @@ internal sealed partial class NativeInventory
         var ptr=(Vector2)Pointer.GetValue(input)!;
         var down=PaintMethods.Down.GetValue(input);
         if (!OverviewInventory.FadingInventory) PaintMethods.Cover.Invoke(input,[controls]);
+        NativeArtwork.Skin(canvas)?.Cells(controls,scale);
         var hovered=controls.LastOrDefault(c=>c.Properties.ContainsKey("tooltip_item") &&
             c.Bounds.Contains(ptr.X,ptr.Y) && (c.Clip==null || c.Clip.Value.Contains(ptr.X,ptr.Y)))?.Properties["tooltip_item"];
         foreach(var c in controls)

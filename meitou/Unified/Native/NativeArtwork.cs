@@ -205,7 +205,7 @@ internal static partial class NativeArtwork
         float yaw = session.CameraAt().Yaw;
         string[] labels = ["N","NE","E","SE","S","SW","W","NW"];
         var renderer = Renderer.GetValue(canvas);
-        var ink = new Vector4(.93f,.77f,.49f,1);
+        var ink = Fallout ? Phosphor : new Vector4(.93f,.77f,.49f,1);
         float mid = r.X + r.Width/2;
         for (int i = 0; i < 48; i++)
         {

@@ -58,7 +58,8 @@ internal static partial class OverviewInventory
             float width=Math.Min(area.Width-940*unit-gap,
                 Math.Min(area.Width*.26f,area.Height*.54f));
             var view=area with {Width=width};
-            NativeInventory.SkillsAvatar(canvas,player,lead,view,unit);
+            var avatar=NativeArtwork.Skin(canvas)?.Cabinet(view,unit,true) ?? view;
+            NativeInventory.SkillsAvatar(canvas,player,lead,avatar,unit);
             area=area with {X=area.X+width+gap,Width=area.Width-width-gap};
         }
         float s=Math.Min(scale,Math.Min(area.Width/940f,area.Height/646f));
@@ -74,7 +75,11 @@ internal static partial class OverviewInventory
         Skills.Heading.Invoke(null,[canvas,"Skills",Row(16*s),s]);
         float remaining=area.Y+area.Height-y-6*s;
         float gridHeight=Math.Clamp(remaining*.61f,268*s,remaining-232*s);
-        Skills.Grid.Invoke(null,[canvas,player,lead,Row(gridHeight),s]);
-        Skills.Details.Invoke(null,[canvas,player,lead,new UiRect(area.X,y,area.Width,area.Y+area.Height-y),s]);
+        var grid=Row(gridHeight);
+        var details=new UiRect(area.X,y,area.Width,area.Y+area.Height-y);
+        if (NativeArtwork.Skin(canvas) is {} skin)
+            details=skin.Cabinet(details,s,false);
+        Skills.Grid.Invoke(null,[canvas,player,lead,grid,s]);
+        Skills.Details.Invoke(null,[canvas,player,lead,details,s]);
     }
 }

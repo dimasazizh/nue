@@ -329,9 +329,12 @@ internal sealed partial class NativeInventory
         OverviewInventory.Motion.Begin(canvas,player,true);
         Meter.Invoke(Renderer.GetValue(canvas),[screen,new Vector4(.10f,.085f,.075f,1),0f,null,0f,0f]);
         OverviewInventory.Motion.Sands(canvas,player,screen,Preferences.Current.Background);
+        NativeArtwork.OverviewDrawing=true;
         OverviewInventory.Motion.Foreground();
 
         var titleRow=ShopHeader.Current.Title;
+        NativeArtwork.SetPlayer(player);
+        NativeArtwork.Skin(canvas)?.Metal(titleRow);
         BackgroundIcon(canvas,player,titleRow with {Width=titleRow.Height},true);
         TabTitle(canvas,titleRow,id switch {"loot"=>"LOOT","trader"=>"TRADE","bench"=>"RESEARCH BENCH","storage"=>"STORAGE",_=>"PRODUCTION"},headerScale);
         ShopHeader.Current.DrawSeparator(canvas);

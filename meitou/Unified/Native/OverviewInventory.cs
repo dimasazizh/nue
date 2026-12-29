@@ -340,6 +340,8 @@ internal static partial class OverviewInventory
     private static bool Backdrop(object canvas,object player,ref bool __result)
     {
         Motion.Sands(canvas,player,Viewport,Preferences.Current.Background);
+        NativeArtwork.SetPlayer(player);
+        NativeArtwork.OverviewDrawing=true;
         Motion.Foreground();
         __result=false;
         return false;
@@ -387,6 +389,7 @@ internal static partial class OverviewInventory
     private static void EndOverview(object player,object canvas,bool __result)
     {
         Motion.Finish(player,canvas);
+        NativeArtwork.OverviewDrawing=false;
         pendingOverviewCanvas=null;
         splitOverlay=false;
         fading=false;
@@ -447,6 +450,7 @@ internal static partial class OverviewInventory
         // Grow upward into the former header, keeping native content bounds intact.
         float height=barR.Y+barR.Height-8*s;
         barR=barR with {Y=8*s,Height=height};
+        NativeArtwork.Skin(canvas)?.Metal(barR);
         // Leave the upper-right Feedback button clear and close after the tab draw.
         var closeBox=new UiRect(barR.X+barR.Width-40*s,barR.Y+height-32*s,40*s,30*s);
         if (!fading && NativeHud.Tab(canvas,0x4e55b609UL,closeBox,"X",false)) requestClose=true;
@@ -600,7 +604,15 @@ internal static partial class OverviewInventory
         }
         var owner=Owner.Invoke(Inventory.GetValue(player),null) as CharacterSnapshot;
         if (owner!=null)
+        {
+            if (NativeArtwork.Skin(canvas) is {} skin)
+            {
+                skin.Metal(body with {Height=44*unit});
+                if (owner.Animal) skin.Monitor(AnimalLayout.Inventory(InventoryPage.Current,owner).View,4*unit);
+                else skin.Inventory(InventoryPage.Current);
+            }
             NativeInventory.Details(canvas,player,owner,body with {Height=44*unit},unit);
+        }
         if (!fading)
         {
             lastPage.Clear();

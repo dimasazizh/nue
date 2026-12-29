@@ -252,6 +252,19 @@ internal sealed partial class NativeInventory
         IEnumerable<(string Id,IReadOnlyList<UiControl> Cells)> source,float s,string? stockId=null,string? site=null)
     {
         tradeBorders.Clear();
+        if (NativeArtwork.Skin(canvas) is {} skin)
+        {
+            void Panel(TradeLayout layout,CharacterSnapshot member)
+            {
+                if (member.Animal) skin.Monitor(AnimalLayout.Trade(layout,member).View,4*s);
+                else skin.Trade(layout,s);
+            }
+            Panel(new TradeLayout(false),left);
+            for(int i=0;i<OverviewInventory.More.Count;i++)
+                Panel(new TradeLayout(false,i),OverviewInventory.More[i].Member);
+            if (right!=null) Panel(new TradeLayout(true),right);
+            else skin.Monitor(new TradeLayout(true).Side,4*s);
+        }
         var panels=new List<(string Id,IReadOnlyList<UiControl> Cells)>();
         foreach(var (id,controls) in source)
         {

@@ -199,8 +199,9 @@ internal static class NativeHud
     }
 
     private static float InspectorWidth(float original) => tabs && Settings.Inspector != "Native" && character ? 236 : original;
-    private static void InspectorCache(object canvas, object player, float baseScale, ref bool cacheAllowed)
+    private static void InspectorCache(object canvas, object player, float baseScale, ref bool cacheAllowed, ref bool cleanBars)
     {
+        if (NativeArtwork.Fallout) cleanBars=true;
         scale = baseScale;
         if (compass)
         {
@@ -209,7 +210,8 @@ internal static class NativeHud
             editableDocks["Compass"] = (rect, dock);
             if (dock.Visible)
             {
-                Panel(canvas, rect);
+                if (NativeArtwork.Skin(canvas,true) is {} skin) skin.CompassCase(rect,scale*dock.Scale);
+                else Panel(canvas, rect);
                 NativeArtwork.Compass(player, canvas, rect, scale*dock.Scale);
             }
         }
@@ -320,7 +322,7 @@ internal static class NativeHud
         }
     }
 
-    private static Vector4 CommandRim(Vector4 color) => Settings.Command=="Compact" ? Vector4.Zero : color;
+    private static Vector4 CommandRim(Vector4 color) => NativeArtwork.Fallout || Settings.Command=="Compact" ? Vector4.Zero : color;
 
     private static bool Jobs(object canvas, ref UiRect r, ref float s)
     {
