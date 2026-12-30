@@ -3,6 +3,7 @@ using System.Numerics;
 using Meitou.Data.Ui;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Meitou.Data.Textures;
 using Meitou.Game.Rendering.Gpu;
@@ -18,13 +19,22 @@ internal static class IconMipmaps
     private static string items="",art="";
     private static bool itemIcons;
 
-    private static float bias;
+    private static UnifiedMod.Options options=null!;
+    private static float Bias => options.ItemIconSharpness switch
+    {
+        "Soft"=>.25f,"Normal"=>0f,"Very Sharp"=>-.75f,_=>-.5f
+    };
+    private sealed class StoreState { internal float Applied=float.NaN; }
+    private static readonly ConditionalWeakTable<UiTextureStore,StoreState> stores=new();
+    private static MethodInfo sample=null!;
+    private static PropertyInfo version=null!;
     private static readonly Dictionary<SampledTexture,WeakReference<GpuTexture>> aligned=new();
 
-    internal static void Install(ModContext context,bool enabled,string preset)
+    internal static void Install(ModContext context,UnifiedMod.Options settings)
     {
-        itemIcons=enabled;
-        bias=preset switch {"Soft"=>0f,"Normal"=>-.25f,"Very Sharp"=>-.75f,_=>-.5f};
+        options=settings;
+        itemIcons=settings.ItemIcons; // Icon source is fixed until restart.
+        stores.Clear();
         aligned.Clear();
         string root=Path.GetFullPath(context.Folder);
         items=Path.Combine(root,"items","icons")+Path.DirectorySeparatorChar;
@@ -35,10 +45,39 @@ internal static class IconMipmaps
         HarmonyMethod Hook(string name)=>new(typeof(IconMipmaps),name);
         context.Harmony.Patch(sampled,postfix:Hook(nameof(Track)),transpiler:Hook(nameof(Filter)));
         var renderer=AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"),"Renderer").PropertyType;
-        if (enabled && AccessTools.Field(renderer,"_offset")?.FieldType==typeof(Vector2) &&
+        if (itemIcons)
+        {
+            sample=sampled;
+            version=AccessTools.Property(typeof(UiTextureStore),"TextureVersion");
+            context.Harmony.Patch(AccessTools.Method(typeof(UiTextureStore),"PumpDecodedIcons"),prefix:Hook(nameof(Refresh)));
+            context.Harmony.Patch(AccessTools.Method(typeof(UiTextureStore),"TryGetIconSampled"),prefix:Hook(nameof(Refresh)));
+        }
+        if (itemIcons && AccessTools.Field(renderer,"_offset")?.FieldType==typeof(Vector2) &&
             AccessTools.Method(renderer,"RotatedTexture") is {} rotated)
             context.Harmony.Patch(rotated,prefix:Hook(nameof(Align)));
         context.Harmony.Patch(upload,prefix:Hook(nameof(Reduce)),transpiler:Hook(nameof(Generate)));
+    }
+
+    // Apply on the rendering thread. Reuse the store's sampler cache, texture
+    // views, opacity masks and mip chains. No image reload on a preset change.
+    private static void Refresh(UiTextureStore __instance,
+        Dictionary<string,(GpuTexture Texture,SampledTexture Sampled)> ____textures)
+    {
+        var state=stores.GetOrCreateValue(__instance);
+        float bias=Bias;
+        if (state.Applied==bias) return;
+        GpuSampler? sampler=null;
+        foreach(var (key,entry) in ____textures)
+        {
+            if (entry.Texture.IsDisposed || entry.Texture.Desc.Levels<=1 || !IsItem(entry.Texture)) continue;
+            aligned.Remove(entry.Sampled);
+            sampler??=((SampledTexture)sample.Invoke(__instance,[entry.Texture])!).Sampler;
+            var updated=entry.Sampled with {Sampler=sampler.Value};
+            ____textures[key]=(entry.Texture,updated);
+            aligned[updated]=new(entry.Texture);
+        }
+        if (sampler!=null) version.SetValue(__instance,(int)version.GetValue(__instance)!+1);
+        state.Applied=bias;
     }
 
     private static bool Ours(string name,bool itemsOnly=false)
@@ -95,7 +134,7 @@ internal static class IconMipmaps
     {
         batch.Write(texture,level,layer,in region,pixels);
         if (!IsMipmappedIcon(texture)) return;
-        if (bias==0 || !IsItem(texture)) batch.Commands.GenerateMips(texture);
+        if (!IsItem(texture)) batch.Commands.GenerateMips(texture);
         else WriteSharpLevels(batch,texture,pixels);
     }
 
@@ -123,7 +162,7 @@ internal static class IconMipmaps
 
     private static SamplerDesc Trilinear(SamplerDesc original,GpuTexture texture) =>
         IsMipmappedIcon(texture) ? SamplerDesc.Clamped(TextureMinFilter.LinearMipmapLinear,TextureMagFilter.Linear)
-            with {LodBias=IsItem(texture) ? bias : 0f} : original;
+            with {LodBias=IsItem(texture) ? Bias : 0f} : original;
 
     private static void Track(GpuTexture __0,SampledTexture __result)
     {
@@ -217,7 +256,7 @@ internal static class IconMipmaps
             for(int i=p;i<p+3;i++)
             {
                 int detail=4*src[i]-src[i-4]-src[i+4]-src[i-stride]-src[i+stride];
-                int delta=Math.Clamp((int)MathF.Round(detail*(-bias*.1f)),-8,8);
+                int delta=Math.Clamp((int)MathF.Round(detail*.05f),-8,8);
                 dst[i]=(byte)Math.Clamp(src[i]+delta,0,255);
             }
         }

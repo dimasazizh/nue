@@ -81,6 +81,8 @@ internal static partial class EquipmentLayout
                 postfix:new HarmonyMethod(typeof(EquipmentLayout),nameof(NativeExtras)));
         }
 
+        context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("InventoryLayout"),"ArrangeEquipmentGrid"),
+            postfix:new HarmonyMethod(typeof(EquipmentLayout),nameof(AlignNativeGear)));
         context.Harmony.Patch(AccessTools.Method(Geometry,"FitCharacter"),
             postfix: new HarmonyMethod(typeof(EquipmentLayout),nameof(Arrange)));
         context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("ScreenRouter"),"AddFaithfulContent"),
@@ -151,6 +153,37 @@ internal static partial class EquipmentLayout
             __result=true;
     }
 
+    // Meitou replaces template widths with cell dimensions in ArrangeEquipmentGrid.
+    private static void AlignNativeGear(List<UiControl> controls)
+    {
+        if (!OverviewInventory.NativeWindows || controls.Find(c=>c.Name=="head") is not {} head ||
+            !controls.Exists(c=>c.Name=="back")) return;
+        float edge=head.Bounds.X+head.Bounds.Width;
+        Align("belt","lbBelt");
+        Align("armour","lbArmor");
+        Align("backpack_attach","lbBackpack");
+
+        void Align(string name,string caption)
+        {
+            int i=controls.FindIndex(c=>c.Name==name);
+            if (i<0) return;
+            var slot=controls[i];
+            var rect=slot.Bounds;
+            if (name=="backpack_attach" && edge>rect.X && edge<rect.X+rect.Width)
+            {
+                float width=edge-rect.X;
+                var (columns,rows)=InventoryCommands.SectionSize(name);
+                slot=slot with {Properties=new Dictionary<string,string>(slot.Properties)
+                    {["TileSize"]=FormattableString.Invariant($"{width/columns} {rect.Height/rows}")}};
+                rect=rect with {Width=width};
+            }
+            rect=rect with {X=edge-rect.Width};
+            controls[i]=slot with {Bounds=rect};
+            int j=controls.FindIndex(c=>c.Name==caption);
+            if (j>=0) controls[j]=controls[j] with {Bounds=controls[j].Bounds with {X=rect.X,Width=rect.Width}};
+        }
+    }
+
     // Place the registered slots before the native item painter creates its hit targets.
     private static void NativeExtras(List<UiControl> controls)
     {
@@ -194,28 +227,33 @@ internal static partial class EquipmentLayout
         if (!float.IsFinite(s) || s <= 0) return;
         if (OverviewInventory.NativeWindows)
         {
-            if (!ExtraSlots) return;
             var personal=Read(main);
-            // Keep the stock width and reserve the space below the weight panel
-            // for the three accessory rows, their captions and the grid title.
+            var panel=Parent(root,main);
+            if (panel==null) return;
+            float inset=Read(panel).X;
+            // Allow for the native client clip inside the right frame.
+            float width=personal.X+personal.Width+2*inset+Read(named["back"]!).X+12*s;
             const float gridTop=315; // Stock client coordinates at 1080p.
-            float delta=Math.Max(0,gridTop*s-personal.Y);
-            var before=new Dictionary<string,UiRect>();
-            foreach(string key in new[]{"main","InventoryMainTitle","ArrangeButton"})
-                if (named[key] is {} node) before[key]=Read(node);
-            Resize.Invoke(root,[original.Width,original.Height+delta]);
-            foreach(var (key,box) in before)
-                Bounds.SetValue(named[key],box with {Y=box.Y+delta});
-            if (named["belt"] is {} belt && named["head"] is {} head)
+            float delta=ExtraSlots ? Math.Max(0,gridTop*s-personal.Y) : 0;
+            // Resize the chrome but preserve the native equipment coordinates.
+            var before=Children.GetValue(panel) is IEnumerable nodes
+                ? nodes.Cast<object>().ToDictionary(node=>node,Read) : new Dictionary<object,UiRect>();
+            Resize.Invoke(root,[width,original.Height+delta]);
+            foreach(var (node,box) in before) Bounds.SetValue(node,box);
+            Bounds.SetValue(main,personal with {Y=personal.Y+delta});
+            foreach(string key in new[]{"InventoryMainTitle","ArrangeButton"})
             {
-                var b=Read(belt);
-                var h=Read(head);
-                var weapon=Read(named["back"]!);
-                float edge=Math.Min(h.X+h.Width,weapon.X+weapon.Width);
-                float shift=edge-b.Width-b.X;
-                Bounds.SetValue(belt,b with {X=b.X+shift});
-                if (named["lbBelt"] is {} label)
-                    Bounds.SetValue(label,Read(label) with {X=Read(label).X+shift});
+                if (named[key] is not {} node) continue;
+                var box=Read(node);
+                float w=key=="InventoryMainTitle"?personal.Width:box.Width;
+                Bounds.SetValue(node,box with {X=personal.X+(personal.Width-w)/2,Y=box.Y+delta,Width=w});
+            }
+            if (named["datapanel"] is {} info && Parent(panel,info) is {} holder)
+            {
+                var weight=holder==panel?info:holder;
+                var box=Read(weight);
+                Resize.Invoke(weight,[personal.Width,box.Height]);
+                Bounds.SetValue(weight,box with {X=personal.X,Width=personal.Width});
             }
             return;
         }

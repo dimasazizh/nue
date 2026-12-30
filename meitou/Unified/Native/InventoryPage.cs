@@ -116,7 +116,6 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
             postfix:Hook(nameof(BrightenTooltip)));
         context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("UiTooltips"), "WidgetSize"), null, Hook("Wrap"));
         context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("UiTooltips"),"Widest"),postfix:Hook(nameof(FillWidth)));
-        NativeInventory.InstallComparison(context);
         static HarmonyMethod Hook(string name)
         {
             return new HarmonyMethod(typeof(InventoryPage), name);

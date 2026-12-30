@@ -17,7 +17,7 @@ public sealed class UnifiedMod : IMod
         [Setting("Extra inventory slots (restart)",VisibleWhen=nameof(Inventory))]
         public bool ExtraSlots { get; set; } = true;
         [Setting("Use NUE item icons (restart)")] public bool ItemIcons { get; set; } = true;
-        [Setting("Item icon sharpness (restart)", VisibleWhen=nameof(ItemIcons),
+        [Setting("Item icon sharpness", VisibleWhen=nameof(ItemIcons),
             Options=new[] {"Soft","Normal","Sharp","Very Sharp"})]
         public string ItemIconSharpness { get; set; } = "Sharp";
         [Setting("Default inventory inspector", VisibleWhen=nameof(Inventory),
@@ -49,7 +49,7 @@ public sealed class UnifiedMod : IMod
         context.AddSettings(options);
         NativeArtwork.InstallTheme(context,options);
         if (!options.ItemIcons) ItemIconOverrides.Disable(context);
-        IconMipmaps.Install(context,options.ItemIcons,options.ItemIconSharpness);
+        IconMipmaps.Install(context,options);
         NativeAtlasIcons.Install(context);
         WorldOrbitCursor.Install(context);
         NativePanelText.Install(context);

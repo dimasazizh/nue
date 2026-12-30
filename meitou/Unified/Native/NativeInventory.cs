@@ -78,6 +78,7 @@ internal sealed partial class NativeInventory
     {
         inspectorSettings=options;
         data=context.Data;
+        InstallComparison(context);
         InstallCraftPreview(context);
         HarmonyMethod Patch(string name) => new(typeof(NativeInventory), name);
         // Skills uses the stage even when inventory replacement is disabled.
