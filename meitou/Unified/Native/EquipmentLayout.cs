@@ -61,13 +61,20 @@ internal static partial class EquipmentLayout
             });
         }
         ExtraSlots=extraSlots;
+        // When NUE initializes first, leave attachment 11 free for Living Wasteland.
+        LivingNeck=ModSlots.SectionOf(11)=="lw_neck" || context.Data.Files.Any(file =>
+            Path.GetFileName(file.Replace('\\','/')).Equals("LivingWasteland.mod",StringComparison.OrdinalIgnoreCase));
+        string neck=LivingNeck?"lw_neck":"neck";
+        int index=Array.FindIndex(Tiles,t=>t.Title=="Neck");
+        Tiles[index]=(neck,neck+"Label","Neck",431,278);
+        Extras[2]=FullRight[3]=neck;
         if (ExtraSlots)
         {
             Slot("eyes_eyes","Eyes",4,3,1);
             Slot("eyes_hats","Extra Hat",3,3,1,true);
             Slot("eyes_belts","Extra Belt",14,3,1,true);
             Slot("gloves","Hands",10,2,2,limit:4);
-            Slot("neck","Neck",11,2,2);
+            if (!LivingNeck) Slot("neck","Neck",11,2,2);
             context.Harmony.Patch(AccessTools.Method(typeof(CharacterAppearance),"WornArmour"),
                 postfix:new HarmonyMethod(typeof(EquipmentLayout),nameof(RestoreWornLayers)));
             context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("InventoryLayout"),"AddModSlots"),
@@ -145,26 +152,31 @@ internal static partial class EquipmentLayout
     }
 
     // Place the registered slots before the native item painter creates its hit targets.
-    private const float ExtraWidth=110;
     private static void NativeExtras(List<UiControl> controls)
     {
-        if (!OverviewInventory.NativeWindows || controls.Find(c=>c.Type=="Window") is not {} root ||
-            !controls.Exists(c=>c.Name=="belt")) return;
-        var window=root.Bounds;
-        float s=window.Height/(1080*.572266f);
-        for(int i=0;i<Extras.Length;i++)
+        if (!OverviewInventory.NativeWindows || controls.Find(c=>c.Name=="main") is not {} main ||
+            controls.Find(c=>c.Name=="eyes_eyes") is not {} eyes || !controls.Exists(c=>c.Name=="back")) return;
+        float cell=eyes.Bounds.Height;
+        float top=(controls.Find(c=>c.Name=="InventoryMainTitle")?.Bounds.Y ?? main.Bounds.Y-cell)-3.3f*cell;
+        float gap=Math.Max(0,(main.Bounds.Width-7*cell)/2);
+        float x=main.Bounds.X;
+        PlaceExtra("eyes_hats",x,top,3*cell,false);
+        PlaceExtra("eyes_eyes",x,top+cell,3*cell,true);
+        PlaceExtra("eyes_belts",x,top+2*cell,3*cell,false);
+        PlaceExtra("gloves",x+3*cell+gap,top,2*cell,true);
+        PlaceExtra(Extras[2],x+5*cell+2*gap,top,2*cell,true);
+
+        void PlaceExtra(string name,float left,float y,float width,bool caption)
         {
-            string name=Extras[i];
             int index=controls.FindIndex(c=>c.Name==name);
-            if (index<0) continue;
+            if (index<0) return;
             var slot=controls[index];
-            float center=window.X+window.Width-ExtraWidth*s/2;
-            float y=window.Y+(80+100*i)*s;
-            controls[index]=slot with {Bounds=slot.Bounds with {X=center-slot.Bounds.Width/2,Y=y}};
+            controls[index]=slot with {Bounds=slot.Bounds with {X=left+(width-slot.Bounds.Width)/2,Y=y}};
             int label=controls.FindIndex(c=>c.Name==name+"Label");
-            if (label<0) continue;
+            if (label<0) return;
+            if (!caption) { controls.RemoveAt(label); return; }
             var text=controls[label];
-            controls[label]=text with {Bounds=text.Bounds with {X=center-48*s,Y=y-text.Bounds.Height-2*s,Width=96*s}};
+            controls[label]=text with {Bounds=text.Bounds with {X=left,Y=top-text.Bounds.Height-2,Width=width}};
         }
     }
 
@@ -182,7 +194,29 @@ internal static partial class EquipmentLayout
         if (!float.IsFinite(s) || s <= 0) return;
         if (OverviewInventory.NativeWindows)
         {
-            if (ExtraSlots) Bounds.SetValue(root,original with {Width=original.Width+ExtraWidth*s});
+            if (!ExtraSlots) return;
+            var personal=Read(main);
+            // Keep the stock width and reserve the space below the weight panel
+            // for the three accessory rows, their captions and the grid title.
+            const float gridTop=315; // Stock client coordinates at 1080p.
+            float delta=Math.Max(0,gridTop*s-personal.Y);
+            var before=new Dictionary<string,UiRect>();
+            foreach(string key in new[]{"main","InventoryMainTitle","ArrangeButton"})
+                if (named[key] is {} node) before[key]=Read(node);
+            Resize.Invoke(root,[original.Width,original.Height+delta]);
+            foreach(var (key,box) in before)
+                Bounds.SetValue(named[key],box with {Y=box.Y+delta});
+            if (named["belt"] is {} belt && named["head"] is {} head)
+            {
+                var b=Read(belt);
+                var h=Read(head);
+                var weapon=Read(named["back"]!);
+                float edge=Math.Min(h.X+h.Width,weapon.X+weapon.Width);
+                float shift=edge-b.Width-b.X;
+                Bounds.SetValue(belt,b with {X=b.X+shift});
+                if (named["lbBelt"] is {} label)
+                    Bounds.SetValue(label,Read(label) with {X=Read(label).X+shift});
+            }
             return;
         }
         var grid=Read(main);
@@ -212,7 +246,7 @@ internal static partial class EquipmentLayout
         // are applied after the native item controls have been generated.
         foreach (var tile in Tiles)
         {
-            if (!ExtraSlots && Extras.Contains(tile.Key)) continue;
+            if (!ExtraSlots && Extras.Contains(tile.Key) && tile.Key!="lw_neck") continue;
             Place(tile.Key,tile.X,tile.Y,80,60);
             Place(tile.Label,tile.X,tile.Y-19,80,18);
         }
@@ -239,7 +273,7 @@ internal static partial class EquipmentLayout
         ("legs","lbPants","Pants",431,536),("boots","lbBoots","Boots",431,622)
     ];
 
-    private static readonly HashSet<string> EquipmentLabels=[..Tiles.Select(tile=>tile.Label),"lbWeapon1_2"];
+    private static readonly HashSet<string> EquipmentLabels=[..Tiles.Select(tile=>tile.Label),"lbWeapon1_2","lw_neckLabel"];
     internal static bool EquipmentCaption(string name)=>EquipmentLabels.Contains(name);
 
     private static readonly FieldInfo Player = AccessTools.Field(NativeHud.Ui("ScreenRouter"),"<player>P");
@@ -403,11 +437,11 @@ internal static partial class EquipmentLayout
             controls[root]=controls[root] with {Bounds=page.Area,Clip=page.Area,Pickable=false};
             InventoryPage.Grid(player,id,controls,owner,page.Main,unit);
         }
-        float pitch=embedded && !ExtraSlots ? Math.Max(80,(page.View.Height/unit-110)/4) : 94;
+        float pitch=embedded && !ExtraSlots ? Math.Max(80,(page.View.Height/unit-110)/(RightSlots.Length-1)) : 94;
         bool inspect=!embedded && NativeInventory.Inspecting(right,owner.Id);
         foreach (var tile in Tiles)
         {
-            if (!ExtraSlots && Extras.Contains(tile.Key)) continue;
+            if (!ExtraSlots && Extras.Contains(tile.Key) && tile.Key!="lw_neck") continue;
             var area=new UiRect(body+tile.X*unit,y+tile.Y*unit,80*unit,60*unit);
             if (embedded)
             {
@@ -420,15 +454,21 @@ internal static partial class EquipmentLayout
                 area=new UiRect(body+column*unit,y+(39+pitch*row)*unit,80*unit,60*unit);
             }
             Position(controls,tile.Key,area,area.Width,area.Height);
-            int eye=controls.FindIndex(c=>c.Name=="slot-vis-"+tile.Key);
-            if (eye>=0)
+            float toggleTop=area.Y+2*unit;
+            void PositionToggle(string prefix)
             {
+                int eye=controls.FindIndex(c=>c.Name==prefix+tile.Key);
+                if (eye<0) return;
                 var eb=controls[eye].Bounds;
                 float ew=eb.Width>0 ? eb.Width : 16*unit;
                 float eh=eb.Height>0 ? eb.Height : 16*unit;
-                var eyeRect=new UiRect(area.X+area.Width-ew-2*unit,area.Y+2*unit,ew,eh);
+                var eyeRect=new UiRect(area.X+area.Width-2*unit-ew,toggleTop,ew,eh);
                 controls[eye]=controls[eye] with {Bounds=eyeRect,Clip=eyeRect};
+                toggleTop=eyeRect.Y+eh+2*unit;
             }
+            PositionToggle("slot-vis-");
+            PositionToggle("slot-vis-dye-");
+            if (tile.Key=="head") PositionToggle("slot-vis-hair-");
             int veil=controls.FindIndex(c=>c.Name=="slot-hidden-veil-"+tile.Key);
             if (veil>=0) controls[veil]=controls[veil] with {Bounds=area,Clip=area};
             int label=controls.FindIndex(c=>c.Name==tile.Label);
@@ -522,7 +562,9 @@ internal static partial class EquipmentLayout
     private static readonly string[] FullLeft=["back","back_2","hip","shirt","gloves","belt","eyes_belts"];
     private static readonly string[] BasicRight=["backpack_attach","head","armour","legs","boots"];
     private static readonly string[] BasicLeft=["back","back_2","hip","shirt","belt"];
-    internal static string[] RightSlots=>ExtraSlots?FullRight:BasicRight;
+    internal static bool LivingNeck {get;private set;}
+    private static readonly string[] BasicWithNeck=["backpack_attach","head","lw_neck","armour","legs","boots"];
+    internal static string[] RightSlots=>ExtraSlots?FullRight:LivingNeck?BasicWithNeck:BasicRight;
     internal static string[] LeftSlots=>ExtraSlots?FullLeft:BasicLeft;
     internal static readonly string[] Limbs=["left_arm_replace","right_arm_replace","left_leg_replace","right_leg_replace"];
 

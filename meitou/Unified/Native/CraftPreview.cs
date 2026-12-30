@@ -40,10 +40,10 @@ internal sealed partial class NativeInventory
     }
     private static readonly FieldInfo InstallField=AccessTools.Field(Game("GameHost"),"Install");
     private static readonly PropertyInfo Production=AccessTools.Property(Game("PlayerInterface"),"Production");
-    private static readonly PropertyInfo? Focus=AccessTools.Property(Production.PropertyType,"CraftFocus");
-    private static readonly FieldInfo? FocusField=AccessTools.Field(Production.PropertyType,"CraftFocus");
-    private static readonly FieldInfo? HoveredRecipe=AccessTools.Field(NativeHud.Ui("Hud.OverviewCraftTab"),"_hoveredItemKey");
+    private static readonly PropertyInfo Focus=AccessTools.Property(Production.PropertyType,"CraftFocus");
     private static float stationWidth;
+    private static FieldInfo? craftQueue, legacyQueueIndex;
+    private static PropertyInfo? queueHover;
     private static CharacterAppearance? mannequin,sourceLook;
     private static string? wornRecord;
     private static AttachSlot wornSlot;
@@ -52,6 +52,12 @@ internal sealed partial class NativeInventory
     private static void InstallCraftPreview(ModContext context)
     {
         var tab=NativeHud.Ui("Hud.OverviewCraftTab");
+        // 0.53 moved queue hover state off the tab. Harmony resolves injected
+        // fields during startup, even when crafting previews are disabled.
+        const BindingFlags instance=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
+        craftQueue=tab.GetField("_queue",instance);
+        queueHover=craftQueue?.FieldType.GetProperty("HoveredIndex",instance);
+        legacyQueueIndex=tab.GetField("_hoveredQueueIndex",instance);
         context.Harmony.Patch(AccessTools.Method(typeof(ItemIconStyle),"Matrices"),
             postfix:new HarmonyMethod(typeof(NativeInventory),nameof(TurnWeapon)));
         context.Harmony.Patch(AccessTools.Method(Render,"GatherLiveIcon"),
@@ -110,8 +116,8 @@ internal sealed partial class NativeInventory
         __result.Projection=Matrix4x4.CreateOrthographic(width,height,.1f,2*clearance);
     }
 
-    private static void PreviewRecipe(object __instance,object canvas,object player,CraftView? craft,
-        IReadOnlyList<CraftOptionView> options,ref UiRect r,float s,int ____hoveredQueueIndex)
+    private static void PreviewRecipe(object canvas,object player,CraftView? craft,
+        IReadOnlyList<CraftOptionView> options,ref UiRect r,float s,object __instance)
     {
         if(inspectorSettings?.CraftPreview!=true || stationWidth<=0 || r.Width<=stationWidth+10*s) return;
         var view=new UiRect(r.X,r.Y+22*s,stationWidth,r.Height-22*s);
@@ -120,9 +126,12 @@ internal sealed partial class NativeInventory
         r=r with {X=r.X+shift,Width=r.Width-shift};
         Meter.Invoke(Renderer.GetValue(canvas),[view,new Vector4(.04f,.032f,.025f,.78f),4*s,null,1f,0f]);
         var prod=Production.GetValue(player);
-        string? key=craft!=null && (uint)____hoveredQueueIndex<(uint)craft.Queue.Count
-            ? craft.Queue[____hoveredQueueIndex].Key
-            : (HoveredRecipe?.GetValue(__instance) ?? Focus?.GetValue(prod) ?? FocusField?.GetValue(prod)) as string;
+        int hovered=craftQueue?.GetValue(__instance) is {} queue
+            ? (queueHover?.GetValue(queue) as int? ?? -1)
+            : (legacyQueueIndex?.GetValue(__instance) as int? ?? -1);
+        string? key=craft!=null && (uint)hovered<(uint)craft.Queue.Count
+            ? craft.Queue[hovered].Key
+            : Focus.GetValue(prod) as string;
         if(key!=rotatingRecipe)
         {
             rotatingRecipe=key;

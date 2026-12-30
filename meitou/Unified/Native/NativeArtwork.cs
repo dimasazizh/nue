@@ -7,10 +7,36 @@ using Meitou.Modding;
 
 namespace Nue.Unified;
 
+// Both renderer methods gained a trailing optional grayscale value in 0.51.
+// Reflection requires an argument even when the caller wants the default.
+internal sealed class TextureDraw
+{
+    private readonly MethodInfo method;
+    private readonly bool grayscale;
+
+    internal TextureDraw(Type renderer, string name)
+    {
+        var texture = typeof(Meitou.Game.Rendering.Gpu.SampledTexture);
+        Type[] signature = name == "RotatedTexture"
+            ? [texture, typeof(UiRect), typeof(Vector4), typeof(float), typeof(Vector4), typeof(bool)]
+            : [texture, typeof(UiRect), typeof(Vector4), typeof(Vector4), typeof(float), typeof(bool),
+               typeof(Vector4?), typeof(float), typeof(float), typeof(float), typeof(float)];
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.ExactBinding;
+        var extended = renderer.GetMethod(name, flags, null, [.. signature, typeof(float)], null);
+        grayscale = extended != null;
+        method = extended ?? renderer.GetMethod(name, flags, null, signature, null)
+            ?? throw new MissingMethodException(renderer.FullName, name);
+        if (method.ReturnType != typeof(void)) throw new MissingMethodException(renderer.FullName, name);
+    }
+
+    internal void Invoke(object? renderer, object?[] args) =>
+        method.Invoke(renderer, grayscale ? [.. args, 0f] : args);
+}
+
 internal static partial class NativeArtwork
 {
     private static readonly PropertyInfo Renderer = AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"), "Renderer");
-    private static readonly MethodInfo Texture = AccessTools.Method(Renderer.PropertyType, "Texture");
+    private static readonly TextureDraw Texture = new(Renderer.PropertyType, "Texture");
     private static readonly MethodInfo Line = AccessTools.Method(Renderer.PropertyType, "Line");
     private static readonly MethodInfo Text = AccessTools.Method(NativeHud.Ui("Kit.KitCanvas"), "DrawCenteredText");
     private static readonly PropertyInfo Textures = AccessTools.Property(typeof(IMod).Assembly.GetType("Meitou.Game.PlayerInterface"), "UiTextures");
@@ -57,7 +83,7 @@ internal static partial class NativeArtwork
             "back" or "back_2" or "hip"=>0,
             "shirt"=>1, "gloves"=>2, "belt" or "eyes_belts"=>3,
             "backpack_attach"=>4, "eyes_hats"=>5, "head"=>6, "eyes_eyes"=>7,
-            "neck"=>8, "armour"=>9, "legs"=>10, "boots"=>11,
+            "neck" or "lw_neck"=>8, "armour"=>9, "legs"=>10, "boots"=>11,
             _=>-1
         };
         bool darkSlots=__3;
@@ -179,7 +205,7 @@ internal static partial class NativeArtwork
         float yaw = session.CameraAt().Yaw;
         string[] labels = ["N","NE","E","SE","S","SW","W","NW"];
         var renderer = Renderer.GetValue(canvas);
-        var ink = new Vector4(.93f,.77f,.49f,1);
+        var ink = Fallout ? Phosphor : new Vector4(.93f,.77f,.49f,1);
         float mid = r.X + r.Width/2;
         for (int i = 0; i < 48; i++)
         {

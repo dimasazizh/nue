@@ -44,7 +44,7 @@ internal sealed record Preferences
     internal static Preferences Current { get; set; } = new();
     internal static Action<string>? Log;
     public string Inspector { get; set; } = "Native";
-    public string Command { get; set; } = "Integrated";
+    public string Command { get; set; } = "Native";
     public string Orders { get; set; } = "Native";
     public bool Background { get; set; } = true;
     public bool Icons { get; set; }
@@ -59,7 +59,6 @@ internal sealed record Preferences
     public int? ItemRgb { get; set; }
     public string Map { get; set; } = "combined";
     public bool Labels { get; set; } = true;
-    public bool Fill { get; set; } = true;
 
     internal static void Load()
     {

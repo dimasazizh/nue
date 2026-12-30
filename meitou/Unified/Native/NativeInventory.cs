@@ -27,7 +27,7 @@ internal sealed partial class NativeInventory
     private static readonly MethodInfo Owner = AccessTools.Method(Inventory.PropertyType, "WindowCharacter");
     private static readonly PropertyInfo Renderer = AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"), "Renderer");
     private static readonly MethodInfo Meter = AccessTools.Method(Renderer.PropertyType, "Rect");
-    private static readonly MethodInfo Texture = AccessTools.Method(Renderer.PropertyType, "Texture");
+    private static readonly TextureDraw Texture = new(Renderer.PropertyType, "Texture");
     private static readonly MethodInfo Text = AccessTools.Method(NativeHud.Ui("Kit.KitCanvas"), "DrawCenteredText");
     private static readonly PropertyInfo Input = AccessTools.Property(NativeHud.Ui("Kit.KitCanvas"), "Input");
     private static readonly MethodInfo Edit = AccessTools.Method(NativeHud.Ui("Kit.KitCanvas"), "EditableLabel");
@@ -129,11 +129,13 @@ internal sealed partial class NativeInventory
         float duration=OverviewInventory.AnimationDuration;
         float fade=hovered?1:0;
         if (duration>0) fade=(float)FadeTab.Invoke(TabMotion.GetValue(canvas),[id,fade,.055f*duration])!;
-        TabTitle(canvas,box,title,scale,active,fade,active?1.3f:1f);
+        if (NativeArtwork.Skin(canvas) is {} skin)
+            TabTitle(canvas,skin.Tab(box,active,scale),title,scale,active,fade,active?1f:.88f,true);
+        else TabTitle(canvas,box,title,scale,active,fade,active?1.3f:1f);
         return clicked;
     }
 
-    private static void TabTitle(object canvas,UiRect box,string title,float scale,bool active=true,float fade=0,float fontScale=1f)
+    private static void TabTitle(object canvas,UiRect box,string title,float scale,bool active=true,float fade=0,float fontScale=1f,bool plated=false)
     {
         var renderer=Renderer.GetValue(canvas);
         float size=22*scale*fontScale;
@@ -142,6 +144,9 @@ internal sealed partial class NativeInventory
         // Account for both bold strokes so their combined opacity fades from 50% to 100%.
         var ink=(Vector4)(active?ActiveTabInk:InactiveTabInk).GetValue(TabTokens.GetValue(canvas))!;
         ink.W=active?1f:1f-MathF.Sqrt(.5f*(1f-fade));
+        if (plated)
+            ink=active ? new Vector4(.22f,.13f,.035f,1)
+                : Vector4.Lerp(new Vector4(.88f,.76f,.55f,1),Vector4.One,fade);
         float offset=.5f*scale;
         Text.Invoke(canvas,[title,box with {X=box.X-offset},size,ink,0f,true]);
         Text.Invoke(canvas,[title,box with {X=box.X+offset},size,ink,0f,true]);
@@ -214,6 +219,7 @@ internal sealed partial class NativeInventory
         if (DrawBarter(canvas,player))
         {
             OverviewInventory.Motion.EndForeground();
+            NativeArtwork.OverviewDrawing=false;
             return;
         }
         foreach (var id in new[]{"bag","loot-bag"})

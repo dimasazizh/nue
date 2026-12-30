@@ -14,7 +14,12 @@ internal sealed partial class NativeInventory
         internal static readonly System.Reflection.PropertyInfo Bar=AccessTools.Property(Game("PlayerInterface"),"PortraitBar"),
             Size=AccessTools.Property(Bar.PropertyType,"PortraitSize");
         internal static readonly System.Reflection.MethodInfo Cells=AccessTools.Method(Bar.PropertyType,"MemberCellsById"),
-            Tile=AccessTools.Method(NativeHud.Ui("Kit.KitCanvas"),"PortraitTile");
+            // Select the shared overload without the newer prison and slave flags.
+            Tile=AccessTools.Method(NativeHud.Ui("Kit.KitCanvas"),"PortraitTile",
+                [typeof(ulong),typeof(UiRect),typeof(float),typeof(Meitou.Game.Rendering.Gpu.SampledTexture?),
+                 typeof(Vector4),typeof(bool),typeof(string),typeof(bool),typeof(bool),typeof(bool),
+                 typeof(bool),typeof(bool),typeof(string),typeof(string),typeof(bool),typeof(bool),
+                 typeof(float),typeof(bool),typeof(bool),typeof(bool)]);
         // Reflection requires an argument for every optional parameter. Meitou
         // 0.34 appended four status effects to the 15-argument portrait call.
         internal static readonly object?[] StatusDefaults=Tile.GetParameters().Skip(15)

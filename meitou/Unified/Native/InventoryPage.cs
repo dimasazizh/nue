@@ -145,7 +145,7 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
 
     private static string? scrollSite;
     internal static void Grid(object player, string id, List<UiControl> controls, CharacterSnapshot owner, UiRect area, float s,
-        CharacterId? trader=null,string? site=null)
+        CharacterId? trader=null,string? site=null,bool center=false)
     {
         if (id=="inventory") TrashTarget=default;
         string key=id is "inventory" or "loot" || OverviewInventory.IsTradeSlot(id) ? "main" : "backpack_content";
@@ -176,7 +176,8 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         // The native drop calculation derives cell size from the section bounds.
         // Scale the section and all of its item controls in the same coordinates.
         float fit=1;
-        if (TradeLayout.Count>=3 && key=="main" && !EquipmentLayout.ExtraSlots && trader==null && site==null && area.Width>1 && area.Height>1)
+        if (TradeLayout.Count>=3 && key=="main" && (!EquipmentLayout.ExtraSlots || grid?.BagWidth is >0 and <=12)
+            && trader==null && site==null && area.Width>1 && area.Height>1)
         {
             gutter=0;
             fit=Math.Min(1,Math.Min((area.Width-1)/source.Width,(area.Height-1)/source.Height));
@@ -199,7 +200,7 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         views[id]=area;
         float maximum=limits[id]=Math.Max(0,contentWidth-area.Width);
         float dx=horizontal[id]=Math.Clamp(horizontal.GetValueOrDefault(id),0,maximum);
-        float x=area.X-dx;
+        float x=area.X-dx+(center?Math.Max(0,area.Width-contentWidth)/2:0);
         string prefix=site!=null?"machine-item-":trader.HasValue?"trade-item-":$"inventory-item-{owner.Id}-";
         var names=site!=null || trader.HasValue || grid==null?null:grid.Items.Where(item=>item.Section==key).Select(item=>prefix+item.Index).ToHashSet();
         for(int i=0;i<controls.Count;i++)
@@ -250,6 +251,7 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
 
     private static void StartTip(object __instance, List<UiControl> controls, out int __state)
     {
+        ExpandedTip=false;
         Paragraphs.Clear();
         __state = controls.Count;
         docking = false;
@@ -268,6 +270,7 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
 
     internal static bool HoveringTradeLeft {get;private set;}
     internal static bool Docking=>docking;
+    internal static bool ExpandedTip {get;private set;}
     private const float TipScale=1.24f;
     internal static readonly List<int> Paragraphs=[];
     private static string? shownTip;
@@ -296,8 +299,9 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
             return;
         }
         var rows=controls.GetRange(__state,controls.Count-__state);
-        // Keep the native text and its colours, without the floating tooltip chrome.
-        rows.RemoveAll(c=>c.Name is "tooltip-plate" or "tooltip-panel" or "tooltip-box");
+        // GearComparison already adds the differences inline. Measure only the hovered column.
+        rows.RemoveAll(c=>c.Name.StartsWith("tooltip-compare",StringComparison.Ordinal) ||
+            c.Name is "tooltip-plate" or "tooltip-panel" or "tooltip-box");
         if (rows.Count==0) return;
         controls.RemoveRange(__state,controls.Count-__state);
         controls.AddRange(rows);
@@ -305,13 +309,47 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         float w=rows.Max(c=>c.Bounds.X+c.Bounds.Width)-x, h=rows.Max(c=>c.Bounds.Y+c.Bounds.Height)-y;
         var player=TooltipPlayer.GetValue(__instance)!;
         float minimum=(float)Standard.GetValue(player)!;
-        UiPainter.TextSize Measure(string text,float width)=>
-            (UiPainter.TextSize)MeasureText.Invoke(player,["Kenshi_StandardFont_Medium",text,width,minimum,null])!;
-
-        // Shorten native paragraph rows before reducing the font for a tall stat list.
+        float sx=(area.Width-20*Current.Scale)/Math.Max(1,w);
+        float scale=Math.Min(TipScale,sx);
+        if (scale<=0) return;
+        // Measure with the same wrap width and font scale used by the final controls.
+        float ParagraphHeight(UiControl row,string text)
+        {
+            float width=Math.Max(1,MathF.Floor(row.Bounds.Width*sx)-1);
+            var size=MeasureText.Invoke(player,["Kenshi_StandardFont_Medium",text,width,minimum,row.TextScale*scale]);
+            return size is UiPainter.TextSize measured ? MathF.Ceiling(measured.Height)/scale : row.Bounds.Height;
+        }
+        void ShiftRows(float from,float delta)
+        {
+            for(int j=0;j<rows.Count;j++)
+            {
+                var r=rows[j].Bounds;
+                if (r.Y>=from) rows[j]=rows[j] with {Bounds=r with {Y=r.Y+delta}};
+            }
+            h+=delta;
+        }
+        foreach(int index in Paragraphs)
+        {
+            int at=rows.FindIndex(c=>c.Name.EndsWith($"-key-{index}",StringComparison.Ordinal));
+            if (at<0) continue;
+            var row=rows[at];
+            var box=row.Bounds;
+            float height=ParagraphHeight(row,row.Caption);
+            if (height<=box.Height) continue;
+            ShiftRows(box.Y+box.Height,height-box.Height);
+            rows[at]=row with {Bounds=box with {Height=height}};
+        }
+        if (rows.Find(c=>c.Caption=="GEAR COMPARE") is {} heading)
+            ShiftRows(heading.Bounds.Y,6*Current.Scale/scale);
+        if (h*scale>area.Height)
+        {
+            ExpandedTip=true;
+            area=Barter || OverviewInventory.TradingPage ? TradeLayout.Middle : Current.Left;
+        }
+        // Only trim prose after borrowing the entire lower panel.
         foreach(int index in Paragraphs.AsEnumerable().Reverse())
         {
-            float excess=h-area.Height/TipScale;
+            float excess=h-area.Height/scale;
             if (excess<=0) break;
             int at=rows.FindIndex(c=>c.Name.EndsWith($"-key-{index}",StringComparison.Ordinal));
             if (at<0) continue;
@@ -323,25 +361,15 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
             while (lo<hi)
             {
                 int mid=(lo+hi+1)/2;
-                if (Measure(text[..mid]+"...",box.Width).Height<=budget) lo=mid;
+                if (ParagraphHeight(paragraph,text[..mid]+"...")<=budget) lo=mid;
                 else hi=mid-1;
             }
             if (lo>0 && char.IsHighSurrogate(text[lo-1])) lo--;
             string shorter=lo==0?"":text[..lo].TrimEnd()+"...";
-            float height=lo==0?0:Measure(shorter,box.Width).Height;
-            float cut=box.Height-height;
+            float height=lo==0?0:ParagraphHeight(paragraph,shorter);
+            ShiftRows(box.Y+box.Height,height-box.Height);
             rows[at]=paragraph with {Caption=shorter,Bounds=box with {Height=height}};
-            for(int j=0;j<rows.Count;j++)
-            {
-                var r=rows[j].Bounds;
-                if (r.Y>=box.Y+box.Height) r=r with {Y=r.Y-cut};
-                else if (r.Y<box.Y && r.Y+r.Height>=box.Y+box.Height) r=r with {Height=r.Height-cut};
-                rows[j]=rows[j] with {Bounds=r};
-            }
-            h-=cut;
         }
-        float sx=(area.Width-20*Current.Scale)/Math.Max(1,w);
-        float scale=Math.Min(TipScale,Math.Min(sx,area.Height/Math.Max(1,h)));
         long now=Environment.TickCount64;
         string title=rows.FirstOrDefault(row=>!string.IsNullOrEmpty(row.Caption))?.Caption??"";
         if (shownTip!=title || now-lastTip>160) tipStart=now;
@@ -350,6 +378,17 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
         float elapsed=OverviewInventory.AnimateTips?(now-tipStart)/OverviewInventory.AnimationDuration:1000;
         float reveal=Math.Clamp(elapsed/140,0,1);
         float slide=6*scale*MathF.Pow(1-reveal,3);
+        // The pointer must stay on the item. Pan exceptionally long stat lists
+        // while hovered, pausing at each end so every row remains readable.
+        float overflow=h*scale-area.Height;
+        if (overflow>0 && scale>0)
+        {
+            float travel=overflow/(32*scale);
+            float phase=(now-tipStart)*.001f%(2*travel+4);
+            slide-=Math.Clamp((phase-2)*32*scale,0,overflow);
+            if (phase>travel+4) slide+=Math.Min(overflow,(phase-travel-4)*32*scale);
+        }
+        static bool Difference(UiControl row)=>row.Name.Contains("-value-") && row.Caption is [..,' ','▲' or '▼'];
         int compareRow=0;
         for(int i=0;i<rows.Count;i++)
         {
@@ -357,30 +396,11 @@ internal readonly record struct InventoryPage(UiRect Area, float Scale, float Bo
             var b=c.Bounds;
             var target=new UiRect(area.X+10*Current.Scale+(b.X-x)*sx,area.Y+(b.Y-y)*scale+slide,b.Width*sx,b.Height*scale);
             var placed=c with {Bounds=target,Clip=area,TextScale=c.TextScale*scale};
-            bool difference=c.Name.Contains("-value-") && c.Caption is ['↑' or '↓',' ',..];
+            bool difference=Difference(c);
             float alpha=difference?Math.Clamp((elapsed-45-Math.Min(10,compareRow++)*18)/120,0,1):reveal;
             if (alpha<1)
                 placed=placed with {Properties=new Dictionary<string,string>(c.Properties)
                     {["Alpha"]=(alpha*alpha*(3-2*alpha)).ToString(System.Globalization.CultureInfo.InvariantCulture)}};
-            // Draw arrows independently of the installed font's Unicode coverage.
-            if (difference && c.Properties.TryGetValue("TextColour",out var colour))
-            {
-                string value=c.Caption[2..];
-                var size=Measure(value,0);
-                float unit=size.Height*scale/12;
-                float right=target.X+target.Width-size.Width*scale;
-                var tint=colour=="0.45 0.85 0.35"?new Vector4(.45f,.85f,.35f,1):new Vector4(1,.32f,.25f,1);
-                bool up=c.Caption[0]=='↑';
-                for(int k=0;k<5;k++)
-                {
-                    float width=k==4?3:1+2*k;
-                    float top=k==4?(up?4:0):(up?k:6-k);
-                    var strip=new UiRect(right-(6+width/2)*unit,target.Y+(2+top)*unit,width*unit,(k==4?3:1)*unit);
-                    controls.Add(new UiControl(c.Name+"-arrow-"+k,"Widget",strip,"","","",true,placed.Properties,tint,
-                        Pickable:false,Clip:area));
-                }
-                placed=placed with {Caption=value};
-            }
             controls[__state+i]=placed;
         }
     }

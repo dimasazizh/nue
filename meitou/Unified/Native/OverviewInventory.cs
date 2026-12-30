@@ -12,8 +12,11 @@ namespace Nue.Unified;
 
 internal static partial class OverviewInventory
 {
-    // Keep the native tab numbers stable for hotkeys, mods and optional multiplayer tabs.
-    private const int Tab = 9;
+    // Reserve 0..9 for Meitou, including hidden Clan, Market and Plots tabs.
+    // These IDs are independent of the display order in Tabs().
+    private const int SkillsTab = 10;
+    private const int TradeTab = 11;
+    private const int Tab = 12;
     private static readonly Type Player = typeof(IMod).Assembly.GetType("Meitou.Game.PlayerInterface", true)!;
     private static readonly FieldInfo Screens = AccessTools.Field(Player,"FaithfulScreens");
     private static readonly Type Host = Screens.FieldType;
@@ -159,8 +162,13 @@ internal static partial class OverviewInventory
         settings=options;
         includeInventory=options.Inventory;
         if (includeInventory) InventoryPage.Install(context);
-        context.Harmony.Patch(AccessTools.Method(NativeHud.Ui("PortraitBar"),"PortraitWanted"),
-            postfix:new HarmonyMethod(typeof(OverviewInventory),nameof(OverviewMembers)));
+        var bar = NativeHud.Ui("PortraitBar");
+        if (AccessTools.DeclaredMethod(bar, "PortraitWanted", Type.EmptyTypes) is {} wanted)
+            context.Harmony.Patch(wanted, postfix: new HarmonyMethod(typeof(OverviewInventory), nameof(OverviewMembers)));
+        else if (AccessTools.DeclaredMethod(bar, "EnsureMemberCache", [typeof(bool)]) is {} cache)
+            context.Harmony.Patch(cache, transpiler: new HarmonyMethod(typeof(OverviewInventory), nameof(IncludeSquadPortraits)));
+        else
+            context.Log("NUE could not locate the portrait cache. Using native portrait selection.");
         var overview=NativeHud.Ui("Hud.MeitouOverviewWindow");
         HarmonyMethod Hook(string method)=>new(typeof(OverviewInventory),method);
         if (includeInventory) context.Harmony.Patch(Owner,postfix:Hook(nameof(KeepVendorLead)));
@@ -332,6 +340,8 @@ internal static partial class OverviewInventory
     private static bool Backdrop(object canvas,object player,ref bool __result)
     {
         Motion.Sands(canvas,player,Viewport,Preferences.Current.Background);
+        NativeArtwork.SetPlayer(player);
+        NativeArtwork.OverviewDrawing=true;
         Motion.Foreground();
         __result=false;
         return false;
@@ -375,10 +385,11 @@ internal static partial class OverviewInventory
             && !((List<string>)Stack.GetValue(host)!).Contains("overview");
     }
 
-    private static bool requestNativeInventory,openingNativeInventory,requestClose;
+    private static bool requestNativeInventory,requestClose;
     private static void EndOverview(object player,object canvas,bool __result)
     {
         Motion.Finish(player,canvas);
+        NativeArtwork.OverviewDrawing=false;
         pendingOverviewCanvas=null;
         splitOverlay=false;
         fading=false;
@@ -398,9 +409,7 @@ internal static partial class OverviewInventory
             lastPlayer=null;
             Close.Invoke(hostScreens,["overview"]);
             CloseInventory.Invoke(Inventory.GetValue(player),null);
-            openingNativeInventory=true;
-            try { AccessTools.Method(Player,"ToggleWindow",[typeof(string)]).Invoke(player,["inventory"]); }
-            finally { openingNativeInventory=false; }
+            AccessTools.Method(Player,"ToggleWindow",[typeof(string)]).Invoke(player,["inventory"]);
             SyncPause(player);
             return;
         }
@@ -433,7 +442,7 @@ internal static partial class OverviewInventory
         if (fading) activeTab=lastTab;
         else if (SkillsSelected(player)) activeTab=SkillsTab;
         else if (shared) activeTab=TradingPage?TradeTab:Tab;
-        // Meitou clamps its own tab index to 0..8 before drawing the strip.
+        // Meitou clamps the index to its native tabs before drawing the strip.
         // An explicit Inventory request reaches this frame before SwitchTab
         // has created the embedded inventory window.
         else if (NativeWindows && (int)GetTab.Invoke(Screens.GetValue(player),["overview","TabsMain"])! == Tab)
@@ -441,6 +450,7 @@ internal static partial class OverviewInventory
         // Grow upward into the former header, keeping native content bounds intact.
         float height=barR.Y+barR.Height-8*s;
         barR=barR with {Y=8*s,Height=height};
+        NativeArtwork.Skin(canvas)?.Metal(barR);
         // Leave the upper-right Feedback button clear and close after the tab draw.
         var closeBox=new UiRect(barR.X+barR.Width-40*s,barR.Y+height-32*s,40*s,30*s);
         if (!fading && NativeHud.Tab(canvas,0x4e55b609UL,closeBox,"X",false)) requestClose=true;
@@ -533,6 +543,22 @@ internal static partial class OverviewInventory
     }
 
     // Keep the native squad first so HUD cell assignments remain stable.
+    // Since 0.49 the cache uses the squad window flag both to invalidate cells
+    // and to allocate portraits. Extend that decision only inside this method.
+    private static IEnumerable<CodeInstruction> IncludeSquadPortraits(IEnumerable<CodeInstruction> instructions)
+    {
+        foreach (var instruction in instructions)
+        {
+            yield return instruction;
+            if (instruction.operand is MethodInfo { Name: "get_SquadsShown" } getter &&
+                getter.ReturnType == typeof(bool) && instruction.Calls(getter))
+                yield return CodeInstruction.Call(typeof(OverviewInventory), nameof(WantSquadPortraits));
+        }
+    }
+
+    private static bool WantSquadPortraits(bool shown) => shown || BarterOpen(currentPlayer) ||
+        (lastTab is Tab or TradeTab or SkillsTab && lastPlayer != null && OpenOverview(lastPlayer));
+
     private static void OverviewMembers(List<CharacterSnapshot> __result)
     {
         var player=BarterOpen(currentPlayer)?currentPlayer:lastTab is Tab or TradeTab or SkillsTab?lastPlayer:null;
@@ -578,7 +604,15 @@ internal static partial class OverviewInventory
         }
         var owner=Owner.Invoke(Inventory.GetValue(player),null) as CharacterSnapshot;
         if (owner!=null)
+        {
+            if (NativeArtwork.Skin(canvas) is {} skin)
+            {
+                skin.Metal(body with {Height=44*unit});
+                if (owner.Animal) skin.Monitor(AnimalLayout.Inventory(InventoryPage.Current,owner).View,4*unit);
+                else skin.Inventory(InventoryPage.Current);
+            }
             NativeInventory.Details(canvas,player,owner,body with {Height=44*unit},unit);
+        }
         if (!fading)
         {
             lastPage.Clear();

@@ -129,15 +129,15 @@ internal sealed partial class NativeInventory
     private static class ReturnArtMethods
     {
         internal static readonly MethodInfo Sample=AccessTools.Method(LimbInput.Textures.PropertyType,"TryGetTextureSampled");
-        internal static readonly MethodInfo Rotate=AccessTools.Method(Renderer.PropertyType,"RotatedTexture");
+        internal static readonly TextureDraw Rotate=new(Renderer.PropertyType,"RotatedTexture");
     }
 
-    private static bool DrawReturnedIcon(object __0,object? __1,UiControl __2)
+    private static bool DrawReturnedIcon(object canvas,object? textures,UiControl c)
     {
-        var icon=__2;
-        if (failedReturn is not {Start:>0} f || icon.Name!=f.Icon || __1==null ||
+        var icon=c;
+        if (failedReturn is not {Start:>0} f || icon.Name!=f.Icon || textures==null ||
             !icon.Properties.TryGetValue("ImageTexture",out var texture) ||
-            ReturnArtMethods.Sample.Invoke(__1,[texture]) is not System.Runtime.CompilerServices.ITuple image) return true;
+            ReturnArtMethods.Sample.Invoke(textures,[texture]) is not System.Runtime.CompilerServices.ITuple image) return true;
         float t=Math.Clamp((NowMs-f.Start)/1000f,0,1);
         if (t>=1) return true;
         float red=MathF.Pow(MathF.Sin(3*MathF.PI*t),2);
@@ -146,7 +146,7 @@ internal sealed partial class NativeInventory
         float.TryParse(icon.Properties.GetValueOrDefault("ImageAngle"),System.Globalization.NumberStyles.Float,
             System.Globalization.CultureInfo.InvariantCulture,out float angle);
         bool flip=string.Equals(icon.Properties.GetValueOrDefault("ImageFlipV"),"true",StringComparison.OrdinalIgnoreCase);
-        ReturnArtMethods.Rotate.Invoke(Renderer.GetValue(__0),[image[0],b with {X=b.X+shift},
+        ReturnArtMethods.Rotate.Invoke(Renderer.GetValue(canvas),[image[0],b with {X=b.X+shift},
             new Vector4(0,0,1,1),angle,new Vector4(1,1-red,1-red,1),flip]);
         return false;
     }

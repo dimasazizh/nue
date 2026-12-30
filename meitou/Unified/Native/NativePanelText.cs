@@ -30,7 +30,8 @@ internal static class NativePanelText
         PaperDeckled = AccessTools.Property(Atlas.PropertyType, "PaperDeckled"),
         MessageBanner = AccessTools.Property(Atlas.PropertyType, "MessageBanner");
     private static readonly PropertyInfo RegionValid = AccessTools.Property(PaperInner.PropertyType, "Valid");
-    private static readonly MethodInfo Measure = AccessTools.Method(Renderer, "MeasureText"),
+    private static readonly MethodInfo Measure = AccessTools.Method(Renderer, "MeasureText",
+        [typeof(string),typeof(float),typeof(float),typeof(bool)]),
         MeasureMono = AccessTools.Method(Renderer, "MeasureMonoText"),
         MeasureBanner = AccessTools.Method(Renderer, "MeasureBannerText"),
         LineHeight = AccessTools.Method(Renderer, "LineHeight");
@@ -253,8 +254,11 @@ internal static class NativePanelText
         Record(renderer, __0, true);
     }
 
-    private static void Sprite(object __instance, object[] __args, UiRect __1, Vector4 __2) =>
+    private static void Sprite(object __instance, object[] __args, UiRect __1, Vector4 __2)
+    {
         AtlasSurface(__instance, __args[0], __1, __2);
+        NativeArtwork.PortraitSurface(__1);
+    }
 
     private static void NineSlice(object __instance, object[] __args, UiRect __1, Vector4 __5) =>
         AtlasSurface(__instance, __args[0], __1, __5);
@@ -391,6 +395,11 @@ internal static class NativePanelText
         ref Vector4 __4, float __5, bool __6)
     {
         if (spanDepth == 0) TextBounds(__instance, __0, __1, __2, __3, __5, __6, false, ref __4);
+        if (NativeArtwork.InspectorInk && __4.W>.9f && __4.X<.36f && __4.Y<.3f && __4.Z<.25f)
+            __4=NativeArtwork.Phosphor with {W=__4.W};
+        else if (NativeArtwork.InstrumentText && __4.X>.48f && __4.Y>.43f &&
+            MathF.Abs(__4.X-__4.Y)<.14f && __4.Z>.34f && __4.Z<=__4.X+.08f)
+            __4=NativeArtwork.InstrumentInk(__0,__6) with {W=__4.W};
     }
 
     private static void MonoText(object __instance, string __0, float __1, float __2, float __3, ref Vector4 __4) =>

@@ -6,6 +6,8 @@ public sealed class UnifiedMod : IMod
 {
     public sealed class Options
     {
+        [Setting("UI theme", Options=new[] {"Native","Fallout"})]
+        public string Theme { get; set; } = "Native";
         [Setting("Inspector layouts")] public bool Tabs { get; set; } = true;
         [Setting("Hover inspection")] public bool Hover { get; set; } = true;
         [Setting("Inventory preview and equipment (restart)")] public bool Inventory { get; set; } = true;
@@ -42,6 +44,7 @@ public sealed class UnifiedMod : IMod
     {
         var options = new Options();
         context.AddSettings(options);
+        NativeArtwork.InstallTheme(context,options);
         if (!options.ItemIcons) ItemIconOverrides.Disable(context);
         NativeAtlasIcons.Install(context);
         WorldOrbitCursor.Install(context);

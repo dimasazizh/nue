@@ -37,6 +37,7 @@ internal sealed partial class NativeInventory
             TransferButton(canvas,player,left,right,false,s);
             TransferButton(canvas,player,right,left,true,s);
         }
+        if (InventoryPage.ExpandedTip && !shortcutsExpanded) return;
         float height=shortcutsExpanded?middle.Height:CompactHeight;
         Shortcuts(canvas,player,middle with {Y=middle.Y+middle.Height-height,Height=height},s,screen);
     }
@@ -91,7 +92,7 @@ internal sealed partial class NativeInventory
         rows.Add(("Ctrl + right click","Lock / unlock item"));
         rows.Add(("Right click while held","Cancel pickup"));
         if (NativeSubject.Session(player) is {} session &&
-            (SessionRotation?.GetValue(session) ?? LegacyRotation?.GetValue(windows)) is true)
+            SessionRotation.GetValue(session) is true)
         {
             string key=session.Bindings.Format(InputAction.RotateItem);
             if (key.Length>0) rows.Add((key,"Rotate item"));

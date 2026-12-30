@@ -363,7 +363,7 @@ internal sealed partial class NativeInventory
         return f.Settle?Grow(box,1+.08f*(1-k)):box;
     }
 
-    private static void PaintFlights(object canvas,object player)
+    private static void PaintFlights(object canvas,object player,float uiScale)
     {
         if (!scanned) return;
         var renderer=Renderer.GetValue(canvas);
@@ -373,7 +373,7 @@ internal sealed partial class NativeInventory
         {
             float t=Smooth(Phase(start,140));
             PushAlpha.Invoke(renderer,[1-t]);
-            try { LimbInput.Icon.Invoke(null,[canvas,textures,icon with {Bounds=Grow(icon.Bounds,1-.45f*t)}]); }
+            try { LimbInput.DrawIcon(canvas,player,textures,icon with {Bounds=Grow(icon.Bounds,1-.45f*t)},uiScale); }
             finally { PopAlpha.Invoke(renderer,null); }
         }
         foreach(var (key,flight) in flights)
@@ -381,7 +381,7 @@ internal sealed partial class NativeInventory
             if (!cells.TryGetValue(key,out var item) || !item.Visible) continue;
             bool clip=flight.ClipToGrid && item.Icon.Clip.HasValue;
             if (clip) PaintMethods.Clip.Invoke(renderer,[item.Icon.Clip]);
-            try { LimbInput.Icon.Invoke(null,[canvas,textures,item.Icon with {Bounds=Position(item,flight)}]); }
+            try { LimbInput.DrawIcon(canvas,player,textures,item.Icon with {Bounds=Position(item,flight)},uiScale); }
             finally { if (clip) PaintMethods.Pop.Invoke(renderer,null); }
         }
         merges.RemoveAll(m=>!MoveFx || Phase(m.Travel.Start,m.Travel.Lifetime)>=1 ||
@@ -389,7 +389,7 @@ internal sealed partial class NativeInventory
         foreach(var (target,flight) in merges)
         {
             var item=cells[target.Hit.Name];
-            LimbInput.Icon.Invoke(null,[canvas,textures,item.Icon with {Bounds=Position(item,flight)}]);
+            LimbInput.DrawIcon(canvas,player,textures,item.Icon with {Bounds=Position(item,flight)},uiScale);
         }
         foreach(var (box,scale) in eligibleSlots)
             Glow(canvas,box,Gold,Breathe(),scale,outlineOnly:true);

@@ -1,10 +1,6 @@
 using System.Numerics;
-using System.Reflection;
 using HarmonyLib;
 using Meitou.Data.Ui;
-using Meitou.Game.Rendering.Overlays;
-using Meitou.Game.Rendering.Ui;
-using Meitou.Modding;
 
 namespace Nue.Unified;
 
@@ -12,6 +8,8 @@ internal sealed class WorldMapRegionMesh
 {
     private readonly List<Face> faces = [];
     private readonly List<Edge> edges = [];
+    private readonly List<Strip> strips = [];
+    private readonly record struct Strip(Vector2 A, Vector2 B, Vector2 InA, Vector2 InB, int Region, int Across);
     private readonly int[] cells;
     private readonly int side;
 
@@ -49,7 +47,107 @@ internal sealed class WorldMapRegionMesh
                 x++;
             }
         }
+        SmoothBorders();
+        BuildStrips();
+        edges.Clear();
     }
+
+    // Move shared vertices together so the fill and both sides of a border
+    // remain joined. Pin junctions and the ends of open coastlines.
+    private void SmoothBorders()
+    {
+        var neighbours = new Dictionary<Vector2,List<Vector2>>();
+        void Link(Vector2 a,Vector2 b)
+        {
+            if (!neighbours.TryGetValue(a,out var list)) neighbours[a]=list=new(2);
+            list.Add(b);
+        }
+        foreach (var e in edges) { Link(e.A,e.B); Link(e.B,e.A); }
+        var points=neighbours.Keys.ToDictionary(p=>p);
+        for (int pass=0;pass<4;pass++)
+        {
+            var next=new Dictionary<Vector2,Vector2>(points);
+            foreach (var (p,pair) in neighbours)
+                if (pair.Count==2)
+                    next[p]=points[p]*.5f+(points[pair[0]]+points[pair[1]])*.25f;
+            points=next;
+        }
+        Vector2 Move(Vector2 p)=>points.GetValueOrDefault(p,p);
+        for (int i=0;i<edges.Count;i++)
+        {
+            var e=edges[i];
+            edges[i]=e with {A=Move(e.A), B=Move(e.B)};
+        }
+        for (int i=0;i<faces.Count;i++)
+        {
+            var f=faces[i];
+            faces[i]=f with {A=Move(f.A), B=Move(f.B), C=Move(f.C)};
+        }
+    }
+
+    private void BuildStrips()
+    {
+        // Split puts First to the left of A -> B. Reverse the other side
+        // so each territory has its own inward join even at a three-way fork.
+        var joins = new Dictionary<(Vector2 Point, int Region), Vector2>();
+        void Accumulate(Vector2 a, Vector2 b, int region)
+        {
+            if (region < 0) return;
+            var d = Vector2.Normalize(b-a);
+            var normal = new Vector2(-d.Y,d.X);
+            joins[(a,region)] = joins.GetValueOrDefault((a,region)) + normal;
+            joins[(b,region)] = joins.GetValueOrDefault((b,region)) + normal;
+        }
+        foreach (var e in edges)
+        {
+            if (e.A == e.B) continue;
+            Accumulate(e.A,e.B,e.First);
+            Accumulate(e.B,e.A,e.Second);
+        }
+
+        // Intersect the offset lines along their angle bisector. Limit the
+        // extension at sharp turns so narrow hooks cannot grow long spikes.
+        foreach (var (key,sum) in joins)
+        {
+            float length = sum.Length();
+            joins[key] = length < .001f ? Vector2.Zero : sum / length * Math.Min(1.35f,2f/length);
+        }
+        // Stop the two inward rays before their intersection. Capping only
+        // the projected width can still fold a quad at an asymmetric bend.
+        static float Cross(Vector2 a,Vector2 b) => a.X*b.Y-a.Y*b.X;
+        void Limit(Vector2 p,Vector2 q,int region)
+        {
+            if (region < 0) return;
+            var left=joins[(p,region)];
+            var right=joins[(q,region)];
+            float det=Cross(left,right);
+            if (det<=0) return;
+            float scale=.9f*side/(MaxRimCells*det);
+            float a=Cross(q-p,right)*scale;
+            float b=Cross(q-p,left)*scale;
+            if (a<1) joins[(p,region)]=left*Math.Max(0,a);
+            if (b<1) joins[(q,region)]=right*Math.Max(0,b);
+        }
+        foreach (var e in edges)
+        {
+            if (e.A == e.B) continue;
+            Limit(e.A,e.B,e.First);
+            Limit(e.B,e.A,e.Second);
+        }
+        void AddSide(Vector2 a,Vector2 b,int region,int across)
+        {
+            if (region < 0) return;
+            strips.Add(new(a,b,joins[(a,region)],joins[(b,region)],region,across));
+        }
+        foreach (var e in edges)
+        {
+            if (e.A == e.B) continue;
+            AddSide(e.A,e.B,e.First,e.Second);
+            AddSide(e.B,e.A,e.Second,e.First);
+        }
+    }
+
+    private const float MaxRimCells = .55f;
 
     private Vector2 Point(int x, int y) =>
         new(Math.Clamp((x - .5f) / side, 0, 1), Math.Clamp((y - .5f) / side, 0, 1));
@@ -118,8 +216,6 @@ internal sealed class WorldMapRegionMesh
     {
         var triangle = AccessTools.Method(renderer.GetType(), "Triangle")
             .CreateDelegate<Action<Vector2, Vector2, Vector2, Vector4>>(renderer);
-        var line = AccessTools.Method(renderer.GetType(), "Line")
-            .CreateDelegate<Action<Vector2, Vector2, float, Vector4>>(renderer);
         var origin = new Vector2(bounds.X, bounds.Y);
         var scale = new Vector2(bounds.Width, bounds.Height);
         bool Visible(Vector2 lo, Vector2 hi) => lo.X <= clip.X + clip.Width && lo.Y <= clip.Y + clip.Height &&
@@ -140,20 +236,45 @@ internal sealed class WorldMapRegionMesh
                 }
             }
         }
-        foreach (var edge in edges)
+        // Meitou can shade a whole triangle with its first vertex colour.
+        // Sample a quadratic alpha curve in adjoining subpixel strips instead.
+        float cell=Math.Min(scale.X,scale.Y)/side;
+        float rim=Math.Min(15f,cell*MaxRimCells);
+        float core=Math.Min(rim*.55f,thickness*1.5f);
+        int steps=Math.Max(2,(int)MathF.Ceiling((rim-core)*1.5f));
+        var padding=new Vector2(rim*1.35f);
+        foreach (var strip in strips)
         {
-            var a = origin + edge.A * scale;
-            var b = origin + edge.B * scale;
-            if (!Visible(Vector2.Min(a,b), Vector2.Max(a,b))) continue;
-            if (!colours.TryGetValue(edge.First, out var rgb) && !colours.TryGetValue(edge.Second, out rgb)) continue;
-            if (hovered>=0 && (edge.First==hovered || edge.Second==hovered))
+            var a=origin+strip.A*scale;
+            var b=origin+strip.B*scale;
+            if (!Visible(Vector2.Min(a,b)-padding,Vector2.Max(a,b)+padding)) continue;
+            if (!colours.TryGetValue(strip.Region,out var rgb)) continue;
+
+            // A common core width keeps joins continuous where a political
+            // boundary meets the coast. Water gets no strip.
+            var innerA=a+strip.InA*core;
+            var innerB=b+strip.InB*core;
+            bool hot=hovered>=0 && (strip.Region==hovered || strip.Across==hovered);
+            // Reduce the pastel base while retaining each side's region hue.
+            float neutral=Math.Min(rgb.X,Math.Min(rgb.Y,rgb.Z));
+            var tint=rgb-new Vector3(neutral*.6f);
+            var ink=new Vector4(tint*.36f,hot?.68f:.56f);
+            triangle(a,b,innerB,ink);
+            triangle(a,innerB,innerA,ink);
+
+            float opacity=strip.Region==hovered ? .68f : .56f;
+            for (int i=1;i<=steps;i++)
             {
-                rgb=Vector3.Lerp(colours[hovered],Vector3.One,.3f);
-                line(a,b,thickness+1.25f,new(rgb,.45f));
-                line(a,b,thickness,new(rgb,thickness>2?1f:.85f));
+                float distance=core+(rim-core)*i/steps;
+                var outerA=a+strip.InA*distance;
+                var outerB=b+strip.InB*distance;
+                float fade=1-(i-.5f)/steps;
+                var shadow=new Vector4(tint*.6f,opacity*fade*fade);
+                triangle(innerA,innerB,outerB,shadow);
+                triangle(innerA,outerB,outerA,shadow);
+                innerA=outerA;
+                innerB=outerB;
             }
-            else line(a, b, thickness, new(rgb, thickness > 2 ? .95f : .65f));
         }
     }
-
 }

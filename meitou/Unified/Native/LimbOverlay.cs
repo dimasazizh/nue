@@ -16,7 +16,28 @@ internal sealed partial class NativeInventory
         internal static readonly MethodInfo Spot=AccessTools.Method(Inventory.PropertyType,"Spot");
         internal static readonly PropertyInfo Shows=AccessTools.Property(Spot.ReturnType,"Shows");
         internal static readonly PropertyInfo Textures=AccessTools.Property(PlayerType,"UiTextures");
-        internal static readonly MethodInfo Icon=AccessTools.Method(NativeHud.Ui("Hud.MeitouInventoryWindows"),"DrawItemIcon");
+        private static readonly Type Windows = NativeHud.Ui("Hud.MeitouInventoryWindows");
+        private static readonly Type Canvas = NativeHud.Ui("Kit.KitCanvas");
+        private static readonly List<(UiRect, float, float)> NoGrids = new();
+        internal static readonly MethodInfo Icon = ResolveIcon();
+        private static readonly bool UsesSlotGrids = Icon.GetParameters().Length == 6;
+
+        private static MethodInfo ResolveIcon()
+        {
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.ExactBinding;
+            var method = Windows.GetMethod("DrawItemIcon", flags, null,
+                [Canvas, PlayerType, Textures.PropertyType, typeof(UiControl), NoGrids.GetType(), typeof(float)], null)
+                ?? Windows.GetMethod("DrawItemIcon", flags, null,
+                    [Canvas, Textures.PropertyType, typeof(UiControl)], null);
+            return method?.ReturnType == typeof(void) ? method :
+                throw new MissingMethodException(Windows.FullName, "DrawItemIcon");
+        }
+
+        // NUE paints individual icons outside the native slot grid pass.
+        internal static void DrawIcon(object canvas, object player, object? textures, UiControl icon, float scale) =>
+            Icon.Invoke(null, UsesSlotGrids
+                ? [canvas, player, textures, icon, NoGrids, scale]
+                : [canvas, textures, icon]);
     }
 
     private static void DrawLimbs(object canvas,object player,CharacterSnapshot owner,IReadOnlyList<UiControl> controls,float s)
@@ -48,6 +69,6 @@ internal sealed partial class NativeInventory
         }
         foreach(var c in controls)
             if (c.Name.EndsWith("-icon",StringComparison.Ordinal) && !flights.ContainsKey(c.Name[..^5]))
-                LimbInput.Icon.Invoke(null,[canvas,LimbInput.Textures.GetValue(player),c]);
+                LimbInput.DrawIcon(canvas,player,LimbInput.Textures.GetValue(player),c,s);
     }
 }

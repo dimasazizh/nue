@@ -39,7 +39,7 @@ internal static class NativeHud
             Settings.Orders is not ("Native" or "Grid" or "Short"))
         {
             if (Settings.Orders is not ("Native" or "Grid" or "Short")) Settings.Orders = "Grid";
-            if (Settings.Command == "Detached") Settings.Command = "Integrated";
+            if (Settings.Command == "Detached") Settings.Command = "Native";
             if (Settings.Inspector == "Detached") Settings.Inspector = "Native";
             Preferences.Save();
         }
@@ -199,8 +199,9 @@ internal static class NativeHud
     }
 
     private static float InspectorWidth(float original) => tabs && Settings.Inspector != "Native" && character ? 236 : original;
-    private static void InspectorCache(object canvas, object player, float baseScale, ref bool cacheAllowed)
+    private static void InspectorCache(object canvas, object player, float baseScale, ref bool cacheAllowed, ref bool cleanBars)
     {
+        if (NativeArtwork.Fallout) cleanBars=true;
         scale = baseScale;
         if (compass)
         {
@@ -209,7 +210,8 @@ internal static class NativeHud
             editableDocks["Compass"] = (rect, dock);
             if (dock.Visible)
             {
-                Panel(canvas, rect);
+                if (NativeArtwork.Skin(canvas,true) is {} skin) skin.CompassCase(rect,scale*dock.Scale);
+                else Panel(canvas, rect);
                 NativeArtwork.Compass(player, canvas, rect, scale*dock.Scale);
             }
         }
@@ -320,7 +322,7 @@ internal static class NativeHud
         }
     }
 
-    private static Vector4 CommandRim(Vector4 color) => Settings.Command=="Compact" ? Vector4.Zero : color;
+    private static Vector4 CommandRim(Vector4 color) => NativeArtwork.Fallout || Settings.Command=="Compact" ? Vector4.Zero : color;
 
     private static bool Jobs(object canvas, ref UiRect r, ref float s)
     {
@@ -452,6 +454,15 @@ internal static class NativeHud
     }
     private static readonly Type Editable = AccessTools.Inner(Ui("Hud.HudEditOverlay"), "EditableDock");
     private static readonly PropertyInfo DockId = AccessTools.Property(Editable, "Id");
+    private static readonly ConstructorInfo? DockConstructor = Editable.GetConstructors().FirstOrDefault(c =>
+    {
+        var p = c.GetParameters();
+        return p.Length >= 4 && p[0].ParameterType == typeof(string) && p[1].ParameterType == typeof(string)
+            && p[2].ParameterType == typeof(UiRect) && p[3].ParameterType == typeof(HudDockPlacement)
+            && p.Skip(4).All(arg => arg.HasDefaultValue);
+    });
+    private static readonly object?[] DockDefaults = DockConstructor?.GetParameters().Skip(4)
+        .Select(arg => arg.DefaultValue).ToArray() ?? [];
     private static void EditDocks(object docks)
     {
         if (docks is not IList list || list.IsReadOnly || list.IsFixedSize) return;
@@ -462,9 +473,8 @@ internal static class NativeHud
             if (id == "right-command") normal = true;
             if (integrated && id == "squad") list.RemoveAt(i);
         }
-        if (!normal) return;
+        if (!normal || DockConstructor == null) return;
         foreach (var (name, dock) in editableDocks)
-            list.Add(Activator.CreateInstance(Editable, "nue-" + name, name, dock.Bounds, dock.Placement,
-                null, false, 120f, 1280f, 72f, 420f, false));
+            list.Add(DockConstructor.Invoke(["nue-" + name, name, dock.Bounds, dock.Placement, .. DockDefaults]));
     }
 }

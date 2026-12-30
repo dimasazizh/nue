@@ -22,7 +22,7 @@ internal readonly record struct TradeLayout(bool Right,int Extra=-1)
     internal static UiRect Middle=>Count==3?Column(-1):new(Area.X+Area.Width*.41f,Area.Y+58*S,Area.Width*.18f,Area.Height-58*S);
     internal UiRect Side=>Count>2?Column(Index):new(Area.X+(Right?.596f:0)*Area.Width,Middle.Y,Area.Width*.404f,Middle.Height);
     internal float Pitch=>Math.Min(Side.Height*.50f/7,Side.Width/9);
-    private float SlotPitch=>EquipmentLayout.ExtraSlots?Pitch:Pitch*7/5;
+    private float SlotPitch=>EquipmentLayout.ExtraSlots?Pitch:Pitch*7/EquipmentLayout.RightSlots.Length;
     internal float SlotWidth=>Math.Min((Side.Width-4*Pitch-48*S)/(EquipmentLayout.ExtraSlots?3:2),SlotPitch*1.45f);
     internal UiRect Preview=>Count>2?new(Side.X+Side.Width/2-Pitch*2,Side.Y+40*S,Pitch*4,Pitch*(EquipmentLayout.ExtraSlots?7:6)):new(Side.X+(Side.Width-Pitch*4-(EquipmentLayout.ExtraSlots?SlotWidth+6*S:0))/2,
         Side.Y+40*S,Pitch*4,Pitch*7);
@@ -52,6 +52,7 @@ internal readonly record struct TradeLayout(bool Right,int Extra=-1)
         return new(x,Preview.Y+row*SlotPitch,SlotWidth,SlotPitch-4*S);
     }
     private static readonly string[] CompactLeft=["eyes_hats","head","eyes_eyes","neck","armour","shirt"];
+    private static readonly string[] SimpleWithNeck=["back","back_2","head","lw_neck","armour","shirt"];
     private static readonly string[] CompactRight=["gloves","belt","eyes_belts","legs","boots","backpack_attach"];
     private static readonly string[] SimpleLeft=["back","back_2","head","armour","shirt"];
     private static readonly string[] SimpleRight=["hip","backpack_attach","belt","legs","boots"];
@@ -61,7 +62,8 @@ internal readonly record struct TradeLayout(bool Right,int Extra=-1)
         int weapon=key switch {"back"=>0,"back_2"=>1,"hip"=>2,_=>-1};
         if(EquipmentLayout.ExtraSlots && weapon>=0)
             return new(Side.X+(Side.Width-width)/2+(weapon-1)*(width+6*S),Preview.Y+6*Pitch,width,Pitch-4*S);
-        var left=EquipmentLayout.ExtraSlots?CompactLeft:SimpleLeft;
+        if (key=="lw_neck" && EquipmentLayout.ExtraSlots) key="neck";
+        var left=EquipmentLayout.ExtraSlots?CompactLeft:EquipmentLayout.LivingNeck?SimpleWithNeck:SimpleLeft;
         var right=EquipmentLayout.ExtraSlots?CompactRight:SimpleRight;
         int row=Array.IndexOf(left,key);
         float x=Side.X+5*S;
@@ -71,30 +73,45 @@ internal readonly record struct TradeLayout(bool Right,int Extra=-1)
     }
     private static readonly bool[] hasBag=new bool[4];
     internal bool HasBag=>hasBag[Index];
-    internal void SetBag(bool equipped)=>hasBag[Index]=equipped;
+    private static readonly float[] personalShare=new float[4];
+    internal void SetBag(int columns,int rows,int personalColumns)
+    {
+        hasBag[Index]=columns>0 && rows>0;
+        personalShare[Index]=HasBag && columns<=12 && personalColumns>0
+            ? Math.Clamp((float)personalColumns/(personalColumns+columns),.4f,.6f) : 0;
+    }
     // Each character frame is arranged before its associated bag.
     private static readonly float[] personalWidths=new float[4];
-    internal void MeasurePersonal(UiRect grid,float gutter)
+    private static readonly float[] packWidths=new float[4];
+    internal void MeasurePersonal(UiRect grid,float gutter,int columns,int packColumns,int packRows)
     {
-        float width=grid.Width+(grid.Height>Grid(false).Height ? gutter : 0);
-        personalWidths[Index]=width;
+        float cell=grid.Width/Math.Max(1,columns);
+        float height=Area.Y+Area.Height-Preview.Y-Preview.Height-50*S;
+        personalWidths[Index]=grid.Width+(grid.Height>height ? gutter : 0);
+        packWidths[Index]=cell*packColumns+(cell*packRows>height ? gutter : 0);
     }
 
     internal UiRect Grid(bool bag)
     {
         float y=Preview.Y+Preview.Height+42*S;
-        if (Count>2)
+        float h=Math.Max(1,Area.Y+Area.Height-y-8*S);
+        float width=Side.Width-(Count>2?12:20)*S;
+        if (!HasBag || (Count>2 && personalShare[Index]==0))
         {
-            float h=Math.Max(1,Area.Y+Area.Height-y-8*S);
             float split=HasBag?h*.43f:h;
-            return new(Side.X+6*S,bag?y+split+38*S:y,Side.Width-12*S,bag?Math.Max(1,h-split-38*S):split);
+            float w=Math.Min(width,Math.Max(168*S,bag?packWidths[Index]:personalWidths[Index]));
+            return new(Side.X+(Side.Width-w)/2,bag?y+split+38*S:y,w,bag?Math.Max(1,h-split-38*S):split);
         }
-        float available=Side.Width-28*S;
-        float personal=Math.Clamp(personalWidths[Index],168*S,available*.55f);
-        float w=bag?available-personal:personal;
-        if (!bag && !HasBag)
-            return new(Side.X+(Side.Width-w)/2,y,w,Area.Y+Area.Height-y-8*S);
-        return new(bag!=Right?Side.X+Side.Width-10*S-w:Side.X+10*S,y,w,Area.Y+Area.Height-y-8*S);
+        float gap=8*S, available=width-gap;
+        float personal=Math.Max(168*S,personalWidths[Index]);
+        float pack=Math.Max(168*S,packWidths[Index]);
+        if (personal+pack>available)
+        {
+            personal=Count>2 ? available*personalShare[Index] : Math.Min(personal,available*.55f);
+            pack=available-personal;
+        }
+        float start=Side.X+(Side.Width-personal-gap-pack)/2;
+        return new(start+(bag?personal+gap:0),y,bag?pack:personal,h);
     }
 }
 
@@ -116,14 +133,14 @@ internal static partial class EquipmentLayout
         var windows=Inventory.GetValue(player);
         if (layout.Side.Width<=0 || Owner.Invoke(windows,[id]) is not CharacterSnapshot owner ||
             owner.ItemGrid is not {} grid) return true;
-        layout.SetBag(grid.BagWidth>0 && grid.BagHeight>0);
+        layout.SetBag(grid.BagWidth,grid.BagHeight,grid.Width);
         if (owner.Animal)
         {
             DockAnimal(player,id,controls,owner,AnimalLayout.Trade(layout,owner),bag);
             return true;
         }
         if (!bag && controls.Find(c=>c.Name=="main") is {} main)
-            layout.MeasurePersonal(main.Bounds,24*Convert.ToSingle(Scale.GetValue(player)));
+            layout.MeasurePersonal(main.Bounds,24*Convert.ToSingle(Scale.GetValue(player)),grid.Width,grid.BagWidth,grid.BagHeight);
         var view=layout.Grid(bag);
         float s=TradeLayout.S;
         string key=bag?"backpack_content":"main";
@@ -145,7 +162,7 @@ internal static partial class EquipmentLayout
                 controls[i]=c with {Bounds=b,Clip=b,Caption="Arrange"};
             }
         }
-        InventoryPage.Grid(player,id,controls,owner,view,s);
+        InventoryPage.Grid(player,id,controls,owner,view,s,center:true);
         if (bag) return true;
         var held=Held.GetValue(windows) as HeldItemView;
         foreach(var name in LeftSlots.Concat(RightSlots))

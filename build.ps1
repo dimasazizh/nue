@@ -19,7 +19,7 @@ if ($Version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
 if ($manifest.gameVersion -notmatch '^>=(\d+\.\d+\.\d+)$') { throw 'Expected a minimum MeitouClient version in meitou.json.' }
 $baseline = $Matches[1]
 if ([string]::IsNullOrWhiteSpace($MeitouDir)) {
-    $roots = 'C:\Portable\MeitouKenshi\versions', 'C:\Portable\Kenshi\versions'
+    $roots = 'C:\Portables\MeitouKenshi\versions', 'C:\Portables\Kenshi\versions', 'C:\Portable\MeitouKenshi\versions', 'C:\Portable\Kenshi\versions'
     $clientVersion = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'meitou/Unified/client-version.txt') -Raw).Trim()
     if ($clientVersion -notmatch '^\d+\.\d+\.\d+$' -or [version]$clientVersion -lt [version]$baseline) {
         throw 'Invalid MeitouClient reference version.'
@@ -108,6 +108,7 @@ $art = Join-Path $stage 'artwork'
 New-Item -ItemType Directory -Path $art | Out-Null
 $images = @('Sands.jpeg', 'window.png', 'nue_bg_on.png', 'nue_bg_off.png', 'nue_trash.png', 'nue_build_menu_icons.png', 'nue_build_menu_icons_selected.png', 'nue_gear_slots.png', 'nue_portrait_bite.png', 'nue_portrait_selection_combat.png')
 $images += 'nue_gear_slots_light.png'
+$images += 'nue_fallout.png', 'nue_hud_fallout.png'
 foreach ($command in 'block','hold','passive','jobs','ranged','taunt','sneak','rescue','medic','prospect') {
     $images += "nue_icon_$command.png"
 }

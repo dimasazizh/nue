@@ -18,7 +18,8 @@ internal sealed partial class NativeInventory
         internal static readonly MethodInfo Slot=Method("DrawInventorySlot"), Background=Method("DrawItemBackground"),
             Button=Method("DrawForgedControlButton"), Eye=Method("DrawSlotVisibilityToggle"),
             Scroll=Method("DrawScrollPart"), Text=Method("DrawAlignedText");
-        internal static readonly MethodInfo Measure=AccessTools.Method(Renderer.PropertyType,"MeasureText");
+        internal static readonly MethodInfo Measure=AccessTools.Method(Renderer.PropertyType,"MeasureText",
+            [typeof(string),typeof(float),typeof(float),typeof(bool)]);
         internal static readonly MethodInfo Clip=AccessTools.Method(Renderer.PropertyType,"PushClip"),
             Pop=AccessTools.Method(Renderer.PropertyType,"PopClip"),
             Cover=AccessTools.Method(Input.PropertyType,"CoverWith",[typeof(IReadOnlyList<UiControl>)]);
@@ -32,8 +33,10 @@ internal sealed partial class NativeInventory
         if (page.Scale<=0) return;
         NativeArtwork.SetPlayer(player);
         InventoryPage.Active=!OverviewInventory.FadingInventory;
+        bool bagTitle=id=="bag" && !controls.Any(c=>c.Properties.ContainsKey("NueAnimal"));
+        if (bagTitle) NativeArtwork.Skin(canvas)?.Metal(page.BagTitle);
         PaintCells(canvas,player,id,controls,page.Scale);
-        if (id=="bag" && !controls.Any(c=>c.Properties.ContainsKey("NueAnimal")))
+        if (bagTitle)
         {
             string title=controls.First(c=>c.Type=="Window").Caption;
             GridTitle(canvas,string.IsNullOrWhiteSpace(title)?"Backpack":title,
@@ -82,6 +85,7 @@ internal sealed partial class NativeInventory
         var ptr=(Vector2)Pointer.GetValue(input)!;
         var down=PaintMethods.Down.GetValue(input);
         if (!OverviewInventory.FadingInventory) PaintMethods.Cover.Invoke(input,[controls]);
+        NativeArtwork.Skin(canvas)?.Cells(controls,scale);
         var hovered=controls.LastOrDefault(c=>c.Properties.ContainsKey("tooltip_item") &&
             c.Bounds.Contains(ptr.X,ptr.Y) && (c.Clip==null || c.Clip.Value.Contains(ptr.X,ptr.Y)))?.Properties["tooltip_item"];
         foreach(var c in controls)
@@ -107,7 +111,7 @@ internal sealed partial class NativeInventory
                 else if (c.Name.EndsWith("-icon",StringComparison.Ordinal))
                 {
                     if (!flights.ContainsKey(c.Name[..^5]))
-                        LimbInput.Icon.Invoke(null,[canvas,LimbInput.Textures.GetValue(player),c]);
+                        LimbInput.DrawIcon(canvas,player,LimbInput.Textures.GetValue(player),c,scale);
                 }
                 else if (c.Properties.ContainsKey("tooltip_item"))
                 {
@@ -163,7 +167,7 @@ internal sealed partial class NativeInventory
     internal static void FinishPage(object canvas,object player)
     {
         primary.Show(canvas,player,"inventory");
-        PaintFlights(canvas,player);
+        PaintFlights(canvas,player,InventoryPage.Current.Scale);
         partner.subject=null;
     }
 

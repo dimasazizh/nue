@@ -9,7 +9,6 @@ namespace Nue.Unified;
 
 internal static partial class OverviewInventory
 {
-    private const int TradeTab=11;
     internal static bool TradingPage=>shared && lastTab==TradeTab;
     internal static string? TradeSlot,TradeBag;
     private static CharacterId? partnerId;
@@ -29,8 +28,7 @@ internal static partial class OverviewInventory
     private static class Pins
     {
         internal static readonly MethodInfo Free=AccessTools.Method(Inventory.PropertyType,"FreePinnedSlot"),
-            Bag=AccessTools.Method(Inventory.PropertyType,"BagOf",[typeof(string)])
-                ?? AccessTools.Method(Inventory.PropertyType,"PinnedBagOf",[typeof(string)]),
+            Bag=AccessTools.Method(Inventory.PropertyType,"BagOf",[typeof(string)]),
             Set=AccessTools.Method(Host,"SetPinned",[typeof(string),typeof(bool)]);
         internal static readonly FieldInfo LimbOwner=AccessTools.Field(Inventory.PropertyType,"LimbsOwner");
         internal static readonly FieldInfo Map=AccessTools.Field(Inventory.PropertyType,"PinnedInventories");
@@ -254,6 +252,19 @@ internal sealed partial class NativeInventory
         IEnumerable<(string Id,IReadOnlyList<UiControl> Cells)> source,float s,string? stockId=null,string? site=null)
     {
         tradeBorders.Clear();
+        if (NativeArtwork.Skin(canvas) is {} skin)
+        {
+            void Panel(TradeLayout layout,CharacterSnapshot member)
+            {
+                if (member.Animal) skin.Monitor(AnimalLayout.Trade(layout,member).View,4*s);
+                else skin.Trade(layout,s);
+            }
+            Panel(new TradeLayout(false),left);
+            for(int i=0;i<OverviewInventory.More.Count;i++)
+                Panel(new TradeLayout(false,i),OverviewInventory.More[i].Member);
+            if (right!=null) Panel(new TradeLayout(true),right);
+            else skin.Monitor(new TradeLayout(true).Side,4*s);
+        }
         var panels=new List<(string Id,IReadOnlyList<UiControl> Cells)>();
         foreach(var (id,controls) in source)
         {
@@ -323,7 +334,7 @@ internal sealed partial class NativeInventory
         var renderer=Renderer.GetValue(canvas);
         foreach(var (bounds,color) in tradeBorders)
             Meter.Invoke(renderer,[bounds,Vector4.Zero,0f,color,Math.Max(1f,TradeLayout.S),0f]);
-        if (itemPlayer!=null) PaintFlights(canvas,itemPlayer);
+        if (itemPlayer!=null) PaintFlights(canvas,itemPlayer,TradeLayout.S);
     }
 
     private void TradeSide(object canvas,CharacterSnapshot member,bool right,int extra=-1)
