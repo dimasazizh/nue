@@ -101,7 +101,7 @@ internal static class IconMipmaps
     private static void Reduce(string __0,ref RgbaImage __1)
     {
         if (!Ours(__0)) return;
-        int limit=Ours(__0,true) ? 512 : __0.Contains("nue_gear_slots") ? 576 :
+        int limit=Ours(__0,true) ? 1024 : __0.Contains("nue_gear_slots") ? 576 :
             __0.Contains("nue_build_menu_icons") ? 320 :
             __0.Contains("nue_portrait_selection_combat") ? 128 : 256;
         while (Math.Max(__1.Width,__1.Height)>limit && __1.Width%2==0 && __1.Height%2==0)
