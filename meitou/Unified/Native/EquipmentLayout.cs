@@ -152,26 +152,31 @@ internal static partial class EquipmentLayout
     }
 
     // Place the registered slots before the native item painter creates its hit targets.
-    private const float ExtraWidth=110;
     private static void NativeExtras(List<UiControl> controls)
     {
-        if (!OverviewInventory.NativeWindows || controls.Find(c=>c.Type=="Window") is not {} root ||
-            !controls.Exists(c=>c.Name=="belt")) return;
-        var window=root.Bounds;
-        float s=window.Height/(1080*.572266f);
-        for(int i=0;i<Extras.Length;i++)
+        if (!OverviewInventory.NativeWindows || controls.Find(c=>c.Name=="main") is not {} main ||
+            controls.Find(c=>c.Name=="eyes_eyes") is not {} eyes || !controls.Exists(c=>c.Name=="back")) return;
+        float cell=eyes.Bounds.Height;
+        float top=(controls.Find(c=>c.Name=="InventoryMainTitle")?.Bounds.Y ?? main.Bounds.Y-cell)-3.3f*cell;
+        float gap=Math.Max(0,(main.Bounds.Width-7*cell)/2);
+        float x=main.Bounds.X;
+        PlaceExtra("eyes_hats",x,top,3*cell,false);
+        PlaceExtra("eyes_eyes",x,top+cell,3*cell,true);
+        PlaceExtra("eyes_belts",x,top+2*cell,3*cell,false);
+        PlaceExtra("gloves",x+3*cell+gap,top,2*cell,true);
+        PlaceExtra(Extras[2],x+5*cell+2*gap,top,2*cell,true);
+
+        void PlaceExtra(string name,float left,float y,float width,bool caption)
         {
-            string name=Extras[i];
             int index=controls.FindIndex(c=>c.Name==name);
-            if (index<0) continue;
+            if (index<0) return;
             var slot=controls[index];
-            float center=window.X+window.Width-ExtraWidth*s/2;
-            float y=window.Y+(80+100*i)*s;
-            controls[index]=slot with {Bounds=slot.Bounds with {X=center-slot.Bounds.Width/2,Y=y}};
+            controls[index]=slot with {Bounds=slot.Bounds with {X=left+(width-slot.Bounds.Width)/2,Y=y}};
             int label=controls.FindIndex(c=>c.Name==name+"Label");
-            if (label<0) continue;
+            if (label<0) return;
+            if (!caption) { controls.RemoveAt(label); return; }
             var text=controls[label];
-            controls[label]=text with {Bounds=text.Bounds with {X=center-48*s,Y=y-text.Bounds.Height-2*s,Width=96*s}};
+            controls[label]=text with {Bounds=text.Bounds with {X=left,Y=top-text.Bounds.Height-2,Width=width}};
         }
     }
 
@@ -189,7 +194,29 @@ internal static partial class EquipmentLayout
         if (!float.IsFinite(s) || s <= 0) return;
         if (OverviewInventory.NativeWindows)
         {
-            if (ExtraSlots) Bounds.SetValue(root,original with {Width=original.Width+ExtraWidth*s});
+            if (!ExtraSlots) return;
+            var personal=Read(main);
+            // Keep the stock width and reserve the space below the weight panel
+            // for the three accessory rows, their captions and the grid title.
+            const float gridTop=315; // Stock client coordinates at 1080p.
+            float delta=Math.Max(0,gridTop*s-personal.Y);
+            var before=new Dictionary<string,UiRect>();
+            foreach(string key in new[]{"main","InventoryMainTitle","ArrangeButton"})
+                if (named[key] is {} node) before[key]=Read(node);
+            Resize.Invoke(root,[original.Width,original.Height+delta]);
+            foreach(var (key,box) in before)
+                Bounds.SetValue(named[key],box with {Y=box.Y+delta});
+            if (named["belt"] is {} belt && named["head"] is {} head)
+            {
+                var b=Read(belt);
+                var h=Read(head);
+                var weapon=Read(named["back"]!);
+                float edge=Math.Min(h.X+h.Width,weapon.X+weapon.Width);
+                float shift=edge-b.Width-b.X;
+                Bounds.SetValue(belt,b with {X=b.X+shift});
+                if (named["lbBelt"] is {} label)
+                    Bounds.SetValue(label,Read(label) with {X=Read(label).X+shift});
+            }
             return;
         }
         var grid=Read(main);
