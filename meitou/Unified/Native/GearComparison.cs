@@ -2,7 +2,10 @@ using System.Globalization;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using HarmonyLib;
+using Meitou.Data;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay;
+using Meitou.Data.Gameplay.Construction;
 using Meitou.Game.Ui;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -29,7 +32,50 @@ internal sealed partial class NativeInventory
         internal static bool Reading;
     }
 
-    internal static void InstallComparison(ModContext context) =>
+    private static Dictionary<string,string>? craftingUses;
+
+    private static IEnumerable<(string Input,GameRecord Product)> Recipes(GameDatabase db)
+    {
+        foreach (var building in db.OfType(FcsRecordType.Building))
+        {
+            var machine=MachineData.From(db,building);
+            if (machine?.Craft is {} bench)
+            {
+                foreach (var option in bench.Options)
+                {
+                    if (db.Find(option.Item) is not {} item) continue;
+                    var recipe=bench.Recipe(db,GameConstants.Default,option,machine.Inputs);
+                    foreach (var input in recipe.Inputs)
+                        yield return (input.Item,item);
+                }
+            }
+            else if (machine?.Output is {} output && db.Find(output.Item) is {} product)
+            {
+                foreach (var input in machine.Inputs)
+                    yield return (input.Item,product);
+            }
+        }
+    }
+
+    private static string CraftingProducts(IEnumerable<GameRecord> products)
+    {
+        static string? Category(GameRecord item)=>item.Type switch
+        {
+            FcsRecordType.Armour=>"Armors",
+            FcsRecordType.LimbReplacement=>"Limb Replacements",
+            FcsRecordType.Weapon or FcsRecordType.Crossbow=>"Weapons",
+            FcsRecordType.Item when item.GetInt("item function",0)==16=>"Ranged ammo",
+            _=>null
+        };
+
+        var names=new List<string>();
+        foreach (var group in products.DistinctBy(p=>p.StringId).GroupBy(Category))
+            if (group.Key is {} label && group.Count()>1) names.Add(label);
+            else names.AddRange(group.Select(p=>p.ShownName()));
+        return string.Join(", ",names.Distinct().Order());
+    }
+
+    private static void InstallComparison(ModContext context) =>
         context.Harmony.Patch(Comparison.Lines,postfix:new HarmonyMethod(typeof(NativeInventory),
             Comparison.WithMods==null ? nameof(CompareGear) :
             Comparison.Lines.ReturnType==typeof(List<TooltipLine>) ? nameof(CompareGearList) : nameof(CompareGearWithMods)));
@@ -51,8 +97,25 @@ internal sealed partial class NativeInventory
 
     private static void CompareGear(object __instance,object __0,ref IReadOnlyList<TooltipLine> __result)
     {
-        if (!InventoryPage.Docking || Comparison.Reading || data==null ||
+        if (Comparison.Reading || data==null ||
             Comparison.Record.GetValue(__0) is not string id || data.Find(id) is not {} record) return;
+        craftingUses ??= Recipes(data).GroupBy(r=>r.Input)
+            .ToDictionary(g=>g.Key,g=>CraftingProducts(g.Select(r=>r.Product)));
+        if (craftingUses.TryGetValue(id,out var products))
+        {
+            var rows=__result.ToList();
+            int at=rows.FindLastIndex(row=>row.Paragraph);
+            at=at<0 ? rows.Count : at+1;
+            // Reserve a full line in both floating and docked tooltip layouts.
+            if (at>0) rows.Insert(at++,new TooltipLine("\u00a0",""));
+            rows.Insert(at,new TooltipLine("Used for crafting:",""){KeyColour="0.909804 0.741176 0.447059"});
+            rows.Insert(at+1,new TooltipLine(products,""){Paragraph=true});
+            __result=rows;
+            System.Diagnostics.Debug.Assert(rows[at+1].Paragraph && products.Length>0);
+        }
+        if (!InventoryPage.Docking) return;
+        for (int i=0;i<__result.Count;i++)
+            if (__result[i].Paragraph) InventoryPage.Paragraphs.Add(i);
         string section=record.Type switch
         {
             FcsRecordType.Weapon or FcsRecordType.Crossbow=>"back",
@@ -88,8 +151,6 @@ internal sealed partial class NativeInventory
         var changes=Differences(__result,worn);
         if (changes.Count==0) return;
         var combined=__result.ToList();
-        for (int i=0;i<combined.Count;i++)
-            if (combined[i].Paragraph) InventoryPage.Paragraphs.Add(i);
         if (OverviewInventory.TradingPage)
         {
             combined.Add(new TooltipLine("GEAR COMPARE","",TooltipTone.Title));
